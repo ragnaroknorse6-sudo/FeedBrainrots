@@ -8,14 +8,19 @@
 -- Client: Net.send(name, payload) and Net.listen(name, handler).
 --
 -- Each message carries exactly one payload value (usually a table).
--- Net only looks remotes up by name. They are created on the server from the
--- single list in shared/Remotes (step 1.4).
+-- Names come from the single list in shared/Remotes, which also fixes each
+-- remote's direction: on/send take client -> server names, fire/listen take
+-- server -> client names, and using one the wrong way errors.
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Remotes = require(script.Parent.Remotes)
 local RateLimiter = require(script.Parent.Util.RateLimiter)
+
+type ClientToServer = Remotes.ClientToServer
+type ServerToClient = Remotes.ServerToClient
+type Direction = Remotes.Direction
 
 export type Validator = (payload: unknown) -> boolean
 
@@ -27,28 +32,33 @@ export type ServerOptions = {
 
 local Net = {}
 
--- Name of the folder in ReplicatedStorage that holds every remote.
-Net.FOLDER_NAME = "Remotes"
-
 local IS_SERVER = RunService:IsServer()
 local cache: { [string]: RemoteEvent } = {}
 
-local function getRemote(name: string): RemoteEvent
+-- Looks up a remote and checks it goes the way the caller expects.
+local function getRemote(name: string, expected: Direction): RemoteEvent
+	local direction = Remotes.direction(name)
+	if direction == nil then
+		error(`[Net] "{name}" is not in shared/Remotes`, 0)
+	end
+	if direction ~= expected then
+		error(`[Net] "{name}" is a {direction} remote, not {expected}`, 0)
+	end
+
 	local cached = cache[name]
 	if cached then
 		return cached
 	end
 
-	local found: Instance?
-	if IS_SERVER then
-		local folder = ReplicatedStorage:FindFirstChild(Net.FOLDER_NAME)
-		found = if folder then folder:FindFirstChild(name) else nil
-	else
-		found = ReplicatedStorage:WaitForChild(Net.FOLDER_NAME):WaitForChild(name)
+	-- The server folder is complete once created. On the client the folder
+	-- arrives with all its remotes; WaitForChild is only a safety net.
+	local folder = Remotes.getFolder()
+	local found = folder:FindFirstChild(name)
+	if found == nil and not IS_SERVER then
+		found = folder:WaitForChild(name)
 	end
-
 	if found == nil or not found:IsA("RemoteEvent") then
-		error(`[Net] "{name}" is not a registered RemoteEvent (add it to shared/Remotes)`, 0)
+		error(`[Net] "{name}" is missing from the remotes folder`, 0)
 	end
 	local remote = found :: RemoteEvent
 	cache[name] = remote
@@ -60,15 +70,16 @@ end
 -- options.validate(payload) returns true. Anything else is dropped silently.
 -- Returns the connection so the caller can put it in a Trove.
 function Net.on(
-	name: string,
+	name: ClientToServer,
 	options: ServerOptions,
 	handler: (player: Player, payload: any) -> ()
 ): RBXScriptConnection
 	assert(IS_SERVER, "[Net] Net.on is server-only")
+	local remote = getRemote(name, "ClientToServer")
 	local limiter = RateLimiter.new(options.rate, options.burst)
 	local validate = options.validate
 
-	return getRemote(name).OnServerEvent:Connect(function(player: Player, ...: unknown)
+	return remote.OnServerEvent:Connect(function(player: Player, ...: unknown)
 		if select("#", ...) ~= 1 then
 			return
 		end
@@ -84,21 +95,21 @@ function Net.on(
 end
 
 -- Server only. Sends `payload` to one player.
-function Net.fire(player: Player, name: string, payload: any)
+function Net.fire(player: Player, name: ServerToClient, payload: any)
 	assert(IS_SERVER, "[Net] Net.fire is server-only")
-	getRemote(name):FireClient(player, payload)
+	getRemote(name, "ServerToClient"):FireClient(player, payload)
 end
 
 -- Server only. Sends `payload` to every player.
-function Net.fireAll(name: string, payload: any)
+function Net.fireAll(name: ServerToClient, payload: any)
 	assert(IS_SERVER, "[Net] Net.fireAll is server-only")
-	getRemote(name):FireAllClients(payload)
+	getRemote(name, "ServerToClient"):FireAllClients(payload)
 end
 
 -- Server only. Sends `payload` to every player except `except`.
-function Net.fireExcept(except: Player, name: string, payload: any)
+function Net.fireExcept(except: Player, name: ServerToClient, payload: any)
 	assert(IS_SERVER, "[Net] Net.fireExcept is server-only")
-	local remote = getRemote(name)
+	local remote = getRemote(name, "ServerToClient")
 	for _, player in Players:GetPlayers() do
 		if player ~= except then
 			remote:FireClient(player, payload)
@@ -107,15 +118,15 @@ function Net.fireExcept(except: Player, name: string, payload: any)
 end
 
 -- Client only. Sends an intent to the server.
-function Net.send(name: string, payload: any)
+function Net.send(name: ClientToServer, payload: any)
 	assert(not IS_SERVER, "[Net] Net.send is client-only")
-	getRemote(name):FireServer(payload)
+	getRemote(name, "ClientToServer"):FireServer(payload)
 end
 
 -- Client only. Handles `name` from the server. Returns the connection.
-function Net.listen(name: string, handler: (payload: any) -> ()): RBXScriptConnection
+function Net.listen(name: ServerToClient, handler: (payload: any) -> ()): RBXScriptConnection
 	assert(not IS_SERVER, "[Net] Net.listen is client-only")
-	return getRemote(name).OnClientEvent:Connect(handler)
+	return getRemote(name, "ServerToClient").OnClientEvent:Connect(handler)
 end
 
 return Net
