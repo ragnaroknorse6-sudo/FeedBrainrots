@@ -1,0 +1,212 @@
+--!strict
+-- The only owner of saved player data (CLAUDE.md). Wraps ProfileStore, which
+-- does the DataStore work: retries, the session lock (one server per profile,
+-- so steal-and-rejoin can't duplicate creatures) and the shutdown save.
+--
+-- Lifecycle per player:
+--   join   -> start a locked session, migrate, fill missing fields, publish
+--   load fails / lock lost -> kick; the player never plays on a blank
+--             profile, because its next save would overwrite real data
+--   every Config.Gameplay.AutosaveSeconds -> autosave (ProfileStore)
+--   leave / BindToClose -> final save and release the lock
+--
+-- Other services read data through the getters and change it through
+-- DataService functions (trySpend, addCash, and more as steps add them).
+-- Connect to DataService.ProfileLoaded from your init() to catch every load.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+local Types = require(ReplicatedStorage.Shared.Types)
+local PlayerSchema = require(ServerScriptService.Server.Data.PlayerSchema)
+local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
+
+type PlayerData = Types.PlayerData
+type Profile = ProfileStore.Profile<PlayerData>
+
+local GAMEPLAY = Config.Gameplay
+
+local KICK_LOAD_FAILED = "Your data couldn't load. Please rejoin in a moment."
+local KICK_SESSION_ENDED = "Your data was opened on another server. Please rejoin."
+
+local DataService = {}
+
+-- Fires once per join, after the profile is loaded and ready to use.
+DataService.ProfileLoaded = Signal.new() :: Signal.Signal<Player, PlayerData>
+-- Fires after every cash change, with the new balance.
+DataService.CashChanged = Signal.new() :: Signal.Signal<Player, number>
+
+local store = ProfileStore.New(GAMEPLAY.DataStoreName, PlayerSchema.DEFAULTS)
+if RunService:IsStudio() and GAMEPLAY.DataMockInStudio then
+	store = store.Mock :: any
+end
+
+local profiles: { [Player]: Profile } = {}
+local loading: { [Player]: true } = {}
+
+local function isInGame(player: Player): boolean
+	return player.Parent == Players
+end
+
+local function isValidAmount(amount: number): boolean
+	return typeof(amount) == "number" and amount >= 0 and amount < math.huge
+end
+
+-- The live profile, only while its session is held by this server.
+local function activeProfile(player: Player): Profile?
+	local profile = profiles[player]
+	if profile and profile:IsActive() then
+		return profile
+	end
+	return nil
+end
+
+local function loadPlayer(player: Player)
+	if profiles[player] or loading[player] then
+		return
+	end
+	loading[player] = true
+
+	-- Yields until the lock is ours, or gives up if the player leaves.
+	local profile = store:StartSessionAsync(`{GAMEPLAY.DataKeyPrefix}{player.UserId}`, {
+		Cancel = function()
+			return not isInGame(player)
+		end,
+	})
+	loading[player] = nil
+
+	if profile == nil then
+		if isInGame(player) then
+			warn(`[DataService] session start failed for {player.UserId}`)
+			player:Kick(KICK_LOAD_FAILED)
+		end
+		return
+	end
+
+	local ok, message = pcall(function()
+		profile.Data = PlayerSchema.migrate(profile.Data) :: any
+	end)
+	if not ok then
+		-- A profile we can't read is left as it is, never overwritten.
+		warn(`[DataService] migrate failed for {player.UserId}: {message}`)
+		profile:EndSession()
+		if isInGame(player) then
+			player:Kick(KICK_LOAD_FAILED)
+		end
+		return
+	end
+	profile:Reconcile()
+	profile:AddUserId(player.UserId) -- GDPR erasure lookup
+
+	local data = profile.Data :: PlayerData
+	if data.firstJoin == 0 then
+		data.firstJoin = os.time()
+	end
+
+	-- Fires on our own release and when another server takes the lock.
+	profile.OnSessionEnd:Connect(function()
+		profiles[player] = nil
+		if isInGame(player) then
+			player:Kick(KICK_SESSION_ENDED)
+		end
+	end)
+
+	if not isInGame(player) then
+		profile:EndSession()
+		return
+	end
+
+	profiles[player] = profile
+	if RunService:IsStudio() and GAMEPLAY.DataDebugPrintInStudio then
+		print(`[DataService] loaded {player.Name} ({player.UserId}):`, data)
+	end
+	DataService.ProfileLoaded:Fire(player, data)
+end
+
+local function releasePlayer(player: Player)
+	local profile = profiles[player]
+	profiles[player] = nil
+	if profile then
+		profile:EndSession()
+	end
+end
+
+-- Getters -------------------------------------------------------------------
+
+function DataService.isLoaded(player: Player): boolean
+	return activeProfile(player) ~= nil
+end
+
+-- The player's live data, or nil if not loaded. Read freely; change it only
+-- inside DataService so every write is checked and announced.
+function DataService.getData(player: Player): PlayerData?
+	local profile = activeProfile(player)
+	return if profile then profile.Data :: PlayerData else nil
+end
+
+-- 0 if the player isn't loaded.
+function DataService.getCash(player: Player): number
+	local data = DataService.getData(player)
+	return if data then data.cash else 0
+end
+
+-- Cash ------------------------------------------------------------------------
+
+-- Takes `amount` if the player has it. Returns false, changing nothing, if
+-- the player isn't loaded, can't afford it, or `amount` isn't a finite
+-- number >= 0.
+function DataService.trySpend(player: Player, amount: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	if data.cash < amount then
+		return false
+	end
+	data.cash -= amount
+	DataService.CashChanged:Fire(player, data.cash)
+	return true
+end
+
+-- Gives `amount`. Returns false, changing nothing, if the player isn't
+-- loaded or `amount` isn't a finite number >= 0.
+function DataService.addCash(player: Player, amount: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	data.cash += amount
+	DataService.CashChanged:Fire(player, data.cash)
+	return true
+end
+
+-- Lifecycle -------------------------------------------------------------------
+
+function DataService.init()
+	ProfileStore.SetConstant("AUTO_SAVE_PERIOD", GAMEPLAY.AutosaveSeconds)
+end
+
+function DataService.start()
+	Players.PlayerAdded:Connect(loadPlayer)
+	Players.PlayerRemoving:Connect(releasePlayer)
+	-- Players who joined before start() ran (common in Studio).
+	for _, player in Players:GetPlayers() do
+		task.spawn(loadPlayer, player)
+	end
+
+	-- Release every session on shutdown. ProfileStore's own BindToClose then
+	-- holds the server open until each final save has landed.
+	game:BindToClose(function()
+		for player in profiles do
+			releasePlayer(player)
+		end
+	end)
+end
+
+return DataService

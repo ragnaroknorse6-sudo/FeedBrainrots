@@ -7,4 +7,13 @@ return {
 	StartingFoods = {
 		BreadCrumb = 20,
 	},
+
+	-- Saving (step 7.1a). Changing DataStoreName starts every player fresh.
+	DataStoreName = "PlayerData",
+	DataKeyPrefix = "Player_",
+	AutosaveSeconds = 180,
+	-- true: Studio playtests load and save a throwaway copy, never live data.
+	DataMockInStudio = false,
+	-- Studio only: print each profile once it loads.
+	DataDebugPrintInStudio = true,
 }
