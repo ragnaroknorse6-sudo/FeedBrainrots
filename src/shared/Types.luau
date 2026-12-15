@@ -3,6 +3,37 @@
 -- (remote payloads, the saved player profile) live here so both sides agree.
 -- This module holds types only; require it for its types.
 
+export type RarityId = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret"
+
+-- Food ids. Config.Foods (step 2.6b) defines each one.
+export type FoodId = "BreadCrumb" | "Taco" | "IceCream" | "HotSauce" | "GoldenBurger"
+
+export type Range = { min: number, max: number }
+
+-- One row of Config.Rarities.
+export type RarityDef = {
+	order: number, -- 1 = Common ... 7 = Secret; higher is rarer
+	displayName: string,
+	spawnWeight: number, -- conveyor weight; all weights sum to 100 (percent)
+	color: Color3, -- label and UI colour
+	glow: "None" | "Solid" | "Rainbow", -- aura around the creature (8.2c)
+	glowColor: Color3?, -- for "Solid" glow
+	buyable: boolean, -- false = can't be bought from the conveyor
+	priceRange: Range?, -- nil when not buyable
+	incomeRange: Range, -- base income per second
+}
+
+-- One row of Config.Creatures.
+export type CreatureDef = {
+	id: string, -- same as its key in Config.Creatures
+	displayName: string,
+	rarity: RarityId,
+	price: number?, -- nil = not sold (Secret)
+	baseIncome: number, -- cash per second at level 1, before multipliers
+	modelName: string, -- model in ReplicatedStorage.Assets.Creatures (2.2)
+	favouriteFood: FoodId, -- 2x XP when fed this
+}
+
 -- One owned creature. `uid` is its identity across steals and saves; `id`
 -- says which creature it is.
 export type CreatureRecord = {
