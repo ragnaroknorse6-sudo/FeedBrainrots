@@ -9,6 +9,8 @@
 -- Commands (DebugCommand payload { cmd: string, args: { any } }):
 --   GiveCash    { amount: number }   adds cash through DataService
 --   ForceRarity { rarity: RarityId } next conveyor spawn uses this rarity
+--   UpgradeSlots {}                  buys the next slot upgrade (real price)
+--   GiveCreature { creatureId }      adds a level-1 creature to a free slot
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +20,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
+local BaseService = require(ServerScriptService.Server.Services.BaseService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 
 type RarityId = Types.RarityId
@@ -55,6 +58,13 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 		local rarity = args[1]
 		return #args == 1 and typeof(rarity) == "string" and Config.Rarities[rarity :: any] ~= nil
 	end,
+	UpgradeSlots = function(args)
+		return next(args) == nil
+	end,
+	GiveCreature = function(args)
+		local creatureId = args[1]
+		return #args == 1 and typeof(creatureId) == "string" and Config.Creatures[creatureId] ~= nil
+	end,
 }
 
 local function validate(payload: unknown): boolean
@@ -80,6 +90,20 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 	elseif cmd == "ForceRarity" then
 		forcedRarity = args[1] :: RarityId
 		print(`[DebugService] {player.Name} forced next conveyor rarity: {forcedRarity}`)
+	elseif cmd == "UpgradeSlots" then
+		local ok, reason = BaseService.tryUpgradeSlots(player)
+		if ok then
+			print(`[DebugService] {player.Name} slots now {BaseService.getSlotCount(player)}`)
+		else
+			print(`[DebugService] {player.Name} slot upgrade refused: {reason}`)
+		end
+	elseif cmd == "GiveCreature" then
+		local record = BaseService.addCreature(player, args[1] :: string)
+		if record then
+			print(`[DebugService] {player.Name} got {record.id} on slot {record.slot}`)
+		else
+			print(`[DebugService] {player.Name} GiveCreature refused (base full or not loaded)`)
+		end
 	end
 end
 

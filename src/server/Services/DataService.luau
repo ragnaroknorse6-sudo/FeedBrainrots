@@ -186,6 +186,43 @@ function DataService.addCash(player: Player, amount: number): boolean
 	return true
 end
 
+-- Upgrades --------------------------------------------------------------------
+
+-- Raises one upgrade track by a level. Callers check price and max first.
+-- Returns the new level, or nil if the player isn't loaded.
+function DataService.addUpgradeLevel(player: Player, key: Types.UpgradeKey): number?
+	local profile = activeProfile(player)
+	if profile == nil then
+		return nil
+	end
+	local upgrades = (profile.Data :: PlayerData).upgrades
+	upgrades[key] += 1
+	return upgrades[key]
+end
+
+-- Creatures -------------------------------------------------------------------
+
+-- Adds an owned creature. Returns false, changing nothing, if the player
+-- isn't loaded, the creature id is unknown, or the uid or slot is taken.
+-- Callers pick a free slot within the player's slot count.
+function DataService.addCreature(player: Player, record: Types.CreatureRecord): boolean
+	local profile = activeProfile(player)
+	if profile == nil or Config.Creatures[record.id] == nil then
+		return false
+	end
+	if record.slot < 1 or record.slot % 1 ~= 0 then
+		return false
+	end
+	local creatures = (profile.Data :: PlayerData).creatures
+	for _, owned in creatures do
+		if owned.uid == record.uid or owned.slot == record.slot then
+			return false
+		end
+	end
+	table.insert(creatures, record)
+	return true
+end
+
 -- Lifecycle -------------------------------------------------------------------
 
 function DataService.init()

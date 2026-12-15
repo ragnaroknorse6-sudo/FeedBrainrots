@@ -34,6 +34,9 @@ export type CreatureDef = {
 	favouriteFood: FoodId, -- 2x XP when fed this
 }
 
+-- Keys of PlayerData.upgrades.
+export type UpgradeKey = "slots" | "lockTime" | "walkSpeed" | "carrySpeed"
+
 -- One owned creature. `uid` is its identity across steals and saves; `id`
 -- says which creature it is.
 export type CreatureRecord = {

@@ -123,6 +123,23 @@ local function build()
 		)
 	end
 
+	makeLabel(frame, nextOrder(), "Base")
+
+	makeButton(frame, nextOrder(), "Buy +2 slots", Color3.fromRGB(120, 200, 255), function()
+		Net.send("DebugCommand", { cmd = "UpgradeSlots", args = {} })
+		setStatus("Sent slot upgrade")
+	end)
+
+	local creatureIds: { string } = {}
+	for id in Config.Creatures do
+		table.insert(creatureIds, id)
+	end
+	makeButton(frame, nextOrder(), "Give random creature", Color3.fromRGB(255, 170, 220), function()
+		local id = creatureIds[math.random(#creatureIds)]
+		Net.send("DebugCommand", { cmd = "GiveCreature", args = { id } })
+		setStatus(`Sent {id}`)
+	end)
+
 	makeLabel(frame, nextOrder(), "Force next rarity")
 
 	local rarityIds: { RarityId } = {}
