@@ -30,7 +30,7 @@ export type CreatureDef = {
 	rarity: RarityId,
 	price: number?, -- nil = not sold (Secret)
 	baseIncome: number, -- cash per second at level 1, before multipliers
-	modelName: string, -- model in ReplicatedStorage.Assets.Creatures (2.2)
+	modelName: string, -- model in ServerStorage.Creatures (assets/creatures, 2.2)
 	favouriteFood: FoodId, -- 2x XP when fed this
 }
 

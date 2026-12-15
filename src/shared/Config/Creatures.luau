@@ -1,8 +1,9 @@
 --!strict
 -- The 15 starter creatures (design doc 2.1). Each price and baseIncome sits
 -- inside its rarity's range in Config.Rarities. modelName is the model in
--- ReplicatedStorage.Assets.Creatures, made in step 2.2; until then a
--- placeholder block is used. Animation ids are added in 2.2g.
+-- ServerStorage.Creatures (saved as assets/creatures/<modelName>.rbxm,
+-- made in step 2.2); creatures without one use a placeholder block.
+-- Animation ids are added in 2.2g.
 
 local Types = require(script.Parent.Parent.Types)
 

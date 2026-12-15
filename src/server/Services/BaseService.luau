@@ -13,7 +13,8 @@
 -- otherwise a ring from Config.Gameplay.
 --
 -- Slots: Config.Upgrades.Slots. Saved creatures are placed on their slot
--- pads. Until creature models exist (step 2.2) each is a block in its
+-- pads, cloned from ServerStorage.Creatures[modelName] (synced from
+-- assets/creatures). A creature with no model there yet is a block in its
 -- rarity colour; the full creature behaviour comes with CreatureService.
 
 local HttpService = game:GetService("HttpService")
@@ -34,6 +35,7 @@ type PlayerData = Types.PlayerData
 local GAMEPLAY = Config.Gameplay
 local SLOTS = Config.Upgrades.Slots
 
+local CREATURE_MODELS_FOLDER = "Creatures" -- in ServerStorage
 local PLACEHOLDER_CREATURE_SIZE = Vector3.new(3, 3, 3)
 
 type BaseState = {
@@ -106,8 +108,7 @@ local function buildCreatureModel(record: CreatureRecord, owner: Player): Model?
 		return nil
 	end
 
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local folder = assets and assets:FindFirstChild("Creatures")
+	local folder = ServerStorage:FindFirstChild(CREATURE_MODELS_FOLDER)
 	local source = folder and folder:FindFirstChild(def.modelName)
 
 	local model: Model
