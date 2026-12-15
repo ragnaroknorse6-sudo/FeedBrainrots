@@ -25,7 +25,7 @@ return {
 
 	-- Bases (step 2.5b). Used when Workspace has no "Plots" folder of parts
 	-- with a PlotIndex attribute. Bases face the ring centre; Y is where the
-	-- base model's pivot goes (the placeholder floor is 1 stud thick).
+	-- base model's pivot goes (BaseTemplate's floor is 0.5 studs above its pivot).
 	PlotCount = 8,
 	PlotRingRadius = 130,
 	PlotRingCenter = Vector3.new(0, 0.5, 0),

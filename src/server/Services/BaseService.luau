@@ -2,12 +2,14 @@
 -- Player bases (steps 2.5b, 2.5c). Each player gets one of the plots in a
 -- ring when their data loads; the base is cleared when they leave.
 --
--- Template: ServerStorage.BaseTemplate (step 2.5a) if it exists, otherwise a
--- generated placeholder (server/World/PlaceholderBase). A template needs
--- slot pads with a SlotIndex attribute 1..10 laid out in 2 rows of 5; pads
--- for slots 11+ are cloned from pads 1..10, two rows further on per 10.
--- Optional parts: NameSign (its TextLabels show the owner), CollectPad,
--- FoodStand, Door (used by later steps).
+-- Template: ServerStorage.BaseTemplate (step 2.5a, saved in the place and in
+-- assets/bases/BaseTemplate.rbxm). It needs slot pads with a SlotIndex
+-- attribute 1..10 laid out in 2 rows of 5; pads for slots 11+ are cloned
+-- from pads 1..10, two rows further on per 10. Pads may be any shape or
+-- rotation (the template uses round cylinder parts): creatures stand on the
+-- pad's top along the base's up axis.
+-- Other parts: NameSign (its TextLabels show the owner), CollectPad,
+-- FoodStandSpot, LaserWall, LockButton, SpawnPoint (used by later steps).
 --
 -- Plots: Workspace.Plots parts with a PlotIndex attribute if present,
 -- otherwise a ring from Config.Gameplay.
@@ -28,7 +30,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
-local PlaceholderBase = require(ServerScriptService.Server.World.PlaceholderBase)
 
 type CreatureRecord = Types.CreatureRecord
 type PlayerData = Types.PlayerData
@@ -140,6 +141,22 @@ local function buildCreatureModel(record: CreatureRecord, owner: Player): Model?
 	return model
 end
 
+-- The centre of the pad's top face, turned like the base. A rotated pad
+-- (a cylinder part lies along its X axis) has its height on another axis,
+-- so measure the pad along the base's up axis instead of using its Y.
+local function padTopCFrame(state: BaseState, pad: BasePart): CFrame
+	local rotation = state.model:GetPivot().Rotation
+	local up = rotation.UpVector
+	local localUp = pad.CFrame:VectorToObjectSpace(up)
+	local size = pad.Size
+	local halfHeight = (
+		math.abs(localUp.X) * size.X
+		+ math.abs(localUp.Y) * size.Y
+		+ math.abs(localUp.Z) * size.Z
+	) / 2
+	return rotation + pad.Position + up * halfHeight
+end
+
 local function placeCreature(state: BaseState, owner: Player, record: CreatureRecord)
 	local pad = state.pads[record.slot]
 	if pad == nil or pad:GetAttribute("Unlocked") ~= true then
@@ -156,7 +173,7 @@ local function placeCreature(state: BaseState, owner: Player, record: CreatureRe
 	-- need not be the box centre, so carry the pivot's offset from it.
 	local boxCFrame, size = model:GetBoundingBox()
 	local pivotFromBox = boxCFrame:ToObjectSpace(model:GetPivot())
-	model:PivotTo(pad.CFrame * CFrame.new(0, pad.Size.Y / 2 + size.Y / 2, 0) * pivotFromBox)
+	model:PivotTo(padTopCFrame(state, pad) * CFrame.new(0, size.Y / 2, 0) * pivotFromBox)
 	model.Parent = state.creatureFolder
 	state.creatureModels[record.uid] = model
 end
@@ -342,14 +359,11 @@ function BaseService.init()
 	assert(#SLOTS.prices == levels, `[BaseService] Config.Upgrades.Slots needs {levels} prices`)
 
 	local found = ServerStorage:FindFirstChild("BaseTemplate")
-	if found and found:IsA("Model") then
-		template = found
-	else
-		warn(
-			"[BaseService] ServerStorage.BaseTemplate not found: using a generated placeholder base"
-		)
-		template = PlaceholderBase.build()
-	end
+	assert(
+		found and found:IsA("Model"),
+		"[BaseService] ServerStorage.BaseTemplate is missing: insert assets/bases/BaseTemplate.rbxm"
+	)
+	template = found :: Model
 
 	basesFolder = Instance.new("Folder")
 	basesFolder.Name = "Bases"
