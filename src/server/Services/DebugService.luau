@@ -1,0 +1,111 @@
+--!strict
+-- Studio-only debug commands (minimal 7.4a, docs/PLAN.md M1). Lets testers
+-- skip the grind: give cash and force the next conveyor rarity.
+--
+-- Outside Studio this service does nothing: it never handles DebugCommand
+-- and never tells a client it may see the debug panel. The full debug and
+-- admin panel (admin list, more commands, logging) comes in 7.4a/7.2d.
+--
+-- Commands (DebugCommand payload { cmd: string, args: { any } }):
+--   GiveCash    { amount: number }   adds cash through DataService
+--   ForceRarity { rarity: RarityId } next conveyor spawn uses this rarity
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Types = require(ReplicatedStorage.Shared.Types)
+local DataService = require(ServerScriptService.Server.Services.DataService)
+
+type RarityId = Types.RarityId
+
+local GAMEPLAY = Config.Gameplay
+local ENABLED = RunService:IsStudio()
+
+local DebugService = {}
+
+local forcedRarity: RarityId? = nil
+
+-- For the conveyor (step 2.3b): returns the forced rarity once, then clears
+-- it. nil means roll normally.
+function DebugService.takeForcedRarity(): RarityId?
+	local rarity = forcedRarity
+	forcedRarity = nil
+	return rarity
+end
+
+local function isFiniteNumber(value: unknown): boolean
+	return typeof(value) == "number" and value == value and value > -math.huge and value < math.huge
+end
+
+-- One checker per command. Each gets the args array and returns true only
+-- if the args are exactly right.
+local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
+	GiveCash = function(args)
+		local amount = args[1]
+		return #args == 1
+			and isFiniteNumber(amount)
+			and amount > 0
+			and amount <= GAMEPLAY.DebugMaxGiveCash
+	end,
+	ForceRarity = function(args)
+		local rarity = args[1]
+		return #args == 1 and typeof(rarity) == "string" and Config.Rarities[rarity :: any] ~= nil
+	end,
+}
+
+local function validate(payload: unknown): boolean
+	if typeof(payload) ~= "table" then
+		return false
+	end
+	local p = payload :: { [any]: any }
+	local cmd, args = p.cmd, p.args
+	if typeof(cmd) ~= "string" or typeof(args) ~= "table" then
+		return false
+	end
+	local check = ARG_CHECKS[cmd]
+	return check ~= nil and check(args)
+end
+
+local function handle(player: Player, payload: { cmd: string, args: { any } })
+	local cmd, args = payload.cmd, payload.args
+	if cmd == "GiveCash" then
+		local amount = args[1] :: number
+		if DataService.addCash(player, amount) then
+			print(`[DebugService] {player.Name} +{amount} cash`)
+		end
+	elseif cmd == "ForceRarity" then
+		forcedRarity = args[1] :: RarityId
+		print(`[DebugService] {player.Name} forced next conveyor rarity: {forcedRarity}`)
+	end
+end
+
+function DebugService.init()
+	if not ENABLED then
+		return
+	end
+	Net.on("DebugCommand", {
+		rate = GAMEPLAY.DebugRate,
+		burst = GAMEPLAY.DebugBurst,
+		validate = validate,
+	}, handle)
+end
+
+function DebugService.start()
+	if not ENABLED then
+		return
+	end
+	-- Tell each client it may show the debug panel.
+	local function grant(player: Player)
+		Net.fire(player, "AdminAccess", { admin = false, debug = true })
+	end
+	Players.PlayerAdded:Connect(grant)
+	for _, player in Players:GetPlayers() do
+		grant(player)
+	end
+end
+
+return DebugService

@@ -1,0 +1,158 @@
+--!strict
+-- Tiny Studio debug panel (minimal 7.4a). Built only after the server sends
+-- AdminAccess with debug = true, which DebugService does only in Studio.
+-- The buttons just send DebugCommand intents; the server checks and acts.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+type RarityId = Types.RarityId
+
+local PANEL_WIDTH = 170
+local ROW_HEIGHT = 24
+local PADDING = 4
+
+local DebugPanelController = {}
+
+local built = false
+local statusLabel: TextLabel? = nil
+
+local function shortNumber(n: number): string
+	if n >= 1e9 then
+		return `{n // 1e9}B`
+	elseif n >= 1e6 then
+		return `{n // 1e6}M`
+	elseif n >= 1e3 then
+		return `{n // 1e3}K`
+	end
+	return tostring(n)
+end
+
+local function setStatus(text: string)
+	if statusLabel then
+		statusLabel.Text = text
+	end
+end
+
+local function makeButton(
+	parent: Instance,
+	order: number,
+	text: string,
+	color: Color3,
+	onClick: () -> ()
+)
+	local button = Instance.new("TextButton")
+	button.LayoutOrder = order
+	button.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+	button.BackgroundColor3 = color
+	button.TextColor3 = Color3.new(0, 0, 0)
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 14
+	button.Text = text
+	button.Activated:Connect(onClick)
+	button.Parent = parent
+end
+
+local function makeLabel(parent: Instance, order: number, text: string): TextLabel
+	local label = Instance.new("TextLabel")
+	label.LayoutOrder = order
+	label.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 14
+	label.Text = text
+	label.Parent = parent
+	return label
+end
+
+local function build()
+	if built then
+		return
+	end
+	built = true
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "DebugPanel"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 100
+
+	local frame = Instance.new("Frame")
+	frame.AnchorPoint = Vector2.new(1, 0)
+	frame.Position = UDim2.new(1, -10, 0, 60)
+	frame.Size = UDim2.fromOffset(PANEL_WIDTH, 0)
+	frame.AutomaticSize = Enum.AutomaticSize.Y
+	frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	frame.BackgroundTransparency = 0.2
+	frame.Parent = gui
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, PADDING)
+	padding.PaddingBottom = UDim.new(0, PADDING)
+	padding.PaddingLeft = UDim.new(0, PADDING)
+	padding.PaddingRight = UDim.new(0, PADDING)
+	padding.Parent = frame
+
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, PADDING)
+	layout.Parent = frame
+
+	local order = 0
+	local function nextOrder(): number
+		order += 1
+		return order
+	end
+
+	makeLabel(frame, nextOrder(), "DEBUG (Studio)")
+
+	for _, amount in Config.Gameplay.DebugCashButtons do
+		makeButton(
+			frame,
+			nextOrder(),
+			`+{shortNumber(amount)} cash`,
+			Color3.fromRGB(120, 220, 120),
+			function()
+				Net.send("DebugCommand", { cmd = "GiveCash", args = { amount } })
+				setStatus(`Sent +{shortNumber(amount)} cash`)
+			end
+		)
+	end
+
+	makeLabel(frame, nextOrder(), "Force next rarity")
+
+	local rarityIds: { RarityId } = {}
+	for id in Config.Rarities do
+		table.insert(rarityIds, id)
+	end
+	table.sort(rarityIds, function(a, b)
+		return Config.Rarities[a].order < Config.Rarities[b].order
+	end)
+	for _, id in rarityIds do
+		local def = Config.Rarities[id]
+		makeButton(frame, nextOrder(), def.displayName, def.color, function()
+			Net.send("DebugCommand", { cmd = "ForceRarity", args = { id } })
+			setStatus(`Next: {def.displayName}`)
+		end)
+	end
+
+	statusLabel = makeLabel(frame, nextOrder(), "")
+
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+function DebugPanelController.init()
+	Net.listen("AdminAccess", function(payload: any)
+		if typeof(payload) == "table" and payload.debug == true then
+			build()
+		end
+	end)
+end
+
+function DebugPanelController.start() end
+
+return DebugPanelController

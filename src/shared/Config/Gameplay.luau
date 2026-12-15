@@ -16,4 +16,10 @@ return {
 	DataMockInStudio = false,
 	-- Studio only: print each profile once it loads.
 	DataDebugPrintInStudio = true,
+
+	-- Studio debug commands (minimal 7.4a).
+	DebugRate = 5, -- DebugCommand messages per second per player
+	DebugBurst = 10,
+	DebugMaxGiveCash = 1e15, -- largest single GiveCash
+	DebugCashButtons = { 1_000, 1_000_000, 1_000_000_000 },
 }
