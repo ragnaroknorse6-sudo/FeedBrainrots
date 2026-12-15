@@ -14,11 +14,11 @@ export type Range = { min: number, max: number }
 export type RarityDef = {
 	order: number, -- 1 = Common ... 7 = Secret; higher is rarer
 	displayName: string,
-	spawnWeight: number, -- conveyor weight; all weights sum to 100 (percent)
+	spawnWeight: number, -- bubble weight; all weights sum to 100 (percent)
 	color: Color3, -- label and UI colour
 	glow: "None" | "Solid" | "Rainbow", -- aura around the creature (8.2c)
 	glowColor: Color3?, -- for "Solid" glow
-	buyable: boolean, -- false = can't be bought from the conveyor
+	buyable: boolean, -- false = can't be bought (a later step uses this)
 	priceRange: Range?, -- nil when not buyable
 	incomeRange: Range, -- base income per second
 }

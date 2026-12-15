@@ -3,7 +3,7 @@
 --
 -- applyColours(model, creatureId) paints a freshly cloned creature model
 -- from Config.Creatures[creatureId].colours. Call it every time a creature
--- model is cloned: base spawn (BaseService), conveyor spawn (2.3b), and any
+-- model is cloned: base spawn (BaseService), bubble creatures, and any
 -- later clone such as a steal or transform.
 --
 -- Each part is matched by name prefix, case-sensitive, trying the longest

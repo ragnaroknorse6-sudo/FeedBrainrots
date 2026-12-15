@@ -1,6 +1,6 @@
 --!strict
 -- Rarity tiers (design doc 2.1, glows from 8.2c). Spawn weights are the
--- conveyor chances in percent and sum to 100. Prices and incomes are the
+-- bubble chances in percent and sum to 100. Prices and incomes are the
 -- ranges every creature of that rarity must fall in.
 
 local Types = require(script.Parent.Parent.Types)

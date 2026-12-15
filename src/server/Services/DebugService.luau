@@ -1,6 +1,6 @@
 --!strict
 -- Studio-only debug commands (minimal 7.4a, docs/PLAN.md M1). Lets testers
--- skip the grind: give cash and force the next conveyor rarity.
+-- skip the grind: give cash and force the next bubble rarity.
 --
 -- Outside Studio this service does nothing: it never handles DebugCommand
 -- and never tells a client it may see the debug panel. The full debug and
@@ -8,7 +8,7 @@
 --
 -- Commands (DebugCommand payload { cmd: string, args: { any } }):
 --   GiveCash    { amount: number }   adds cash through DataService
---   ForceRarity { rarity: RarityId } next conveyor spawn uses this rarity
+--   ForceRarity { rarity: RarityId } next bubble (BubbleService) uses this rarity
 --   UpgradeSlots {}                  buys the next slot upgrade (real price)
 --   GiveCreature { creatureId }      adds a level-1 creature to a free slot
 
@@ -32,7 +32,7 @@ local DebugService = {}
 
 local forcedRarity: RarityId? = nil
 
--- For the conveyor (step 2.3b): returns the forced rarity once, then clears
+-- For BubbleService: returns the forced rarity once, then clears
 -- it. nil means roll normally.
 function DebugService.takeForcedRarity(): RarityId?
 	local rarity = forcedRarity
@@ -89,7 +89,7 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		end
 	elseif cmd == "ForceRarity" then
 		forcedRarity = args[1] :: RarityId
-		print(`[DebugService] {player.Name} forced next conveyor rarity: {forcedRarity}`)
+		print(`[DebugService] {player.Name} forced next bubble rarity: {forcedRarity}`)
 	elseif cmd == "UpgradeSlots" then
 		local ok, reason = BaseService.tryUpgradeSlots(player)
 		if ok then

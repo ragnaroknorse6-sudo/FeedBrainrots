@@ -37,6 +37,7 @@ local Config = {
 	Codes = require(script.Codes),
 	Sounds = require(script.Sounds),
 	Gameplay = require(script.Gameplay),
+	Bubbles = require(script.Bubbles),
 }
 
 return deepFreeze(Config)
