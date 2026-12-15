@@ -1,28 +1,10 @@
 --!strict
--- FeedABrainrot server entry point. Two-phase bootstrap: init() all systems,
--- then start() all systems (see roblox-dev architecture guidance).
+-- FeedABrainrot server entry point: the only Script in the game.
+-- Every server system is a ModuleScript in Services/, loaded in two phases
+-- (init all, then start all) by shared/Util/Loader.
 
-local Systems = script:FindFirstChild("Systems")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local loaded: { [string]: any } = {}
-if Systems then
-	for _, child in Systems:GetChildren() do
-		if child:IsA("ModuleScript") then
-			loaded[child.Name] = require(child)
-		end
-	end
-end
+local Loader = require(ReplicatedStorage.Shared.Util.Loader)
 
-for _, system in loaded do
-	if typeof(system.init) == "function" then
-		system.init()
-	end
-end
-
-for _, system in loaded do
-	if typeof(system.start) == "function" then
-		task.spawn(system.start)
-	end
-end
-
-print("[FeedABrainrot] server started")
+Loader.run(script:WaitForChild("Services"), "Server")

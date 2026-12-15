@@ -1,27 +1,13 @@
 --!strict
--- FeedABrainrot client entry point.
+-- FeedABrainrot client entry point: the only LocalScript in the game.
+-- Every client concern is a ModuleScript in Controllers/, loaded in two phases
+-- (init all, then start all) by shared/Util/Loader.
 
-local Controllers = script:FindFirstChild("Controllers")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local loaded: { [string]: any } = {}
-if Controllers then
-	for _, child in Controllers:GetChildren() do
-		if child:IsA("ModuleScript") then
-			loaded[child.Name] = require(child)
-		end
-	end
-end
+-- WaitForChild, because on the client ReplicatedStorage may still be
+-- replicating when this script starts.
+local Loader =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("Loader"))
 
-for _, controller in loaded do
-	if typeof(controller.init) == "function" then
-		controller.init()
-	end
-end
-
-for _, controller in loaded do
-	if typeof(controller.start) == "function" then
-		task.spawn(controller.start)
-	end
-end
-
-print("[FeedABrainrot] client started")
+Loader.run(script:WaitForChild("Controllers"), "Client")
