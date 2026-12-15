@@ -70,4 +70,44 @@ export type PlayerData = {
 	firstJoin: number, -- unix seconds, set when the profile is created
 }
 
+-- What the client mirrors of its own profile (docs/PLAN.md section 3).
+-- Cash, CashPerSec and Rebirths are not here: they are Player attributes.
+-- The server sends the full ClientState once on join, then StateDelta
+-- messages holding only the keys that changed; each key replaces the
+-- client's copy whole.
+export type ClientState = {
+	foods: { [string]: number },
+	quests: {
+		daily: { QuestProgress },
+		weekly: { QuestProgress },
+	},
+	settings: {
+		music: boolean,
+		sfx: boolean,
+		lowGraphics: boolean,
+		hideAnnouncements: boolean,
+	},
+	index: {
+		discovered: { [string]: { [string]: boolean } },
+		rewards: { [string]: boolean },
+	},
+	spins: number,
+	boosts: { [string]: number },
+	login: { streak: number, claimedDay: number },
+	tutorialStep: number,
+}
+
+export type ClientStateKey =
+	"foods"
+	| "quests"
+	| "settings"
+	| "index"
+	| "spins"
+	| "boosts"
+	| "login"
+	| "tutorialStep"
+
+-- StateDelta payload: any subset of ClientState.
+export type StateDelta = { [ClientStateKey]: any }
+
 return nil
