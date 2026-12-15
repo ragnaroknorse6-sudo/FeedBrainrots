@@ -152,8 +152,11 @@ local function placeCreature(state: BaseState, owner: Player, record: CreatureRe
 	if model == nil then
 		return
 	end
-	local _, size = model:GetBoundingBox()
-	model:PivotTo(pad.CFrame * CFrame.new(0, pad.Size.Y / 2 + size.Y / 2, 0))
+	-- Put the bounding box's bottom on the pad top. The pivot (PrimaryPart)
+	-- need not be the box centre, so carry the pivot's offset from it.
+	local boxCFrame, size = model:GetBoundingBox()
+	local pivotFromBox = boxCFrame:ToObjectSpace(model:GetPivot())
+	model:PivotTo(pad.CFrame * CFrame.new(0, pad.Size.Y / 2 + size.Y / 2, 0) * pivotFromBox)
 	model.Parent = state.creatureFolder
 	state.creatureModels[record.uid] = model
 end
