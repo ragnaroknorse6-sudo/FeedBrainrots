@@ -1,0 +1,42 @@
+--!strict
+-- Every tuning number in the game, one module per table (CLAUDE.md: no magic
+-- numbers in services). Use it as Config.Foods, Config.Gameplay and so on.
+--
+-- Everything here is deep-frozen, so no code can change a value at runtime.
+--
+-- NOTE: this folder is replicated to clients, so they can read all of it.
+-- Put nothing secret here (real combo recipes, code strings and admin ids
+-- live server-side), and the server never trusts a value a client reports.
+
+-- Freezes `value` and every table inside it, so nested data is read-only too.
+local function deepFreeze<T>(value: T): T
+	if typeof(value) == "table" and not table.isfrozen(value :: any) then
+		for _, child in value :: any do
+			deepFreeze(child)
+		end
+		table.freeze(value :: any)
+	end
+	return value
+end
+
+local Config = {
+	Rarities = require(script.Rarities),
+	Creatures = require(script.Creatures),
+	Foods = require(script.Foods),
+	Growth = require(script.Growth),
+	Mutations = require(script.Mutations),
+	Upgrades = require(script.Upgrades),
+	Prices = require(script.Prices),
+	Rebirths = require(script.Rebirths),
+	Events = require(script.Events),
+	Combos = require(script.Combos),
+	Monetization = require(script.Monetization),
+	LoginRewards = require(script.LoginRewards),
+	Spin = require(script.Spin),
+	Quests = require(script.Quests),
+	Codes = require(script.Codes),
+	Sounds = require(script.Sounds),
+	Gameplay = require(script.Gameplay),
+}
+
+return deepFreeze(Config)
