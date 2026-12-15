@@ -29,4 +29,7 @@ return {
 	PlotCount = 8,
 	PlotRingRadius = 130,
 	PlotRingCenter = Vector3.new(0, 0.5, 0),
+
+	-- Creature visuals: material for a Config.Creatures colour with none set.
+	DefaultCreatureMaterial = Enum.Material.SmoothPlastic,
 }

@@ -1,0 +1,72 @@
+--!strict
+-- Look of creature models, shared by server and client.
+--
+-- applyColours(model, creatureId) paints a freshly cloned creature model
+-- from Config.Creatures[creatureId].colours. Call it every time a creature
+-- model is cloned: base spawn (BaseService), conveyor spawn (2.3b), and any
+-- later clone such as a steal or transform.
+--
+-- Each part is matched by name prefix, case-sensitive, trying the longest
+-- prefix first, so "Body_Crust" beats "Body" and "Eye_Pupil" would beat
+-- "Eye". A match sets Color and Material and, on a MeshPart, clears
+-- TextureID so the colour shows. Parts that match nothing are untouched.
+
+local Config = require(script.Parent.Config)
+local Types = require(script.Parent.Types)
+
+type CreatureColour = Types.CreatureColour
+
+local DEFAULT_MATERIAL = Config.Gameplay.DefaultCreatureMaterial
+
+local CreatureVisuals = {}
+
+-- creatureId -> its prefixes, longest first. Built once per creature.
+local sortedPrefixes: { [string]: { string } } = {}
+
+local function prefixesFor(creatureId: string, colours: { [string]: CreatureColour }): { string }
+	local cached = sortedPrefixes[creatureId]
+	if cached then
+		return cached
+	end
+	local list: { string } = {}
+	for prefix in colours do
+		table.insert(list, prefix)
+	end
+	table.sort(list, function(a, b)
+		if #a ~= #b then
+			return #a > #b
+		end
+		return a < b -- stable order for equal lengths
+	end)
+	sortedPrefixes[creatureId] = list
+	return list
+end
+
+function CreatureVisuals.applyColours(model: Model, creatureId: string)
+	local def = Config.Creatures[creatureId]
+	local colours = def and def.colours
+	if colours == nil then
+		return
+	end
+	local prefixes = prefixesFor(creatureId, colours)
+
+	for _, descendant in model:GetDescendants() do
+		if not descendant:IsA("BasePart") then
+			continue
+		end
+		local name = descendant.Name
+		for _, prefix in prefixes do
+			if string.sub(name, 1, #prefix) == prefix then
+				local colour = colours[prefix]
+				descendant.Color = colour.color
+				descendant.Material = colour.material or DEFAULT_MATERIAL
+				if descendant:IsA("MeshPart") then
+					descendant.TextureID = ""
+				end
+				break
+			end
+		end
+	end
+end
+
+return CreatureVisuals

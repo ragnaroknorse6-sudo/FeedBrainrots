@@ -25,6 +25,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local PlaceholderBase = require(ServerScriptService.Server.World.PlaceholderBase)
@@ -114,6 +115,7 @@ local function buildCreatureModel(record: CreatureRecord, owner: Player): Model?
 	local model: Model
 	if source and source:IsA("Model") then
 		model = source:Clone()
+		CreatureVisuals.applyColours(model, record.id)
 	else
 		model = Instance.new("Model")
 		local body = Instance.new("Part")

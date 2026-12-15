@@ -23,6 +23,12 @@ export type RarityDef = {
 	incomeRange: Range, -- base income per second
 }
 
+-- How to colour the parts of a creature model whose name starts with a prefix.
+export type CreatureColour = {
+	color: Color3,
+	material: Enum.Material?, -- nil = Config.Gameplay.DefaultCreatureMaterial
+}
+
 -- One row of Config.Creatures.
 export type CreatureDef = {
 	id: string, -- same as its key in Config.Creatures
@@ -32,6 +38,9 @@ export type CreatureDef = {
 	baseIncome: number, -- cash per second at level 1, before multipliers
 	modelName: string, -- model in ServerStorage.Creatures (assets/creatures, 2.2)
 	favouriteFood: FoodId, -- 2x XP when fed this
+	-- Part-name prefix -> colour, applied by CreatureVisuals.applyColours.
+	-- The longest matching prefix wins; unmatched parts keep their look.
+	colours: { [string]: CreatureColour }?,
 }
 
 -- Keys of PlayerData.upgrades.
