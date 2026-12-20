@@ -342,6 +342,10 @@ At a cash goal, players can rebirth. They lose cash, creatures and upgrades but 
 
 A fixed map of floating islands above a cloud sea in the Brainrot Toon style, built from modular Blender pieces. One world per server, up to 24 players. Plots are the only part created and removed at run time.
 
+**Arena layout (approved with W1, Dec 20, 2026; replaces floating ridge strips):** one solid circular island about 890 studs across. The generator is in the middle and 8 plots of 60x60 sit on a 380-stud-radius circle facing it, about 212 studs apart, with a void and cloud sea below. The ground between is for shops, fun props, trees and grass, using models the owner supplies. Carrying a creature from the generator to a plot takes about 36 s on foot (walk speed 16 at 60%), leaving time to kick and fight for it. In the terms below, one arena is one ridge (RidgeId) and one cluster.
+
+**Server size (decided Dec 20, 2026):** 24 players on three arenas of 8 plots each, each with its own generator. The player cap equals the 24 plots, so this replaces the spare-ridge and four-cluster figures below. **Open:** how far apart the arenas are and how players travel between them, and whether the hub stays a separate island.
+
 |Term|Meaning|
 |---|---|
 |Hub island|Spawn point with treadmills, shop, spin wheel, daily rewards. No popping, no stealing|
@@ -355,7 +359,7 @@ A fixed map of floating islands above a cloud sea in the Brainrot Toon style, bu
 
 **Jetpack:** hold jump to thrust; fuel drains in the air and refills on the ground. The basic jetpack reaches the nearest ridge but not the farthest; upgrades unlock far islands. Launch pads give an easy first hop. Falling respawns the player at their plot after 3 s and returns any carried creature. StreamingEnabled is on, each island its own model with a part budget. Movement runs under Roblox Server Authority.
 
-**World kit (W1):** island chunks in 3 sizes; straight, curved and end-cap ridge segments fitting 8 plots of 60x60; hub with 3 treadmill lanes, shop stall and spin stage; launch pad, 4 cloud puffs, rocks, crystals, trees, flags. Stud scale, one colour per mesh, under 3,000 triangles per piece and 25,000 per island, upright FBX (-Z forward, Y up) in assets/world/.
+**World kit (W1):** arena base, plot pad, void swirl and cloud sea; island chunks in 3 sizes; straight, curved and end-cap ridge segments (not used by the arena); hub base with 3 treadmill lanes and spin stage; launch pad, 4 cloud puffs, rocks, crystals, flags. Shop, tree and grass models come from the owner. Positions and colours are in assets/world/WorldKit_layout.json. Stud scale, one colour per mesh, under 3,000 triangles per piece and 25,000 per island, upright FBX (-Z forward, Y up) in assets/world/.
 
 ### 3.1 Session flow (first 10 minutes)
 

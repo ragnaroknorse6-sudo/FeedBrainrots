@@ -1,0 +1,961 @@
+{
+ "plotRadius": 380.0,
+ "plots": [
+  {
+   "position": [
+    380.0,
+    0.1,
+    -0.0
+   ],
+   "yawDegrees": 90
+  },
+  {
+   "position": [
+    268.701,
+    0.1,
+    -268.701
+   ],
+   "yawDegrees": 135
+  },
+  {
+   "position": [
+    0.0,
+    0.1,
+    -380.0
+   ],
+   "yawDegrees": 180
+  },
+  {
+   "position": [
+    -268.701,
+    0.1,
+    -268.701
+   ],
+   "yawDegrees": 225
+  },
+  {
+   "position": [
+    -380.0,
+    0.1,
+    -0.0
+   ],
+   "yawDegrees": 270
+  },
+  {
+   "position": [
+    -268.701,
+    0.1,
+    268.701
+   ],
+   "yawDegrees": 315
+  },
+  {
+   "position": [
+    -0.0,
+    0.1,
+    380.0
+   ],
+   "yawDegrees": 0
+  },
+  {
+   "position": [
+    268.701,
+    0.1,
+    268.701
+   ],
+   "yawDegrees": 45
+  }
+ ],
+ "pieces": {
+  "Island_S": {
+   "centre": [
+    -0.52,
+    -18.75,
+    -0.505
+   ],
+   "size": [
+    59.794,
+    37.5,
+    61.016
+   ],
+   "triangles": 704,
+   "colors": {
+    "Island_S_Grass": [
+     112,
+     222,
+     72
+    ],
+    "Island_S_Soil": [
+     232,
+     136,
+     72
+    ],
+    "Island_S_Rock": [
+     158,
+     112,
+     214
+    ],
+    "Island_S_RockDark": [
+     118,
+     82,
+     180
+    ]
+   }
+  },
+  "Island_M": {
+   "centre": [
+    0.321,
+    -27.75,
+    -1.511
+   ],
+   "size": [
+    101.357,
+    55.5,
+    99.336
+   ],
+   "triangles": 704,
+   "colors": {
+    "Island_M_Grass": [
+     112,
+     222,
+     72
+    ],
+    "Island_M_Soil": [
+     232,
+     136,
+     72
+    ],
+    "Island_M_Rock": [
+     158,
+     112,
+     214
+    ],
+    "Island_M_RockDark": [
+     118,
+     82,
+     180
+    ]
+   }
+  },
+  "Island_L": {
+   "centre": [
+    2.808,
+    -39.75,
+    -0.072
+   ],
+   "size": [
+    161.828,
+    79.5,
+    162.759
+   ],
+   "triangles": 704,
+   "colors": {
+    "Island_L_Grass": [
+     112,
+     222,
+     72
+    ],
+    "Island_L_Soil": [
+     232,
+     136,
+     72
+    ],
+    "Island_L_Rock": [
+     158,
+     112,
+     214
+    ],
+    "Island_L_RockDark": [
+     118,
+     82,
+     180
+    ]
+   }
+  },
+  "Ridge_Straight": {
+   "centre": [
+    72.0,
+    -25.462,
+    -0.0
+   ],
+   "size": [
+    144.0,
+    50.924,
+    85.97
+   ],
+   "triangles": 828,
+   "colors": {
+    "Ridge_Straight_Grass": [
+     112,
+     222,
+     72
+    ],
+    "Ridge_Straight_Soil": [
+     232,
+     136,
+     72
+    ],
+    "Ridge_Straight_Rock": [
+     158,
+     112,
+     214
+    ],
+    "Ridge_Straight_RockDark": [
+     118,
+     82,
+     180
+    ]
+   }
+  },
+  "Ridge_Curved": {
+   "centre": [
+    113.844,
+    -24.783,
+    34.854
+   ],
+   "size": [
+    227.688,
+    49.566,
+    153.709
+   ],
+   "triangles": 828,
+   "colors": {
+    "Ridge_Curved_Grass": [
+     112,
+     222,
+     72
+    ],
+    "Ridge_Curved_Soil": [
+     232,
+     136,
+     72
+    ],
+    "Ridge_Curved_Rock": [
+     158,
+     112,
+     214
+    ],
+    "Ridge_Curved_RockDark": [
+     118,
+     82,
+     180
+    ]
+   }
+  },
+  "Ridge_EndCap": {
+   "centre": [
+    20.0,
+    -23.811,
+    -0.0
+   ],
+   "size": [
+    40.0,
+    47.622,
+    86.449
+   ],
+   "triangles": 448,
+   "colors": {
+    "Ridge_EndCap_Grass": [
+     112,
+     222,
+     72
+    ],
+    "Ridge_EndCap_Soil": [
+     232,
+     136,
+     72
+    ],
+    "Ridge_EndCap_Rock": [
+     158,
+     112,
+     214
+    ],
+    "Ridge_EndCap_RockDark": [
+     118,
+     82,
+     180
+    ]
+   }
+  },
+  "Arena_Base": {
+   "centre": [
+    -0.963,
+    -68.95,
+    3.063
+   ],
+   "size": [
+    930.979,
+    138.9,
+    921.573
+   ],
+   "triangles": 2668,
+   "colors": {
+    "Arena_Base_Grass": [
+     112,
+     222,
+     72
+    ],
+    "Arena_Base_Soil": [
+     232,
+     136,
+     72
+    ],
+    "Arena_Base_Rock": [
+     158,
+     112,
+     214
+    ],
+    "Arena_Base_RockDark": [
+     118,
+     82,
+     180
+    ],
+    "Arena_Base_Path": [
+     255,
+     232,
+     168
+    ],
+    "Arena_Base_Purple": [
+     170,
+     92,
+     255
+    ]
+   }
+  },
+  "Plot_Pad": {
+   "centre": [
+    0.0,
+    4.95,
+    -0.0
+   ],
+   "size": [
+    60.0,
+    10.9,
+    60.0
+   ],
+   "triangles": 780,
+   "colors": {
+    "Plot_Pad_Path": [
+     255,
+     232,
+     168
+    ],
+    "Plot_Pad_Purple": [
+     170,
+     92,
+     255
+    ],
+    "Plot_Pad_Cyan": [
+     60,
+     214,
+     240
+    ],
+    "Plot_Pad_White": [
+     255,
+     252,
+     244
+    ],
+    "Plot_Pad_Yellow": [
+     255,
+     214,
+     40
+    ]
+   }
+  },
+  "Void_Swirl": {
+   "centre": [
+    0.0,
+    -0.25,
+    -0.0
+   ],
+   "size": [
+    1056.162,
+    5.5,
+    1141.839
+   ],
+   "triangles": 1300,
+   "colors": {
+    "Void_Swirl_Dark": [
+     66,
+     58,
+     92
+    ],
+    "Void_Swirl_Purple": [
+     170,
+     92,
+     255
+    ],
+    "Void_Swirl_Blue": [
+     64,
+     140,
+     255
+    ],
+    "Void_Swirl_Pink": [
+     255,
+     105,
+     170
+    ]
+   }
+  },
+  "Void_CloudSea": {
+   "centre": [
+    12.794,
+    0.0,
+    -7.923
+   ],
+   "size": [
+    226.593,
+    33.322,
+    258.714
+   ],
+   "triangles": 2240,
+   "colors": {
+    "Void_CloudSea_CloudPink": [
+     255,
+     222,
+     240
+    ],
+    "Void_CloudSea_Cloud": [
+     248,
+     250,
+     255
+    ]
+   }
+  },
+  "Hub_Base": {
+   "centre": [
+    -0.957,
+    -45.35,
+    2.443
+   ],
+   "size": [
+    235.12,
+    92.3,
+    232.177
+   ],
+   "triangles": 1396,
+   "colors": {
+    "Hub_Base_Grass": [
+     112,
+     222,
+     72
+    ],
+    "Hub_Base_Soil": [
+     232,
+     136,
+     72
+    ],
+    "Hub_Base_Rock": [
+     158,
+     112,
+     214
+    ],
+    "Hub_Base_RockDark": [
+     118,
+     82,
+     180
+    ],
+    "Hub_Base_Path": [
+     255,
+     232,
+     168
+    ],
+    "Hub_Base_Pink": [
+     255,
+     105,
+     170
+    ],
+    "Hub_Base_White": [
+     255,
+     252,
+     244
+    ]
+   }
+  },
+  "Treadmill_Slow": {
+   "centre": [
+    0.0,
+    7.004,
+    -0.0
+   ],
+   "size": [
+    14.2,
+    14.008,
+    30.0
+   ],
+   "triangles": 968,
+   "colors": {
+    "Treadmill_Slow_Lime": [
+     168,
+     232,
+     52
+    ],
+    "Treadmill_Slow_Dark": [
+     66,
+     58,
+     92
+    ],
+    "Treadmill_Slow_White": [
+     255,
+     252,
+     244
+    ],
+    "Treadmill_Slow_Cyan": [
+     60,
+     214,
+     240
+    ]
+   }
+  },
+  "Treadmill_Fast": {
+   "centre": [
+    0.0,
+    7.004,
+    -0.0
+   ],
+   "size": [
+    14.2,
+    14.008,
+    30.0
+   ],
+   "triangles": 968,
+   "colors": {
+    "Treadmill_Fast_Orange": [
+     255,
+     152,
+     48
+    ],
+    "Treadmill_Fast_Dark": [
+     66,
+     58,
+     92
+    ],
+    "Treadmill_Fast_White": [
+     255,
+     252,
+     244
+    ],
+    "Treadmill_Fast_Cyan": [
+     60,
+     214,
+     240
+    ]
+   }
+  },
+  "Treadmill_Turbo": {
+   "centre": [
+    0.0,
+    7.004,
+    -0.0
+   ],
+   "size": [
+    14.2,
+    14.008,
+    30.0
+   ],
+   "triangles": 968,
+   "colors": {
+    "Treadmill_Turbo_Red": [
+     255,
+     74,
+     88
+    ],
+    "Treadmill_Turbo_Dark": [
+     66,
+     58,
+     92
+    ],
+    "Treadmill_Turbo_White": [
+     255,
+     252,
+     244
+    ],
+    "Treadmill_Turbo_Cyan": [
+     60,
+     214,
+     240
+    ]
+   }
+  },
+  "SpinStage": {
+   "centre": [
+    0.0,
+    18.25,
+    -0.0
+   ],
+   "size": [
+    40.0,
+    36.5,
+    40.0
+   ],
+   "triangles": 1144,
+   "colors": {
+    "SpinStage_Purple": [
+     170,
+     92,
+     255
+    ],
+    "SpinStage_Pink": [
+     255,
+     105,
+     170
+    ],
+    "SpinStage_Yellow": [
+     255,
+     214,
+     40
+    ],
+    "SpinStage_White": [
+     255,
+     252,
+     244
+    ],
+    "SpinStage_Red": [
+     255,
+     74,
+     88
+    ],
+    "SpinStage_Orange": [
+     255,
+     152,
+     48
+    ],
+    "SpinStage_Lime": [
+     168,
+     232,
+     52
+    ],
+    "SpinStage_Cyan": [
+     60,
+     214,
+     240
+    ],
+    "SpinStage_Blue": [
+     64,
+     140,
+     255
+    ]
+   }
+  },
+  "LaunchPad": {
+   "centre": [
+    0.0,
+    3.75,
+    -0.0
+   ],
+   "size": [
+    17.575,
+    7.5,
+    17.575
+   ],
+   "triangles": 872,
+   "colors": {
+    "LaunchPad_Dark": [
+     66,
+     58,
+     92
+    ],
+    "LaunchPad_White": [
+     255,
+     252,
+     244
+    ],
+    "LaunchPad_Orange": [
+     255,
+     152,
+     48
+    ],
+    "LaunchPad_Yellow": [
+     255,
+     214,
+     40
+    ]
+   }
+  },
+  "Cloud_A": {
+   "centre": [
+    0.0,
+    3.75,
+    -0.0
+   ],
+   "size": [
+    34.0,
+    15.5,
+    18.0
+   ],
+   "triangles": 1600,
+   "colors": {
+    "Cloud_A_Cloud": [
+     248,
+     250,
+     255
+    ]
+   }
+  },
+  "Cloud_B": {
+   "centre": [
+    4.024,
+    2.5,
+    -0.0
+   ],
+   "size": [
+    33.56,
+    13.0,
+    14.0
+   ],
+   "triangles": 880,
+   "colors": {
+    "Cloud_B_Cloud": [
+     248,
+     250,
+     255
+    ]
+   }
+  },
+  "Cloud_C": {
+   "centre": [
+    -0.25,
+    5.5,
+    -0.0
+   ],
+   "size": [
+    37.5,
+    19.0,
+    22.0
+   ],
+   "triangles": 1600,
+   "colors": {
+    "Cloud_C_CloudPink": [
+     255,
+     222,
+     240
+    ]
+   }
+  },
+  "Cloud_D": {
+   "centre": [
+    0.976,
+    1.0,
+    -0.0
+   ],
+   "size": [
+    21.56,
+    10.0,
+    12.0
+   ],
+   "triangles": 480,
+   "colors": {
+    "Cloud_D_CloudPink": [
+     255,
+     222,
+     240
+    ]
+   }
+  },
+  "FloatRock_A": {
+   "centre": [
+    0.025,
+    -6.3,
+    0.596
+   ],
+   "size": [
+    17.088,
+    14.4,
+    19.015
+   ],
+   "triangles": 100,
+   "colors": {
+    "FloatRock_A_Grass": [
+     112,
+     222,
+     72
+    ],
+    "FloatRock_A_Rock": [
+     158,
+     112,
+     214
+    ]
+   }
+  },
+  "FloatRock_B": {
+   "centre": [
+    0.149,
+    -4.2,
+    0.027
+   ],
+   "size": [
+    12.035,
+    9.6,
+    12.131
+   ],
+   "triangles": 100,
+   "colors": {
+    "FloatRock_B_Grass": [
+     112,
+     222,
+     72
+    ],
+    "FloatRock_B_Rock": [
+     158,
+     112,
+     214
+    ]
+   }
+  },
+  "FloatRock_C": {
+   "centre": [
+    0.117,
+    -2.45,
+    -0.263
+   ],
+   "size": [
+    6.485,
+    5.6,
+    7.065
+   ],
+   "triangles": 100,
+   "colors": {
+    "FloatRock_C_Grass": [
+     112,
+     222,
+     72
+    ],
+    "FloatRock_C_Rock": [
+     158,
+     112,
+     214
+    ]
+   }
+  },
+  "Crystal_Pink": {
+   "centre": [
+    -0.072,
+    4.978,
+    0.372
+   ],
+   "size": [
+    12.152,
+    14.504,
+    9.733
+   ],
+   "triangles": 180,
+   "colors": {
+    "Crystal_Pink_RockDark": [
+     118,
+     82,
+     180
+    ],
+    "Crystal_Pink_Pink": [
+     255,
+     105,
+     170
+    ],
+    "Crystal_Pink_Purple": [
+     170,
+     92,
+     255
+    ]
+   }
+  },
+  "Crystal_Cyan": {
+   "centre": [
+    0.788,
+    5.103,
+    -0.321
+   ],
+   "size": [
+    9.72,
+    14.753,
+    9.224
+   ],
+   "triangles": 140,
+   "colors": {
+    "Crystal_Cyan_RockDark": [
+     118,
+     82,
+     180
+    ],
+    "Crystal_Cyan_Cyan": [
+     60,
+     214,
+     240
+    ],
+    "Crystal_Cyan_Blue": [
+     64,
+     140,
+     255
+    ]
+   }
+  },
+  "Flag_Red": {
+   "centre": [
+    4.613,
+    9.9,
+    -0.0
+   ],
+   "size": [
+    12.773,
+    19.8,
+    3.729
+   ],
+   "triangles": 212,
+   "colors": {
+    "Flag_Red_White": [
+     255,
+     252,
+     244
+    ],
+    "Flag_Red_Dark": [
+     66,
+     58,
+     92
+    ],
+    "Flag_Red_Yellow": [
+     255,
+     214,
+     40
+    ],
+    "Flag_Red_Red": [
+     255,
+     74,
+     88
+    ]
+   }
+  },
+  "Flag_Blue": {
+   "centre": [
+    4.613,
+    9.9,
+    -0.0
+   ],
+   "size": [
+    12.773,
+    19.8,
+    3.729
+   ],
+   "triangles": 212,
+   "colors": {
+    "Flag_Blue_White": [
+     255,
+     252,
+     244
+    ],
+    "Flag_Blue_Dark": [
+     66,
+     58,
+     92
+    ],
+    "Flag_Blue_Yellow": [
+     255,
+     214,
+     40
+    ],
+    "Flag_Blue_Blue": [
+     64,
+     140,
+     255
+    ]
+   }
+  }
+ }
+}
