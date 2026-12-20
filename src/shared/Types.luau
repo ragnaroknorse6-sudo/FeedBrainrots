@@ -104,12 +104,22 @@ export type BubblePoppedPayload = {
 -- carries the magazine.
 export type ShotResultPayload = {
 	shooterId: number, -- UserId
+	weapon: string, -- Config.Catalog id
+	done: boolean?, -- Sky Bow: the arrow has ended
 	time: number, -- the shot's own time, echoed
 	origin: Vector3,
 	hitPoint: Vector3?, -- where the shot ended; nil = refused, nothing fired
 	bubbleId: number?, -- the bubble it popped
 	ammo: number?, -- shooter only
 	reloadLeft: number?, -- shooter only: seconds, while reloading
+}
+
+-- ArrowShot (server -> players near): someone loosed an arrow.
+export type ArrowShotPayload = {
+	shooterId: number,
+	time: number,
+	origin: Vector3,
+	velocity: Vector3,
 }
 
 -- Keys of PlayerData.upgrades.

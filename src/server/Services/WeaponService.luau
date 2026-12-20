@@ -9,7 +9,10 @@
 --
 -- Bubble Blaster (C2): the server holds the fire rate and magazine, tests the
 -- ray against the bubbles, pops the first one hit and sends ShotResult to the
--- shooter and players nearby. The Sky Bow's shots come with C3.
+-- shooter and players nearby.
+--
+-- Sky Bow (C3): DrawBow starts a draw; the server times it, so the arrow's
+-- speed never comes from the client. Server/Weapons/Arrows flies it.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +29,7 @@ local RateLimiter = require(ReplicatedStorage.Shared.Util.RateLimiter)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Arrows = require(ServerScriptService.Server.Weapons.Arrows)
 local BubbleService = require(ServerScriptService.Server.Services.BubbleService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 
@@ -41,6 +45,8 @@ export type Shot = {
 local WEAPONS = Config.Weapons
 local BLASTER = WEAPONS.Blaster
 local BLASTER_ID = "BubbleBlaster"
+local BOW = WEAPONS.Bow
+local BOW_ID = "SkyBow"
 local ID_ATTRIBUTE = "WeaponId"
 local TEMPLATE_FOLDER = "Weapons"
 
@@ -51,6 +57,7 @@ WeaponService.ShotAccepted = Signal.new() :: Signal.Signal<Player, Shot>
 
 local troves: { [Player]: Trove.Trove } = {}
 local magazines: { [Player]: Magazine.State } = {}
+local drawnAt: { [Player]: number } = {} -- server time each draw began
 local fireLimiter: RateLimiter.RateLimiter
 
 local function weaponIdOf(instance: Instance): string?
@@ -165,6 +172,7 @@ local function onProfileLoaded(player: Player)
 	troves[player] = trove
 	trove:Connect(player.CharacterAdded, function(character: Model)
 		magazines[player] = nil -- a new character starts loaded
+		drawnAt[player] = nil
 		-- The new Backpack is there by the next resume.
 		task.defer(onCharacter, player, character)
 	end)
@@ -203,6 +211,7 @@ local function sendResult(
 	local state = magazineOf(player)
 	local result: Types.ShotResultPayload = {
 		shooterId = player.UserId,
+		weapon = shot.weapon,
 		time = shot.time,
 		origin = shot.origin,
 		hitPoint = hitPoint,
@@ -269,6 +278,31 @@ local function fireBlaster(player: Player, shot: Shot)
 	end
 end
 
+-- Looses the drawn arrow, or refuses it if the draw was too short.
+local function fireBow(player: Player, shot: Shot)
+	local now = Workspace:GetServerTimeNow()
+	local began = drawnAt[player]
+	drawnAt[player] = nil
+	local power = if began then math.min((now - began + BOW.DrawSlack) / BOW.DrawTime, 1) else 0
+	if power < BOW.MinDraw then
+		Net.fire(player, "ShotResult", {
+			shooterId = player.UserId,
+			weapon = shot.weapon,
+			time = shot.time,
+			origin = shot.origin,
+			done = true,
+		})
+		return
+	end
+	Arrows.fire(player, shot.origin, shot.direction, shot.time, power)
+end
+
+local function onDrawBow(player: Player)
+	if armedRoot(player, BOW_ID) then
+		drawnAt[player] = Workspace:GetServerTimeNow()
+	end
+end
+
 local function onReload(player: Player)
 	if armedRoot(player, BLASTER_ID) then
 		Magazine.reload(
@@ -312,6 +346,8 @@ local function onFireShot(player: Player, payload: ShotCheck.Payload)
 	WeaponService.ShotAccepted:Fire(player, shot)
 	if shot.weapon == BLASTER_ID then
 		fireBlaster(player, shot)
+	elseif shot.weapon == BOW_ID then
+		fireBow(player, shot)
 	end
 end
 
@@ -325,6 +361,7 @@ function WeaponService.init()
 		local trove = troves[player]
 		troves[player] = nil
 		magazines[player] = nil
+		drawnAt[player] = nil
 		if trove then
 			trove:Destroy()
 		end
@@ -339,6 +376,12 @@ function WeaponService.init()
 		burst = WEAPONS.ShotBurst,
 		validate = isEmpty,
 	}, onReload)
+	Net.on("DrawBow", {
+		rate = WEAPONS.ShotRate,
+		burst = WEAPONS.ShotBurst,
+		validate = isEmpty,
+	}, onDrawBow)
+	RunService.Heartbeat:Connect(Arrows.step)
 end
 
 return WeaponService
