@@ -1,8 +1,8 @@
 --!strict
 -- Reads the world's markers at server start (step W3): parts tagged
--- PlotSocket (attribute RidgeId) and GeneratorSpawnPoint (attribute
--- ClusterId). Bad markers are skipped with a warning, sockets are counted per
--- ridge against Config.World, and the socket order is shuffled.
+-- PlotSocket and GeneratorSpawnPoint (both with attribute RidgeId). Bad
+-- markers are skipped with a warning, both are counted per ridge against
+-- Config.World, and the socket order is shuffled.
 --
 -- PlotService (W4) hands getSockets() to shared/Math/PlotAllocator.
 
@@ -21,7 +21,7 @@ type Marker = { id: number, part: BasePart }
 local MapService = {}
 
 local sockets: { Socket } = {}
-local generatorPoints: { [number]: { BasePart } } = {}
+local generatorPoints: { [number]: BasePart } = {}
 
 -- Every valid marker with `tag` in Workspace.
 local function collect(tag: string, attribute: string): { Marker }
@@ -99,8 +99,9 @@ function MapService.getRidgeCounts(): { [number]: number }
 	return counts
 end
 
-function MapService.getGeneratorPoints(clusterId: number): { BasePart }
-	return generatorPoints[clusterId] or {}
+-- Where the ridge's generator stands.
+function MapService.getGeneratorPoint(ridgeId: number): BasePart?
+	return generatorPoints[ridgeId]
 end
 
 -- Lifecycle -------------------------------------------------------------------
@@ -113,16 +114,19 @@ function MapService.init()
 	Random.new():Shuffle(sockets)
 	table.freeze(sockets)
 
-	local pointMarkers = collect(WORLD.GeneratorPointTag, WORLD.ClusterIdAttribute)
+	local pointMarkers = collect(WORLD.GeneratorPointTag, WORLD.RidgeIdAttribute)
 	for _, marker in pointMarkers do
-		generatorPoints[marker.id] = generatorPoints[marker.id] or {}
-		table.insert(generatorPoints[marker.id], marker.part)
+		generatorPoints[marker.id] = marker.part
 	end
 
 	local ridges = checkCounts("ridge", countById(socketMarkers), WORLD.PlotsPerArena)
-	local clusters = checkCounts("cluster", countById(pointMarkers), WORLD.GeneratorPointsPerArena)
+	local points = checkCounts(
+		"generator point on ridge",
+		countById(pointMarkers),
+		WORLD.GeneratorPointsPerArena
+	)
 	print(`[MapService] {#sockets} plot sockets (ridge {ridges})`)
-	print(`[MapService] {#pointMarkers} generator points (cluster {clusters})`)
+	print(`[MapService] {#pointMarkers} generator points (ridge {points})`)
 end
 
 return MapService

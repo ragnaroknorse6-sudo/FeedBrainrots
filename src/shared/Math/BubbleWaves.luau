@@ -7,6 +7,9 @@
 -- interval: seconds to wait before the wave fires. count: bubbles in it.
 -- An event only scales these through tuning.EventMultipliers[eventId];
 -- an unknown or nil event changes nothing.
+--
+--   hasRoom(live, maxLive) -> whether another bubble may be out. The server
+--   passes the count of every generator's bubbles together.
 
 export type Multipliers = { interval: number, burst: number }
 
@@ -35,6 +38,10 @@ function BubbleWaves.roll(rng: Random, tuning: Tuning, eventId: string?): (numbe
 	local count =
 		math.max(1, math.round(rng:NextInteger(tuning.BurstMin, tuning.BurstMax) * m.burst))
 	return interval, count
+end
+
+function BubbleWaves.hasRoom(live: number, maxLive: number): boolean
+	return live < maxLive
 end
 
 return BubbleWaves

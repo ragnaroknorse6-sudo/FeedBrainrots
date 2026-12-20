@@ -3,8 +3,8 @@
 -- sockets and generator points to expect, and where assets/world/
 -- studio_setup.luau puts each world-kit piece.
 --
--- One arena is one ridge (RidgeId) and one cluster (ClusterId), numbered 1..n
--- in the order of ArenaBearingsDegrees. Bearings are yaw angles seen from the
+-- One arena is one ridge (RidgeId), numbered 1..n in the order of
+-- ArenaBearingsDegrees. Bearings are yaw angles seen from the
 -- hub: 0 is -Z, 90 is -X. A piece's front is its LookVector.
 
 export type Prop = { piece: string, position: Vector3, yawDegrees: number }
@@ -18,7 +18,6 @@ return {
 	PlotSocketTag = "PlotSocket",
 	GeneratorPointTag = "GeneratorSpawnPoint",
 	RidgeIdAttribute = "RidgeId",
-	ClusterIdAttribute = "ClusterId",
 
 	-- Arenas: 24 players on three arenas of 8 plots.
 	ArenaBearingsDegrees = { 0, 120, 240 },
@@ -30,8 +29,7 @@ return {
 	PlotRadius = 380, -- arena centre to plot centre
 	PlotHeight = 0.1,
 	SocketSize = Vector3.new(90, 1, 90),
-	GeneratorPointsPerArena = 6,
-	GeneratorPointRadius = 24,
+	GeneratorPointsPerArena = 1, -- the fixed generator, at the arena's centre
 	GeneratorPointHeight = 0.3,
 	GeneratorPointSize = Vector3.new(4, 0.2, 4),
 	MarkerTransparency = 1, -- sockets and generator points

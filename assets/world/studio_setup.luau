@@ -178,21 +178,15 @@ for arena, bearing in World.ArenaBearingsDegrees do
 		socket:SetAttribute(World.RidgeIdAttribute, arena)
 	end
 
-	local points = folder("GeneratorPoints", model)
-	for index = 1, World.GeneratorPointsPerArena do
-		local angle = (index - 1) / World.GeneratorPointsPerArena * 2 * math.pi
-		local position = centre
-			+ Vector3.new(math.cos(angle), 0, -math.sin(angle)) * World.GeneratorPointRadius
-			+ Vector3.yAxis * World.GeneratorPointHeight
-		local point = marker(
-			`GeneratorPoint{index}`,
-			World.GeneratorPointSize,
-			CFrame.new(position),
-			World.GeneratorPointTag,
-			points
-		)
-		point:SetAttribute(World.ClusterIdAttribute, arena)
-	end
+	-- One fixed generator per arena: its spawn point is the centre.
+	local point = marker(
+		"GeneratorPoint",
+		World.GeneratorPointSize,
+		CFrame.new(centre + Vector3.yAxis * World.GeneratorPointHeight),
+		World.GeneratorPointTag,
+		folder("GeneratorPoints", model)
+	)
+	point:SetAttribute(World.RidgeIdAttribute, arena)
 
 	-- The generator stands in the middle, on the ground.
 	local copy = generator:Clone()

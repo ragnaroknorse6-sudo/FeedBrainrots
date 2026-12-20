@@ -364,7 +364,7 @@ A fixed map of floating islands above a cloud sea in the Brainrot Toon style, bu
 |Ridge|A floating strip with up to 8 plot sockets|
 |Plot socket|Part tagged PlotSocket with a RidgeId attribute|
 |Plot|The player's base: slots, collect pad, name sign, spawn point|
-|Generator spawn point|Part tagged GeneratorSpawnPoint with a ClusterId attribute|
+|Generator spawn point|Part tagged GeneratorSpawnPoint with a RidgeId attribute|
 
 **Plot lifecycle:** on join, a random free socket on the emptiest ridge; on leave, save, dissolve, free the socket; on rejoin, a new random socket. The player cap equals the sockets in use (24), with at least one spare ridge.
 

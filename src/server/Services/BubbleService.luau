@@ -1,16 +1,19 @@
 --!strict
--- Bubble Catch, part 1 (server). Every generator runs its own timed waves:
+-- Bubble Catch, part 1 (server). One fixed generator per arena, each running
+-- its own timed waves:
 --
 -- 1. Roll a wait (Config.Bubbles WaveIntervalMin..Max) and a burst size
 --    (BurstMin..BurstMax), both scaled by the current event's multipliers.
 -- 2. Tell every client at once with WaveIncoming { generatorId, fireAt,
 --    count, spacing }, so the HUD can count down and the generator can wind
---    up on time. Nothing spawns while waiting.
+--    up on time. Nothing spawns while waiting. If MaxLive bubbles are out
+--    (all generators together) when the windup would start, the generator
+--    skips the wave and plans the next.
 -- 3. At fireAt, fire `count` bubbles BurstSpacing apart. Each bubble gets a
 --    rarity (Config.Rarities spawnWeight; DebugService ForceRarity wins) and
 --    then one of that rarity's creatures. Clients get BubbleSpawned with the
 --    creature id, a seed, the spawn time and the nozzle CFrame, never the
---    rarity. A bubble is skipped while its generator has MaxLive out.
+--    rarity. A bubble that would pass MaxLive is skipped.
 -- 4. Plan the next wave.
 --
 -- The server holds no bubble instances: a bubble is its spawn data, and
@@ -61,6 +64,7 @@ type Wave = {
 	generator: Generator,
 	payload: WaveIncomingPayload,
 	fired: number, -- bubbles of this wave handled so far (spawned or skipped)
+	committed: boolean, -- there was room at the windup, so this wave fires
 }
 
 type RarityEntry = {
@@ -86,7 +90,6 @@ local generatorByModel: { [Model]: Generator } = {}
 local nextGeneratorId = 0
 
 local live: { LiveBubble } = {}
-local liveCounts: { [number]: number } = {} -- generator id -> bubbles out
 local waves: { [Generator]: Wave } = {} -- each generator's coming or firing wave
 local nextBubbleId = 0
 
@@ -210,7 +213,7 @@ local function planWave(generator: Generator, now: number)
 		count = count,
 		spacing = BUBBLES.BurstSpacing,
 	}
-	waves[generator] = { generator = generator, payload = payload, fired = 0 }
+	waves[generator] = { generator = generator, payload = payload, fired = 0, committed = false }
 	Net.fireAll("WaveIncoming", payload)
 end
 
@@ -245,7 +248,6 @@ local function spawnBubble(generator: Generator, spawnTime: number)
 		origin = generator.nozzle.WorldCFrame,
 	}
 	table.insert(live, { payload = payload, expiresAt = spawnTime + LIFETIME })
-	liveCounts[generator.id] = (liveCounts[generator.id] or 0) + 1
 	Net.fireAll("BubbleSpawned", payload)
 end
 
@@ -258,7 +260,6 @@ local function step()
 	local index = 1
 	while index <= #live do
 		if now >= live[index].expiresAt then
-			liveCounts[live[index].payload.generatorId] -= 1
 			live[index] = live[#live]
 			live[#live] = nil
 		else
@@ -281,13 +282,23 @@ local function step()
 			Net.fireAll("WaveIncoming", payload)
 		end
 
+		-- Decided once, as the windup starts: clients never wind up for a
+		-- wave that was already full.
+		if not current.committed and now >= payload.fireAt - BUBBLES.GeneratorFx.WindupTime then
+			if not BubbleWaves.hasRoom(#live, BUBBLES.MaxLive) then
+				planWave(generator, now)
+				continue
+			end
+			current.committed = true
+		end
+
 		while
 			current.fired < payload.count
 			and now >= payload.fireAt + current.fired * payload.spacing
 		do
 			local spawnTime = payload.fireAt + current.fired * payload.spacing
 			current.fired += 1
-			if (liveCounts[generator.id] or 0) < BUBBLES.MaxLive then
+			if BubbleWaves.hasRoom(#live, BUBBLES.MaxLive) then
 				spawnBubble(generator, spawnTime)
 			end
 		end

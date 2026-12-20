@@ -54,6 +54,13 @@ return function(t: any)
 		expect.equal(count, 1)
 	end)
 
+	t.test("no more bubbles at the cap", function()
+		expect.truthy(BubbleWaves.hasRoom(0, 20))
+		expect.truthy(BubbleWaves.hasRoom(19, 20))
+		expect.falsy(BubbleWaves.hasRoom(20, 20))
+		expect.falsy(BubbleWaves.hasRoom(21, 20))
+	end)
+
 	-- The real Config passes the same checks.
 	t.test("Config.Bubbles wave tuning is sane", function()
 		local Config = require(script.Parent.Parent.Config)
