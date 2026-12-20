@@ -39,6 +39,8 @@ local DataService = {}
 DataService.ProfileLoaded = Signal.new() :: Signal.Signal<Player, PlayerData>
 -- Fires after every cash change, with the new balance.
 DataService.CashChanged = Signal.new() :: Signal.Signal<Player, number>
+-- Fires when the player gains a catalog item, with its id.
+DataService.ItemGranted = Signal.new() :: Signal.Signal<Player, string>
 
 local store = ProfileStore.New(GAMEPLAY.DataStoreName, PlayerSchema.DEFAULTS)
 if RunService:IsStudio() and GAMEPLAY.DataMockInStudio then
@@ -236,6 +238,40 @@ function DataService.recordPop(player: Player, pity: number): boolean
 	local data = profile.Data :: PlayerData
 	data.pity = pity
 	data.stats.pops += 1
+	return true
+end
+
+-- Items -----------------------------------------------------------------------
+
+-- Free items are owned by everyone with a loaded profile.
+function DataService.owns(player: Player, id: string): boolean
+	local data = DataService.getData(player)
+	local item = Config.Catalog[id]
+	if data == nil or item == nil then
+		return false
+	end
+	return item.price == 0 or data.owned[id] == true
+end
+
+-- Gives a catalog item. False if unknown, not loaded or already owned.
+-- Callers take payment first.
+function DataService.grantItem(player: Player, id: string): boolean
+	local data = DataService.getData(player)
+	if data == nil or Config.Catalog[id] == nil or DataService.owns(player, id) then
+		return false
+	end
+	data.owned[id] = true
+	DataService.ItemGranted:Fire(player, id)
+	return true
+end
+
+-- Saves the weapon in hand. Ignores anything the player doesn't own.
+function DataService.setWeapon(player: Player, id: string): boolean
+	local data = DataService.getData(player)
+	if data == nil or not DataService.owns(player, id) then
+		return false
+	end
+	data.weapon = id
 	return true
 end
 

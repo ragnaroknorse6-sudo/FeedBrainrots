@@ -72,6 +72,8 @@ local DEFAULTS: PlayerData = deepFreeze({
 	},
 	stats = { steals = 0, weeklySteals = 0, weekId = 0, defends = 0, bossHits = 0, pops = 0 },
 	pity = 0,
+	owned = {},
+	weapon = Config.Weapons.Default,
 	settings = { music = true, sfx = true, lowGraphics = false, hideAnnouncements = false },
 	redeemedCodes = {},
 	processedPurchases = {},

@@ -114,6 +114,15 @@ function BubbleController.getLiveCount(): number
 	return #entries
 end
 
+-- Appends every live bubble's centre and radius (for aiming).
+function BubbleController.collect(centers: { Vector3 }, radii: { number })
+	local now = Workspace:GetServerTimeNow()
+	for _, entry in entries do
+		table.insert(centers, BubblePath.positionAt(entry.launch, PATH, now - entry.spawnTime))
+		table.insert(radii, entry.visual.diameter / 2)
+	end
+end
+
 function BubbleController.init()
 	folder = Instance.new("Folder")
 	folder.Name = "Bubbles"

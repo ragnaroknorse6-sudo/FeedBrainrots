@@ -16,6 +16,7 @@
 --   FillPlots   { "ridge" | "all" }  dummy plots on the free sockets of your arena or all
 --   ClearPlots  {}                   dissolves the dummy plots
 --   PopNearest  {}                   pops the bubble nearest the player
+--   GiveWeapon  { weaponId }         gives a catalog weapon for free
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -90,6 +91,10 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	ClearPlots = function(args)
 		return next(args) == nil
 	end,
+	GiveWeapon = function(args)
+		local id = args[1]
+		return #args == 1 and typeof(id) == "string" and Config.Catalog[id] ~= nil
+	end,
 	PopNearest = function(args)
 		return next(args) == nil
 	end,
@@ -145,6 +150,10 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		print(`[DebugService] {player.Name} added {built} dummy plot(s)`)
 	elseif cmd == "ClearPlots" then
 		print(`[DebugService] {player.Name} cleared {PlotService.clearDummies()} dummy plot(s)`)
+	elseif cmd == "GiveWeapon" then
+		local id = args[1] :: string
+		local ok = DataService.grantItem(player, id)
+		print(`[DebugService] {player.Name} {if ok then "got" else "already has"} {id}`)
 	elseif cmd == "PopNearest" then
 		DebugService.PopRequested:Fire(player)
 	elseif cmd == "BubbleWaveNow" then

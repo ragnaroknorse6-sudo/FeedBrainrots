@@ -34,6 +34,17 @@ export type MutationDef = {
 	chance: number, -- 0..1, per pop
 }
 
+-- One row of Config.Catalog.
+export type CatalogItem = {
+	id: string, -- same as its key
+	category: "Weapon",
+	name: string,
+	rarity: RarityId, -- display only
+	currency: "Cash" | "Gems" | "TearTokens",
+	price: number, -- 0 = everyone owns it
+	limited: boolean,
+}
+
 -- One row of Config.Creatures.
 export type CreatureDef = {
 	id: string, -- same as its key in Config.Creatures
@@ -144,6 +155,8 @@ export type PlayerData = {
 		pops: number,
 	},
 	pity: number, -- pops in a row without Config.Pop.PityRarity or better
+	owned: { [string]: boolean }, -- Config.Catalog ids bought or granted
+	weapon: string, -- Config.Catalog id of the weapon last held
 	settings: {
 		music: boolean,
 		sfx: boolean,

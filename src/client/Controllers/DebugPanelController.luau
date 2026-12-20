@@ -176,6 +176,11 @@ local function build()
 		setStatus("Sent pop (see Output)")
 	end)
 
+	makeButton(frame, nextOrder(), "Give Sky Bow", popColor, function()
+		Net.send("DebugCommand", { cmd = "GiveWeapon", args = { "SkyBow" } })
+		setStatus("Sent Sky Bow")
+	end)
+
 	makeLabel(frame, nextOrder(), "Force next rarity")
 
 	local rarityIds: { RarityId } = {}
