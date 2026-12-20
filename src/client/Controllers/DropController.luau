@@ -1,0 +1,457 @@
+--!strict
+-- Launch pad flight (client). The local player who jumps on a pad is shot the
+-- way they face and flown here (this client owns the character, so it
+-- replicates). Every flying character is posed (Chute/DropPose): face down in
+-- free fall, hanging with handles (Chute/Toggles) once its canopy
+-- (Chute/CanopyAnimator) is open. Others' steering is read from how fast their
+-- character turns. Server: DropService.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+local LaunchPads = require(ReplicatedStorage.Shared.Util.LaunchPads)
+local CanopyAnimator = require(script.Parent.Parent.Chute.CanopyAnimator)
+local DropInput = require(script.Parent.Parent.Chute.DropInput)
+local DropPose = require(script.Parent.Parent.Chute.DropPose)
+local PadSpring = require(script.Parent.Parent.Chute.PadSpring)
+local Toggles = require(script.Parent.Parent.Chute.Toggles)
+
+local DROP = Config.Drop
+local CHUTE = DROP.Chute
+local STEER = DROP.Steer
+local POSE = DROP.Pose
+local FLIGHT = DROP.Flight
+local LAUNCH = DROP.Launch
+local JERK = DROP.Jerk
+
+local DropController = {}
+
+local input: DropInput.DropInput? = nil
+local flying: { [Model]: boolean } = {}
+local landedAt = -math.huge -- when the local player last landed
+
+-- Turns the camera with the parachute, about the point it looks at.
+local function turnCamera(radians: number)
+	local camera = Workspace.CurrentCamera
+	if camera then
+		local focus = camera.Focus.Position
+		local spin = CFrame.new(focus) * CFrame.Angles(0, radians, 0) * CFrame.new(-focus)
+		camera.CFrame = spin * camera.CFrame
+	end
+end
+
+-- Pulls the local camera back far enough to see the canopy. Returns the
+-- function that gives the player their own zoom back.
+local function widenCamera(humanoid: Humanoid): () -> ()
+	local player = Players.LocalPlayer
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return function() end
+	end
+	local minZoom, maxZoom = player.CameraMinZoomDistance, player.CameraMaxZoomDistance
+	local distance = (camera.CFrame.Position - camera.Focus.Position).Magnitude
+	player.CameraMaxZoomDistance = math.max(maxZoom, DROP.CameraZoom)
+	player.CameraMinZoomDistance = DROP.CameraZoom
+	humanoid.CameraOffset = Vector3.yAxis * DROP.CameraLift
+	return function()
+		humanoid.CameraOffset = Vector3.zero
+		-- Holding both limits at the old distance zooms the camera back to it.
+		local back = math.clamp(distance, minZoom, maxZoom)
+		player.CameraMinZoomDistance = minZoom
+		player.CameraMaxZoomDistance = back
+		task.delay(DROP.CameraRestoreSeconds, function()
+			player.CameraMaxZoomDistance = maxZoom
+		end)
+	end
+end
+
+-- How far the canopy is open, `since` seconds after it was pulled. Snaps a
+-- little past full and settles back.
+local function inflation(since: number): number
+	if since <= 0 then
+		return 0
+	end
+	local k = math.min(since / CHUTE.InflateSeconds, 1) - 1
+	local snap = CHUTE.InflateOvershoot
+	return 1 + (snap + 1) * k * k * k + snap * k * k
+end
+
+-- Root height above the ground when standing.
+local function standHeight(humanoid: Humanoid, root: BasePart): number
+	if humanoid.RigType == Enum.HumanoidRigType.R6 then
+		return root.Size.Y * 1.5
+	end
+	return humanoid.HipHeight + root.Size.Y / 2
+end
+
+-- The opening jolt, `since` seconds after the canopy was pulled: 0 at rest,
+-- near 1 at the first and hardest swing.
+local function jerk(since: number): number
+	if since >= JERK.Seconds then
+		return 0
+	end
+	local fade = 1 - since / JERK.Seconds
+	return math.sin(since * JERK.Frequency) * math.exp(-since * JERK.Damping) * fade * 2
+end
+
+-- Moves `value` towards `target`, `response` per second.
+local function ease(value: number, target: number, response: number, dt: number): number
+	return value + (target - value) * math.min(dt * response, 1)
+end
+
+local function fly(player: Player, character: Model, pad: Model?)
+	local rootPart = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if flying[character] or rootPart == nil or not rootPart:IsA("BasePart") or humanoid == nil then
+		return
+	end
+	local root: BasePart = rootPart
+	flying[character] = true
+
+	local mine = player == Players.LocalPlayer
+	local pose = DropPose.new(character)
+	if pose == nil then
+		warn(`[DropController] unknown rig on {character.Name}: no flight pose`)
+	end
+
+	local elapsed = 0
+	local open = false
+	local changed = 0 -- `elapsed` when the canopy was last opened or closed
+	local amount, amountAtChange = 0, 0
+	local hang = 0
+	local jolt = 0 -- see jerk()
+	local turnInput, throttle = 0, 0
+	local pullLeft, pullRight, bank = 0, 0, 0
+	local lastYaw: number? = nil
+
+	-- The local flight: the way the player faced, up and forward.
+	local look = root.CFrame.LookVector
+	local heading = math.atan2(-look.X, -look.Z)
+	local position = root.Position
+	local speed, rise = LAUNCH.ForwardSpeed, LAUNCH.UpSpeed
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	params.RespectCanCollide = true
+
+	-- The pad's spring squashes under the player, then throws them.
+	local windup = 0
+	if pad then
+		PadSpring.play(pad)
+		windup = DROP.Spring.SquashSeconds
+	end
+
+	local parachute: Instance? = nil
+	local canopy: CanopyAnimator.Canopy? = nil
+	local toggles: Toggles.Toggles? = nil
+
+	local connections: { RBXScriptConnection } = {}
+	local restoreCamera: (() -> ())? = nil
+
+	local function setOpen(wanted: boolean)
+		open, changed, amountAtChange = wanted, elapsed, amount
+	end
+
+	if mine then
+		local controls = input or DropInput.new()
+		input = controls
+		controls:setEnabled(true)
+		humanoid.PlatformStand = true
+		restoreCamera = widenCamera(humanoid)
+		table.insert(
+			connections,
+			controls.toggled:Connect(function()
+				if elapsed >= FLIGHT.ToggleDelay then
+					setOpen(not open)
+					Net.send("Flight", if open then "open" else "close")
+				end
+			end)
+		)
+		Net.send("Flight", "launch")
+	end
+
+	-- The handles follow the hands, after the joints have moved.
+	if pose then
+		local function grip(side: number): CFrame
+			return pose:grip(side)
+		end
+		table.insert(
+			connections,
+			RunService.PreRender:Connect(function()
+				if toggles then
+					toggles:update(open, grip, root.CFrame.Rotation)
+				end
+			end)
+		)
+	end
+
+	-- Puts away the handles and hands back the camera and controls, once.
+	local function finish()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		table.clear(connections)
+		flying[character] = nil
+		if toggles then
+			toggles:destroy()
+			toggles = nil
+		end
+		if mine then
+			landedAt = os.clock()
+			if input then
+				input:setEnabled(false)
+			end
+			if restoreCamera then
+				restoreCamera()
+			end
+			humanoid.PlatformStand = false
+			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+			if character.Parent then
+				Net.send("Flight", "land")
+			end
+		end
+		-- The server destroys the backpack after the canopy has folded.
+		local folding, from, left = canopy, amount, CHUTE.FoldSeconds
+		if folding then
+			local fold: RBXScriptConnection
+			fold = RunService.PreSimulation:Connect(function(dt: number)
+				left -= dt
+				folding:update(from * math.max(left / CHUTE.FoldSeconds, 0), os.clock(), 0, 0)
+				if left <= 0 then
+					fold:Disconnect()
+				end
+			end)
+		end
+	end
+
+	-- Moves the local character one step. Returns true once it has landed.
+	local function move(dt: number): boolean
+		if pad and elapsed < windup then
+			local sunk = position + Vector3.yAxis * PadSpring.lift(pad, elapsed)
+			root.CFrame = CFrame.new(sunk) * CFrame.Angles(0, heading, 0)
+			root.AssemblyLinearVelocity = Vector3.zero
+			return false
+		end
+		if input then
+			turnInput, throttle = input:read()
+		end
+		local turning = if math.abs(turnInput) > STEER.Deadzone then turnInput else 0
+		local turnRate = if open then FLIGHT.TurnDegrees else FLIGHT.FreeFallTurnDegrees
+		local turned = -turning * math.rad(turnRate) * dt
+		heading += turned
+		turnCamera(turned)
+
+		local base = if open then FLIGHT.CruiseSpeed else FLIGHT.FreeFallSpeed
+		local change = if throttle > 0 then FLIGHT.Boost - 1 else 1 - FLIGHT.Brake
+		speed = ease(speed, base * (1 + throttle * change), FLIGHT.SpeedResponse, dt)
+		if open and rise < -FLIGHT.SinkSpeed then
+			rise = ease(rise, -FLIGHT.SinkSpeed, FLIGHT.OpenResponse, dt)
+		else
+			local fastest = if open then FLIGHT.SinkSpeed else FLIGHT.FreeFallMaxFall
+			rise = math.max(rise - FLIGHT.Gravity * dt, -fastest)
+		end
+
+		local step = Vector3.new(-math.sin(heading) * speed, rise, -math.cos(heading) * speed) * dt
+		local hit = Workspace:Spherecast(position, FLIGHT.WallRadius, step, params)
+		if hit and hit.Normal.Y < FLIGHT.FloorNormalY then
+			-- A wall or ceiling: slide along it.
+			step -= hit.Normal * math.min(step:Dot(hit.Normal), 0)
+			if hit.Normal.Y < 0 then
+				rise = math.min(rise, 0)
+			end
+		end
+
+		if rise <= 0 then
+			local stand = standHeight(humanoid, root)
+			local reach = Vector3.yAxis * -(stand + math.max(-step.Y, 0))
+			local ground =
+				Workspace:Raycast(position + Vector3.new(step.X, 0, step.Z), reach, params)
+			if ground and ground.Normal.Y >= FLIGHT.FloorNormalY then
+				position = ground.Position + Vector3.yAxis * stand
+				root.CFrame = CFrame.new(position) * CFrame.Angles(0, heading, 0)
+				root.AssemblyLinearVelocity = Vector3.zero
+				return true
+			end
+		end
+
+		position += step
+		local tumble = math.clamp((elapsed - windup) / FLIGHT.TumbleSeconds, 0, 1)
+		local pitch = -math.rad(FLIGHT.BellyPitchDegrees) * tumble * (1 - hang)
+		-- The tug is only drawn: landing still uses `position`.
+		local tug = Vector3.yAxis * (math.max(jolt, 0) * JERK.BobStuds)
+		root.CFrame = CFrame.new(position + tug)
+			* CFrame.Angles(0, heading, 0)
+			* CFrame.Angles(
+				pitch + math.rad(JERK.BodyDegrees) * jolt,
+				0,
+				-bank * math.rad(STEER.BankDegrees)
+			)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		return false
+	end
+
+	-- Reads another player's parachute and steering from its character.
+	local function follow(dt: number)
+		local wanted = character:GetAttribute(DROP.OpenAttribute) == true
+		if wanted ~= open then
+			setOpen(wanted)
+		end
+		-- Level out the belly-down pitch to find which way it faces.
+		local facing = root.CFrame.UpVector + root.CFrame.LookVector
+		local yaw = math.atan2(-facing.X, -facing.Z)
+		if open and lastYaw and dt > 0 then
+			local turned = (yaw - lastYaw + math.pi) % (2 * math.pi) - math.pi
+			turnInput = math.clamp(-turned / dt / math.rad(STEER.TurnDegrees), -1, 1)
+		end
+		lastYaw = yaw
+	end
+
+	-- The backpack arrives from the server a moment after the launch.
+	local function findCanopy()
+		local model = character:FindFirstChild("Parachute")
+		if model ~= parachute then
+			parachute, canopy = model, nil
+			if toggles then
+				toggles:destroy()
+				toggles = nil
+			end
+		end
+		if model and model:IsA("Model") and model:GetAttribute(CHUTE.SkinnedAttribute) then
+			canopy = canopy or CanopyAnimator.new(model)
+			if toggles == nil and pose then
+				toggles = Toggles.new(model, character)
+			end
+		end
+	end
+
+	-- Poses the limbs: spread and flailing in free fall, on the handles hanging.
+	local function animate(now: number, dt: number)
+		local braking = math.max(-throttle, 0)
+		local wantLeft = math.min(math.max(-turnInput, 0) + braking, 1)
+		local wantRight = math.min(math.max(turnInput, 0) + braking, 1)
+		pullLeft = ease(pullLeft, wantLeft, STEER.Response, dt)
+		pullRight = ease(pullRight, wantRight, STEER.Response, dt)
+		bank = ease(bank, turnInput, STEER.Response, dt)
+
+		if canopy then
+			canopy:update(amount, now, pullLeft, pullRight)
+		end
+		if pose then
+			local free, hold = POSE.FreeHand, POSE.HoldHand
+			local drag = Vector3.yAxis * (math.max(jolt, 0) * JERK.HandStuds)
+			local flail = Vector3.yAxis * (math.sin(now * POSE.FreeFlailSpeed) * POSE.FreeFlail)
+			local left = (free + flail):Lerp(
+				hold - Vector3.yAxis * (pullLeft * POSE.PullStuds),
+				hang
+			) - drag
+			local right = (free - flail):Lerp(
+				hold - Vector3.yAxis * (pullRight * POSE.PullStuds),
+				hang
+			) - drag
+			-- The places are for the right hand; the left one is mirrored.
+			local mirrored = Vector3.new(-left.X, left.Y, left.Z)
+			pose:apply(mirrored, right, hang, now, jolt * JERK.LegDegrees)
+		end
+	end
+
+	-- PreSimulation runs after the animator, so these poses win.
+	table.insert(
+		connections,
+		RunService.PreSimulation:Connect(function(dt: number)
+			elapsed += dt
+			if
+				character.Parent == nil
+				or humanoid.Health <= 0
+				or (not mine and character:GetAttribute(DROP.FlyingAttribute) == nil)
+			then
+				finish()
+				return
+			end
+			findCanopy()
+			if not mine then
+				follow(dt)
+			end
+
+			local since = elapsed - changed
+			amount = if open
+				then inflation(since)
+				else amountAtChange * math.max(1 - since / CHUTE.FoldSeconds, 0)
+			local blend = dt / POSE.BlendSeconds
+			hang = math.clamp(hang + (if open then blend else -blend), 0, 1)
+			jolt = if open then jerk(since) else 0
+			if mine then
+				humanoid.CameraOffset = Vector3.yAxis * (DROP.CameraLift - jolt * JERK.CameraStuds)
+			end
+			animate(os.clock(), dt)
+
+			if mine and move(dt) then
+				finish()
+			end
+		end)
+	)
+end
+
+-- Launches the local player when they jump off a pad or land on one.
+local function watchPads(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
+	-- The connection goes with the humanoid when the character is destroyed.
+	humanoid.StateChanged:Connect(function(_, state)
+		if
+			(state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Landed)
+			and not flying[character]
+			and os.clock() - landedAt >= LAUNCH.Cooldown
+			and humanoid.Health > 0
+		then
+			local pad = LaunchPads.under(root.Position, 0)
+			if pad then
+				fly(player, character, pad)
+			end
+		end
+	end)
+end
+
+local function addCharacter(player: Player, character: Model)
+	if player == Players.LocalPlayer then
+		task.spawn(watchPads, player, character)
+		return
+	end
+	-- The connection goes with the character when it is destroyed.
+	character:GetAttributeChangedSignal(DROP.FlyingAttribute):Connect(function()
+		if character:GetAttribute(DROP.FlyingAttribute) ~= nil then
+			local root = character:FindFirstChild("HumanoidRootPart")
+			local pad = if root and root:IsA("BasePart")
+				then LaunchPads.under(root.Position, DROP.Spring.SearchMargin)
+				else nil
+			fly(player, character, pad)
+		end
+	end)
+	-- Already in the air: no spring to play.
+	if character:GetAttribute(DROP.FlyingAttribute) ~= nil then
+		task.spawn(fly, player, character, nil)
+	end
+end
+
+local function addPlayer(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		addCharacter(player, character)
+	end)
+	if player.Character then
+		addCharacter(player, player.Character)
+	end
+end
+
+function DropController.start()
+	Players.PlayerAdded:Connect(addPlayer)
+	for _, player in Players:GetPlayers() do
+		addPlayer(player)
+	end
+end
+
+return DropController

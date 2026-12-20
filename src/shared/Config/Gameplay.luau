@@ -23,13 +23,6 @@ return {
 	DebugMaxGiveCash = 1e15, -- largest single GiveCash
 	DebugCashButtons = { 1_000, 1_000_000, 1_000_000_000 },
 
-	-- Bases (step 2.5b). Used when Workspace has no "Plots" folder of parts
-	-- with a PlotIndex attribute. Bases face the ring centre; Y is where the
-	-- base model's pivot goes (BaseTemplate's floor is 0.5 studs above its pivot).
-	PlotCount = 8,
-	PlotRingRadius = 130,
-	PlotRingCenter = Vector3.new(0, 0.5, 0),
-
 	-- Creature visuals: material for a Config.Creatures colour with none set.
 	DefaultCreatureMaterial = Enum.Material.SmoothPlastic,
 }

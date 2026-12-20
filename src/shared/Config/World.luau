@@ -22,7 +22,7 @@ return {
 
 	-- Arenas: 24 players on three arenas of 8 plots.
 	ArenaBearingsDegrees = { 0, 120, 240 },
-	ArenaDistance = 720, -- hub centre to arena centre
+	ArenaDistance = 900, -- hub centre to arena centre
 	PlotsPerArena = 8,
 	PlotRadius = 380, -- arena centre to plot centre
 	PlotHeight = 0.1,
@@ -33,8 +33,15 @@ return {
 	GeneratorPointSize = Vector3.new(4, 0.2, 4),
 	MarkerTransparency = 1, -- sockets and generator points
 
-	-- Hub.
-	HubSpawnPosition = Vector3.new(0, 1, 0), -- centre of the SpawnLocation
+	-- Player bases (ServerStorage.BaseTemplate) on the sockets.
+	BasePivotHeight = 0.5, -- the template's floor is 0.5 above its pivot
+	FreePlotText = "Free plot",
+	ServerFullMessage = "This server has no free plot. Please join another.",
+
+	-- Hub. HubScale widens the island and spreads everything placed around it
+	-- (positions below are before scaling).
+	HubScale = 1.8,
+	HubSpawnPosition = Vector3.new(0, 0.5, -45), -- the SpawnLocation's centre
 	HubProps = {
 		prop("Treadmill_Slow", 66, 0, -20),
 		prop("Treadmill_Fast", 66, 0, 0),
@@ -46,6 +53,14 @@ return {
 		prop("Crystal_Cyan", -84, 0, -22),
 	} :: { Prop },
 	LaunchPadRadius = 103, -- one pad on the hub edge facing each arena
+
+	LaunchPadSink = 3, -- studs into the ground, so a jump gets on top
+
+	-- A smaller launch pad inside every player base. Offset is from the base's
+	-- pivot; its front gate is -Z.
+	BasePadScale = 0.65,
+	BasePadOffset = Vector3.new(0, -1, -5),
+	PadTemplateName = "LaunchPadTemplate", -- in ServerStorage
 
 	-- Floating decoration between the islands.
 	SkyProps = {
@@ -66,7 +81,7 @@ return {
 	VoidSwirlHeight = -310,
 	CloudSeaHeight = -235,
 	CloudSeaSpacing = 430,
-	CloudSeaRadius = 1300,
+	CloudSeaRadius = 1600,
 
 	-- World-kit mesh colours, by the "<Piece>_<Colour>" suffix.
 	KitColors = {

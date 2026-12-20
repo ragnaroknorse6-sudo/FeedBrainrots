@@ -1,0 +1,168 @@
+--!strict
+-- Launch pad flight: jumping on a hub launch pad shoots the player into the
+-- sky the way they face. They free fall belly down, and open or close the
+-- parachute backpack with Space. Server: DropService. Client: DropController.
+
+return {
+	Launch = {
+		PadTag = "LaunchPad", -- on each pad Model (assets/world/studio_setup.luau)
+		UpSpeed = 250, -- studs per second
+		ForwardSpeed = 90,
+		Cooldown = 1, -- seconds after landing before a pad fires again
+		MinAbovePad = 1, -- the root must be this far above the pad's top
+		MaxAbovePad = 6,
+		PadMargin = 1, -- studs past the pad's edge that still count
+		ServerMargin = 6, -- extra leeway for the server, which sees the player late
+	},
+
+	Flight = {
+		Gravity = 50, -- gentle, so the rise and fall can be enjoyed
+		FreeFallMaxFall = 60, -- studs per second downwards
+		FreeFallSpeed = 65, -- across the ground
+		FreeFallTurnDegrees = 70, -- per second
+		SinkSpeed = 16, -- downwards under the canopy
+		CruiseSpeed = 55, -- across the ground under the canopy
+		Boost = 1.35, -- speed with forward held
+		Brake = 0.45, -- speed with back held
+		TurnDegrees = 100,
+		SpeedResponse = 1.5, -- how fast the speed settles
+		OpenResponse = 4, -- how fast an opening canopy slows the fall
+		BellyPitchDegrees = 82, -- face down
+		TumbleSeconds = 1.6, -- from upright to face down after launch
+		ToggleDelay = 0.35, -- seconds after launch before Space counts
+		WallRadius = 2, -- size of the sweep that stops at walls
+		FloorNormalY = 0.6, -- a surface this flat can be landed on
+		MaxSeconds = 150, -- the server takes the backpack back after this
+	},
+
+	-- The pad's spring jump (client Chute/PadSpring). Heights are in the pad
+	-- model, above its bottom. The player rides the squash before take-off.
+	Spring = {
+		FootHeight = 1.6, -- where the coil starts
+		DiscHeight = 5.2, -- where the disc sits on it
+		DiscParts = { "LaunchPad_Orange", "LaunchPad_Yellow" },
+		Squash = 0.45, -- coil length as a multiple of rest
+		Stretch = 2.3,
+		SquashSeconds = 0.18,
+		ReleaseSeconds = 0.09,
+		Damping = 4.5,
+		Frequency = 17,
+		SettleSeconds = 1.3,
+		SearchMargin = 14, -- how far off another player may look and still fire it
+	},
+
+	-- The jolt as the canopy catches the air: a damped swing.
+	Jerk = {
+		Seconds = 1.4,
+		Damping = 3.6, -- how fast it dies out
+		Frequency = 9, -- radians per second
+		BodyDegrees = 24, -- the body swings, feet first
+		LegDegrees = 40, -- the legs swing further
+		HandStuds = 0.5, -- the hands are dragged down
+		BobStuds = 1.8, -- the tug upwards
+		CameraStuds = 1.6, -- the view dips
+	},
+
+	-- Client -> server intents on the Flight remote.
+	Remote = { Rate = 8, Burst = 8 },
+
+	-- Attributes on the character.
+	FlyingAttribute = "Flying",
+	OpenAttribute = "ChuteOpen",
+
+	Steer = {
+		Deadzone = 0.15,
+		Response = 6, -- how fast the handles and bank follow the input
+		BankDegrees = 18,
+		TurnDegrees = 100, -- used to read other players' steering
+	},
+
+	-- Skydive and hanging poses. Hand places are for the right hand, from the
+	-- torso's centre (the character faces -Z); the left is mirrored.
+	Pose = {
+		HoldHand = Vector3.new(1.4, 1.75, -0.55), -- on the handles
+		PullStuds = 0.95, -- how far a hand comes down to steer or brake
+		FreeHand = Vector3.new(2.3, 1.3, 0.35), -- spread wide in free fall
+		FreeFlail = 0.18, -- studs the hands shake in the wind
+		FreeFlailSpeed = 14,
+		FreeKnee = 45,
+		FreeKickDegrees = 7,
+		ElbowOut = 0.9,
+		ElbowDown = 0.3,
+		R6GripY = -0.78, -- where the R6 arm block holds
+		BlendSeconds = 0.45, -- free fall to hanging
+		HipForward = 16, -- degrees
+		HipBack = 14,
+		Knee = 24,
+		LegSpread = 7,
+		SwingDegrees = 6,
+		SwingSpeed = 2.3,
+	},
+
+	-- The steering handles.
+	Toggle = {
+		GripLength = 0.75,
+		GripThickness = 0.22,
+		CapLength = 0.08,
+		LoopHeight = 0.45,
+		WebWidth = 0.07,
+		RingSize = 0.15,
+		LineWidth = 0.07,
+		GripColor = Color3.fromRGB(245, 148, 34),
+		MetalColor = Color3.fromRGB(172, 178, 188),
+		WebColor = Color3.fromRGB(34, 53, 90),
+		LineColor = Color3.fromRGB(232, 233, 236),
+	},
+
+	Input = {
+		Priority = 2000, -- above the default movement controls
+		ButtonScale = 0.16, -- of the screen height
+		ButtonColor = Color3.fromRGB(34, 53, 90),
+		LeftPosition = UDim2.fromScale(0.09, 0.72),
+		RightPosition = UDim2.fromScale(0.22, 0.72),
+		BrakePosition = UDim2.fromScale(0.86, 0.62),
+		ChutePosition = UDim2.fromScale(0.86, 0.42),
+	},
+
+	Chute = {
+		-- The worn parachute backpack: ServerStorage[ModelName], built by
+		-- assets/chute/studio_setup.luau around a ReferenceSize torso.
+		ModelName = "ParachuteBackpack",
+		ReferencePart = "RootPart", -- torso centre, holds the bones
+		SkinnedAttribute = "Skinned", -- set on the model when it has bones
+		ReferenceSize = Vector3.new(2, 2, 1),
+		CanopyPrefix = "Canopy", -- these parts and the cords fold away
+		CordsName = "Cords",
+
+		InflateSeconds = 0.8,
+		InflateOvershoot = 1.4, -- how hard it snaps past full (0 = none)
+		FoldSeconds = 0.6, -- after landing; keep under GraceSeconds
+		ClosedWidth = 0.06, -- fraction of the open canopy when packed
+		ClosedHeight = 0.22,
+		SwayStuds = 0.45,
+		SwaySpeed = 1.7,
+		BreatheFraction = 0.025,
+		BreatheSpeed = 3.2,
+		FlutterStuds = 0.16,
+		FlutterSpeed = 9,
+		FlutterPhase = 1.7, -- between one rim bone and the next
+		PullStuds = 0.9, -- how far a pulled handle draws the rear rim down
+
+		-- Placeholder built from parts, used when the model is missing.
+		Panels = 7,
+		PanelSize = Vector3.new(3.4, 0.35, 8),
+		Radius = 9, -- of the canopy's arc
+		ArcDegrees = 130,
+		Height = 5, -- the arc's centre above the player
+		CordThickness = 0.15,
+		Colors = {
+			Color3.fromRGB(255, 105, 170),
+			Color3.fromRGB(255, 252, 244),
+		},
+		CordColor = Color3.fromRGB(66, 58, 92),
+	},
+
+	CameraZoom = 30, -- the camera stays this far out while flying
+	CameraLift = 5, -- and looks this far above the player, to show the canopy
+	CameraRestoreSeconds = 0.3, -- how long the old zoom is held after landing
+}

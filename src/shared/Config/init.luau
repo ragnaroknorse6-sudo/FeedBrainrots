@@ -41,6 +41,7 @@ local Config = {
 	BubbleSkins = require(script.BubbleSkins),
 	CreatureAnimations = require(script.CreatureAnimations),
 	World = require(script.World),
+	Drop = require(script.Drop),
 }
 
 return deepFreeze(Config)

@@ -1,6 +1,8 @@
 --!strict
--- Player bases (steps 2.5b, 2.5c). Each player gets one of the plots in a
--- ring when their data loads; the base is cleared when they leave.
+-- Player bases (steps 2.5b, 2.5c). Every plot socket holds a base from server
+-- start. When a player's data loads they claim one (PlotAllocator: emptiest
+-- arena first); when they leave it is free. Characters spawn at the hub's
+-- SpawnLocation, loaded by Roblox.
 --
 -- Template: ServerStorage.BaseTemplate (step 2.5a, saved in the place and in
 -- assets/bases/BaseTemplate.rbxm). It needs slot pads with a SlotIndex
@@ -11,8 +13,7 @@
 -- Other parts: NameSign (its TextLabels show the owner), CollectPad,
 -- FoodStandSpot, LaserWall, LockButton, SpawnPoint (used by later steps).
 --
--- Plots: Workspace.Plots parts with a PlotIndex attribute if present,
--- otherwise a ring from Config.Gameplay.
+-- Plots: MapService's sockets; the base's front faces the socket's front.
 --
 -- Slots: Config.Upgrades.Slots. Saved creatures are placed on their slot
 -- pads, cloned from ServerStorage.Creatures[modelName] (synced from
@@ -20,6 +21,7 @@
 -- rarity colour; the full creature behaviour comes with CreatureService.
 
 local HttpService = game:GetService("HttpService")
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -28,13 +30,15 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
+local PlotAllocator = require(ReplicatedStorage.Shared.Math.PlotAllocator)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local MapService = require(ServerScriptService.Server.Services.MapService)
 
 type CreatureRecord = Types.CreatureRecord
 type PlayerData = Types.PlayerData
 
-local GAMEPLAY = Config.Gameplay
+local WORLD = Config.World
 local SLOTS = Config.Upgrades.Slots
 
 local CREATURE_MODELS_FOLDER = "Creatures" -- in ServerStorage
@@ -42,7 +46,7 @@ local PLACEHOLDER_CREATURE_SIZE = Vector3.new(3, 3, 3)
 
 type BaseState = {
 	model: Model,
-	plot: number,
+	plot: number, -- index into MapService.getSockets()
 	pads: { [number]: BasePart },
 	padTransparency: { [BasePart]: number }, -- template look, restored on unlock
 	creatureFolder: Folder,
@@ -52,8 +56,9 @@ type BaseState = {
 local BaseService = {}
 
 local bases: { [Player]: BaseState } = {}
-local plotOwners: { [number]: Player } = {}
-local plotCFrames: { CFrame } = {}
+local plots: { [number]: BaseState } = {} -- every socket's base, owned or free
+local claimed: { [number]: boolean } = {} -- socket index -> owned
+local rng = Random.new()
 local template: Model
 local basesFolder: Folder
 
@@ -180,61 +185,43 @@ end
 
 -- Base lifecycle ----------------------------------------------------------------
 
-local function computePlots()
-	local placed = Workspace:FindFirstChild("Plots")
-	if placed then
-		for _, child in placed:GetChildren() do
-			local index = child:GetAttribute("PlotIndex")
-			if child:IsA("BasePart") and typeof(index) == "number" then
-				plotCFrames[index] = child.CFrame
-			end
-		end
-	end
-
-	local center = GAMEPLAY.PlotRingCenter
-	for index = 1, GAMEPLAY.PlotCount do
-		if plotCFrames[index] == nil then
-			local angle = (index - 1) / GAMEPLAY.PlotCount * 2 * math.pi
-			local position = center
-				+ Vector3.new(math.cos(angle), 0, math.sin(angle)) * GAMEPLAY.PlotRingRadius
-			plotCFrames[index] = CFrame.lookAt(position, center)
-		end
-	end
-end
-
-local function freePlot(): number?
-	for index = 1, GAMEPLAY.PlotCount do
-		if plotOwners[index] == nil then
-			return index
-		end
-	end
-	return nil
-end
-
-local function createBase(player: Player, data: PlayerData)
-	if bases[player] then
-		return
-	end
-	local plot = freePlot()
-	if plot == nil then
-		warn(`[BaseService] no free plot for {player.UserId}`)
-		return
-	end
-
-	local model = template:Clone()
-	model.Name = `Base_{player.UserId}`
-	model:SetAttribute("OwnerUserId", player.UserId)
-	model:SetAttribute("PlotIndex", plot)
-	model:PivotTo(plotCFrames[plot])
-
+local function setSign(model: Model, text: string)
 	local sign = model:FindFirstChild("NameSign", true)
 	if sign then
 		for _, descendant in sign:GetDescendants() do
 			if descendant:IsA("TextLabel") then
-				descendant.Text = `{player.DisplayName}'s Base`
+				descendant.Text = text
 			end
 		end
 	end
+end
+
+-- The launch pad in the middle of a base.
+local function addLaunchPad(base: Model)
+	local source = ServerStorage:FindFirstChild(WORLD.PadTemplateName)
+	if source == nil or not source:IsA("Model") then
+		warn(`[BaseService] no ServerStorage.{WORLD.PadTemplateName}: rebuild the world`)
+		return
+	end
+	local pad = source:Clone()
+	pad.Name = "LaunchPad"
+	pad:ScaleTo(WORLD.BasePadScale)
+	pad:PivotTo(base:GetPivot() * CFrame.new(WORLD.BasePadOffset))
+	CollectionService:AddTag(pad, Config.Drop.Launch.PadTag)
+	pad.Parent = base
+end
+
+-- A free base on socket `plot`, with the starting slots showing.
+local function buildPlot(plot: number): BaseState
+	local socket = MapService.getSockets()[plot]
+	local model = template:Clone()
+	model.Name = `Plot_{plot}`
+	model:SetAttribute("PlotIndex", plot)
+	model:SetAttribute(WORLD.RidgeIdAttribute, socket.ridgeId)
+	local lift = WORLD.BasePivotHeight - WORLD.PlotHeight
+	model:PivotTo(socket.part.CFrame + Vector3.yAxis * lift)
+	setSign(model, WORLD.FreePlotText)
+	addLaunchPad(model)
 
 	local creatureFolder = Instance.new("Folder")
 	creatureFolder.Name = "Creatures"
@@ -255,11 +242,32 @@ local function createBase(player: Player, data: PlayerData)
 			state.padTransparency[descendant] = descendant.Transparency
 		end
 	end
-
-	plotOwners[plot] = player
-	bases[player] = state
-	ensurePads(state, slotCountFor(data))
+	ensurePads(state, SLOTS.startSlots)
 	model.Parent = basesFolder
+	plots[plot] = state
+	return state
+end
+
+-- Base lifecycle ----------------------------------------------------------------
+
+local function createBase(player: Player, data: PlayerData)
+	if bases[player] or player.Parent ~= Players then
+		return
+	end
+	local plot = PlotAllocator.pick(MapService.getSockets(), claimed, rng)
+	if plot == nil then
+		warn(`[BaseService] no free plot for {player.UserId}`)
+		player:Kick(WORLD.ServerFullMessage)
+		return
+	end
+
+	local state = plots[plot] or buildPlot(plot)
+	claimed[plot] = true
+	bases[player] = state
+	state.model.Name = `Base_{player.UserId}`
+	state.model:SetAttribute("OwnerUserId", player.UserId)
+	setSign(state.model, `{player.DisplayName}'s Base`)
+	ensurePads(state, slotCountFor(data))
 
 	for _, record in data.creatures do
 		placeCreature(state, player, record)
@@ -272,8 +280,9 @@ local function clearBase(player: Player)
 		return
 	end
 	bases[player] = nil
-	plotOwners[state.plot] = nil
+	claimed[state.plot] = nil
 	state.model:Destroy()
+	buildPlot(state.plot)
 end
 
 -- API -------------------------------------------------------------------------
@@ -369,11 +378,21 @@ function BaseService.init()
 	basesFolder.Name = "Bases"
 	basesFolder.Parent = Workspace
 
-	computePlots()
 	DataService.ProfileLoaded:Connect(createBase)
 end
 
 function BaseService.start()
+	-- Here, not in init: MapService has read the sockets by now.
+	local sockets = MapService.getSockets()
+	if #sockets == 0 then
+		warn("[BaseService] no plot sockets: build the world with assets/world/studio_setup.luau")
+		return
+	end
+	for plot = 1, #sockets do
+		if plots[plot] == nil then
+			buildPlot(plot)
+		end
+	end
 	Players.PlayerRemoving:Connect(clearBase)
 end
 

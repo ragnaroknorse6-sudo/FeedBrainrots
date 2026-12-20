@@ -3,7 +3,10 @@
 -- run again: it rebuilds Workspace.World from the templates.
 --
 -- Needs WorldKit_bundle.fbx imported with the 3D Importer (in Workspace or
--- ServerStorage). All positions come from Config.World.
+-- ServerStorage), and a bubble generator model tagged in Workspace or saved as
+-- ServerStorage.GeneratorTemplate. All positions come from Config.World.
+-- Player bases are not built here: BaseService puts them on the sockets when
+-- the server starts.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,7 +17,9 @@ local ServerStorage = game:GetService("ServerStorage")
 local configCopy = ReplicatedStorage.Shared.Config:Clone()
 configCopy.Name = "ConfigForWorldBuild"
 configCopy.Parent = ReplicatedStorage.Shared
-local World = require(configCopy).World
+local Config = require(configCopy)
+local World = Config.World
+local GeneratorTag = Config.Bubbles.Generator.Tag
 
 local bundle = workspace:FindFirstChild("WorldKit_bundle")
 	or ServerStorage:FindFirstChild("WorldKit")
@@ -63,6 +68,11 @@ local function place(name: string, target: CFrame, parent: Instance, solid: bool
 	return model
 end
 
+-- Spreads a position away from the hub's centre, keeping its height.
+local function spread(position: Vector3): Vector3
+	return position * Vector3.new(World.HubScale, 1, World.HubScale)
+end
+
 local function at(position: Vector3, yawDegrees: number): CFrame
 	return CFrame.new(position) * CFrame.Angles(0, math.rad(yawDegrees), 0)
 end
@@ -96,6 +106,20 @@ local function folder(name: string, parent: Instance): Folder
 	return result
 end
 
+-- One generator model is the template for every arena's.
+local generator = ServerStorage:FindFirstChild("GeneratorTemplate")
+if generator == nil then
+	for _, tagged in CollectionService:GetTagged(GeneratorTag) do
+		if tagged:IsA("Model") and tagged:IsDescendantOf(workspace) then
+			generator = tagged
+			break
+		end
+	end
+	assert(generator, "no bubble generator model tagged in Workspace")
+	generator.Name = "GeneratorTemplate"
+	generator.Parent = ServerStorage
+end
+
 local old = workspace:FindFirstChild("World")
 if old then
 	old:Destroy()
@@ -106,14 +130,30 @@ local world = folder("World", workspace)
 local hub = Instance.new("Model")
 hub.Name = "Hub"
 hub.Parent = world
-place("Hub_Base", at(Vector3.zero, 0), hub, true)
+local island = place("Hub_Base", at(Vector3.zero, 0), hub, true)
+for _, part in island:GetChildren() do
+	-- Wider, not taller. The kit's meshes stand upright, so Y is the height.
+	part.Size = spread(part.Size)
+	part.CFrame = part.CFrame.Rotation + spread(part.Position)
+end
+-- Always streamed in, so the islands show from high in a flight.
+island.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 for _, entry in World.HubProps do
-	place(entry.piece, at(entry.position, entry.yawDegrees), hub, true)
+	place(entry.piece, at(spread(entry.position), entry.yawDegrees), hub, true)
 end
 for index, bearing in World.ArenaBearingsDegrees do
 	local direction = at(Vector3.zero, bearing).LookVector
-	local pad = place("LaunchPad", at(direction * World.LaunchPadRadius, bearing), hub, true)
+	local pad = place(
+		"LaunchPad",
+		at(
+			direction * World.LaunchPadRadius * World.HubScale - Vector3.yAxis * World.LaunchPadSink,
+			bearing
+		),
+		hub,
+		true
+	)
 	pad.Name = `LaunchPad{index}`
+	CollectionService:AddTag(pad, Config.Drop.Launch.PadTag)
 end
 
 -- Arenas
@@ -122,7 +162,8 @@ for arena, bearing in World.ArenaBearingsDegrees do
 	local model = Instance.new("Model")
 	model.Name = `Arena{arena}`
 	model.Parent = world
-	place("Arena_Base", at(centre, 0), model, true)
+	local ground = place("Arena_Base", at(centre, 0), model, true)
+	ground.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 	local sockets = folder("PlotSockets", model)
 	for index = 1, World.PlotsPerArena do
@@ -135,7 +176,6 @@ for arena, bearing in World.ArenaBearingsDegrees do
 		local socket =
 			marker(`PlotSocket{index}`, World.SocketSize, cframe, World.PlotSocketTag, sockets)
 		socket:SetAttribute(World.RidgeIdAttribute, arena)
-		place("Plot_Pad", cframe, model, true).Name = `PlotPad{index}`
 	end
 
 	local points = folder("GeneratorPoints", model)
@@ -154,15 +194,37 @@ for arena, bearing in World.ArenaBearingsDegrees do
 		point:SetAttribute(World.ClusterIdAttribute, arena)
 	end
 
+	-- The generator stands in the middle, on the ground.
+	local copy = generator:Clone()
+	copy.Name = "BubbleGenerator"
+	local box, size = copy:GetBoundingBox()
+	local bottom = box.Position
+		- Vector3.yAxis
+			* (math.abs(box.RightVector.Y) * size.X + math.abs(box.UpVector.Y) * size.Y + math.abs(
+				box.LookVector.Y
+			) * size.Z)
+			/ 2
+	copy:PivotTo(copy:GetPivot() + (centre - bottom))
+	copy.Parent = model
+
 	place("Void_Swirl", at(centre + Vector3.yAxis * World.VoidSwirlHeight, 0), model, false)
 end
+
+-- BaseService copies this into every player base.
+local oldPad = ServerStorage:FindFirstChild(World.PadTemplateName)
+if oldPad then
+	oldPad:Destroy()
+end
+local basePad = place("LaunchPad", CFrame.identity, ServerStorage, true)
+basePad.Name = World.PadTemplateName
+basePad.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 
 -- Sky
 local sky = Instance.new("Model")
 sky.Name = "Sky"
 sky.Parent = world
 for _, entry in World.SkyProps do
-	place(entry.piece, at(entry.position, entry.yawDegrees), sky, false)
+	place(entry.piece, at(spread(entry.position), entry.yawDegrees), sky, false)
 end
 local steps = math.floor(World.CloudSeaRadius / World.CloudSeaSpacing)
 for x = -steps, steps do
@@ -179,10 +241,13 @@ local baseplate = workspace:FindFirstChild("Baseplate")
 if baseplate then
 	baseplate.Parent = ServerStorage
 end
+-- Players spawn here, facing the first launch pad.
 local spawnLocation = workspace:FindFirstChildOfClass("SpawnLocation")
-if spawnLocation then
-	spawnLocation.Position = World.HubSpawnPosition
-end
+	or ServerStorage:FindFirstChildOfClass("SpawnLocation")
+	or Instance.new("SpawnLocation")
+spawnLocation.Anchored = true
+spawnLocation.CFrame = CFrame.new(spread(World.HubSpawnPosition))
+spawnLocation.Parent = workspace
 workspace.StreamingEnabled = true
 
 configCopy:Destroy()

@@ -1,0 +1,117 @@
+--!strict
+-- Input while flying (Input Action System): WASD or arrows and the left stick
+-- steer, Space or A opens and closes the parachute, and touch gets buttons.
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local INPUT = Config.Drop.Input
+
+export type DropInput = {
+	-- turn -1 (left) to 1 (right), throttle -1 (brake) to 1 (dive)
+	read: (self: DropInput) -> (number, number),
+	toggled: RBXScriptSignal, -- the parachute button was pressed
+	setEnabled: (self: DropInput, enabled: boolean) -> (),
+}
+
+local DropInput = {}
+
+local function binding(action: InputAction): InputBinding
+	local made = Instance.new("InputBinding")
+	made.Parent = action
+	return made
+end
+
+local function keys(
+	action: InputAction,
+	up: Enum.KeyCode,
+	down: Enum.KeyCode,
+	left: Enum.KeyCode,
+	right: Enum.KeyCode
+)
+	local made = binding(action)
+	made.Up, made.Down, made.Left, made.Right = up, down, left, right
+end
+
+function DropInput.new(): DropInput
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	local context = Instance.new("InputContext")
+	context.Name = "Parachute"
+	context.Priority = INPUT.Priority
+	context.Enabled = false
+
+	local steer = Instance.new("InputAction")
+	steer.Name = "Steer"
+	steer.Type = Enum.InputActionType.Direction2D
+	steer.Parent = context
+	keys(steer, Enum.KeyCode.W, Enum.KeyCode.S, Enum.KeyCode.A, Enum.KeyCode.D)
+	keys(steer, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Left, Enum.KeyCode.Right)
+	binding(steer).KeyCode = Enum.KeyCode.Thumbstick1
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ParachuteControls"
+	gui.ResetOnSpawn = false
+	gui.Enabled = false
+
+	local function button(name: string, text: string, position: UDim2): InputAction
+		local made = Instance.new("TextButton")
+		made.Name = name
+		made.Text = text
+		made.AnchorPoint = Vector2.new(0.5, 0.5)
+		made.Position = position
+		made.Size = UDim2.fromScale(INPUT.ButtonScale, INPUT.ButtonScale)
+		made.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		made.BackgroundTransparency = 0.3
+		made.BackgroundColor3 = INPUT.ButtonColor
+		made.TextColor3 = Color3.new(1, 1, 1)
+		made.Font = Enum.Font.FredokaOne
+		made.TextScaled = true
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = made
+		made.Parent = gui
+
+		local action = Instance.new("InputAction")
+		action.Name = name
+		action.Type = Enum.InputActionType.Bool
+		action.Parent = context
+		binding(action).UIButton = made
+		return action
+	end
+
+	local left = button("Left", "◀", INPUT.LeftPosition)
+	local right = button("Right", "▶", INPUT.RightPosition)
+	local brake = button("Brake", "BRAKE", INPUT.BrakePosition)
+
+	local chute = button("Chute", "CHUTE", INPUT.ChutePosition)
+	binding(chute).KeyCode = Enum.KeyCode.Space
+	binding(chute).KeyCode = Enum.KeyCode.ButtonA
+
+	-- Not PlayerGui: a respawn clears it, which would leave the keys dead.
+	context.Parent = ReplicatedStorage
+	gui.Parent = playerGui
+
+	local function held(action: InputAction): number
+		return if action:GetState() == true then 1 else 0
+	end
+
+	return {
+		toggled = chute.Pressed,
+		read = function(_self: DropInput): (number, number)
+			local stick = steer:GetState() :: Vector2
+			local turn = stick.X + held(right) - held(left)
+			local throttle = stick.Y - held(brake)
+			return math.clamp(turn, -1, 1), math.clamp(throttle, -1, 1)
+		end,
+		setEnabled = function(_self: DropInput, enabled: boolean)
+			context.Enabled = enabled
+			gui.Enabled = enabled and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		end,
+	}
+end
+
+return DropInput

@@ -5,7 +5,7 @@
 -- lose the join snapshot. Instead every controller connects to these
 -- signals during its init(), before anything is delivered.
 --
--- current() is the coming or firing wave (nil before the first one).
+-- get(id) is that generator's coming or firing wave (nil before its first).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,10 +21,10 @@ local WaveFeed = {}
 WaveFeed.WaveIncoming = Signal.new() :: Signal.Signal<WaveIncomingPayload>
 WaveFeed.BubbleSpawned = Signal.new() :: Signal.Signal<BubbleSpawnedPayload>
 
-local currentWave: WaveIncomingPayload? = nil
+local waves: { [number]: WaveIncomingPayload } = {}
 
-function WaveFeed.current(): WaveIncomingPayload?
-	return currentWave
+function WaveFeed.get(generatorId: number): WaveIncomingPayload?
+	return waves[generatorId]
 end
 
 local function isNumber(value: unknown): boolean
@@ -41,7 +41,7 @@ Net.listen("WaveIncoming", function(payload: any)
 	then
 		return
 	end
-	currentWave = payload :: WaveIncomingPayload
+	waves[payload.generatorId] = payload :: WaveIncomingPayload
 	WaveFeed.WaveIncoming:Fire(payload)
 end)
 

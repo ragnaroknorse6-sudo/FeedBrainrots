@@ -1,9 +1,8 @@
 --!strict
--- Bubble Catch, part 1 (server). Runs timed waves:
+-- Bubble Catch, part 1 (server). Every generator runs its own timed waves:
 --
 -- 1. Roll a wait (Config.Bubbles WaveIntervalMin..Max) and a burst size
---    (BurstMin..BurstMax), both scaled by the current event's multipliers,
---    and pick a generator (round-robin or random).
+--    (BurstMin..BurstMax), both scaled by the current event's multipliers.
 -- 2. Tell every client at once with WaveIncoming { generatorId, fireAt,
 --    count, spacing }, so the HUD can count down and the generator can wind
 --    up on time. Nothing spawns while waiting.
@@ -11,7 +10,7 @@
 --    rarity (Config.Rarities spawnWeight; DebugService ForceRarity wins) and
 --    then one of that rarity's creatures. Clients get BubbleSpawned with the
 --    creature id, a seed, the spawn time and the nozzle CFrame, never the
---    rarity. A bubble is skipped while MaxLive are out.
+--    rarity. A bubble is skipped while its generator has MaxLive out.
 -- 4. Plan the next wave.
 --
 -- The server holds no bubble instances: a bubble is its spawn data, and
@@ -85,11 +84,10 @@ local totalWeight = 0
 local generators: { Generator } = {}
 local generatorByModel: { [Model]: Generator } = {}
 local nextGeneratorId = 0
-local nextPick = 1
-local warnedNoGenerator = false
 
 local live: { LiveBubble } = {}
-local wave: Wave? = nil
+local liveCounts: { [number]: number } = {} -- generator id -> bubbles out
+local waves: { [Generator]: Wave } = {} -- each generator's coming or firing wave
 local nextBubbleId = 0
 
 -- Setup ------------------------------------------------------------------------
@@ -190,6 +188,7 @@ local function removeGenerator(instance: Instance)
 		return
 	end
 	generatorByModel[generator.model] = nil
+	waves[generator] = nil
 	local index = table.find(generators, generator)
 	if index then
 		table.remove(generators, index)
@@ -203,33 +202,7 @@ local function currentEventId(): string?
 	return if typeof(value) == "string" then value else nil
 end
 
-local function pickGenerator(): Generator?
-	local count = #generators
-	if count == 0 then
-		return nil
-	end
-	if CONTRACT.Pick == "Random" then
-		return generators[rng:NextInteger(1, count)]
-	end
-	if nextPick > count then
-		nextPick = 1
-	end
-	local generator = generators[nextPick]
-	nextPick += 1
-	return generator
-end
-
-local function planWave(now: number)
-	local generator = pickGenerator()
-	if generator == nil then
-		wave = nil
-		if not warnedNoGenerator then
-			warnedNoGenerator = true
-			warn("[BubbleService] no bubble generator; waves paused")
-		end
-		return
-	end
-	warnedNoGenerator = false
+local function planWave(generator: Generator, now: number)
 	local interval, count = BubbleWaves.roll(rng, BUBBLES, currentEventId())
 	local payload: WaveIncomingPayload = {
 		generatorId = generator.id,
@@ -237,7 +210,7 @@ local function planWave(now: number)
 		count = count,
 		spacing = BUBBLES.BurstSpacing,
 	}
-	wave = { generator = generator, payload = payload, fired = 0 }
+	waves[generator] = { generator = generator, payload = payload, fired = 0 }
 	Net.fireAll("WaveIncoming", payload)
 end
 
@@ -272,6 +245,7 @@ local function spawnBubble(generator: Generator, spawnTime: number)
 		origin = generator.nozzle.WorldCFrame,
 	}
 	table.insert(live, { payload = payload, expiresAt = spawnTime + LIFETIME })
+	liveCounts[generator.id] = (liveCounts[generator.id] or 0) + 1
 	Net.fireAll("BubbleSpawned", payload)
 end
 
@@ -284,6 +258,7 @@ local function step()
 	local index = 1
 	while index <= #live do
 		if now >= live[index].expiresAt then
+			liveCounts[live[index].payload.generatorId] -= 1
 			live[index] = live[#live]
 			live[#live] = nil
 		else
@@ -291,43 +266,40 @@ local function step()
 		end
 	end
 
-	local current = wave
-	if current == nil then
-		planWave(now)
-		return
-	end
-	-- A wave whose generator was removed is dropped and replanned.
-	if generatorByModel[current.generator.model] == nil then
-		planWave(now)
-		return
-	end
-
-	local payload = current.payload
-	if current.fired == 0 and DebugService.takeWaveNow() then
-		-- Leave time for the windup so the animation still plays.
-		payload.fireAt = math.min(payload.fireAt, now + BUBBLES.GeneratorFx.WindupTime)
-		Net.fireAll("WaveIncoming", payload)
-	end
-
-	while
-		current.fired < payload.count
-		and now >= payload.fireAt + current.fired * payload.spacing
-	do
-		local spawnTime = payload.fireAt + current.fired * payload.spacing
-		current.fired += 1
-		if #live < BUBBLES.MaxLive then
-			spawnBubble(current.generator, spawnTime)
+	local waveNow = DebugService.takeWaveNow()
+	for _, generator in generators do
+		local current = waves[generator]
+		if current == nil then
+			planWave(generator, now)
+			continue
 		end
-	end
-	if current.fired >= payload.count then
-		planWave(now)
+
+		local payload = current.payload
+		if waveNow and current.fired == 0 then
+			-- Leave time for the windup so the animation still plays.
+			payload.fireAt = math.min(payload.fireAt, now + BUBBLES.GeneratorFx.WindupTime)
+			Net.fireAll("WaveIncoming", payload)
+		end
+
+		while
+			current.fired < payload.count
+			and now >= payload.fireAt + current.fired * payload.spacing
+		do
+			local spawnTime = payload.fireAt + current.fired * payload.spacing
+			current.fired += 1
+			if (liveCounts[generator.id] or 0) < BUBBLES.MaxLive then
+				spawnBubble(generator, spawnTime)
+			end
+		end
+		if current.fired >= payload.count then
+			planWave(generator, now)
+		end
 	end
 end
 
 -- A joining player gets the coming wave and every live bubble.
 local function sendSnapshot(player: Player)
-	local current = wave
-	if current then
+	for _, current in waves do
 		Net.fire(player, "WaveIncoming", current.payload)
 	end
 	for _, bubble in live do

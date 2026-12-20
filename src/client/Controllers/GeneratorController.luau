@@ -117,10 +117,7 @@ local function buildRig(model: Model, id: number)
 	end
 
 	rigs[id] = rig
-	local current = WaveFeed.current()
-	if current and current.generatorId == id then
-		rig.wave = current
-	end
+	rig.wave = WaveFeed.get(id)
 end
 
 local function onWaveIncoming(payload: WaveIncomingPayload)

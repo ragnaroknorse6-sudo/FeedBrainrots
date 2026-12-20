@@ -19,7 +19,7 @@ return {
 	BurstMin = 3, -- bubbles per wave
 	BurstMax = 6,
 	BurstSpacing = 0.4, -- seconds between bubbles in a wave
-	MaxLive = 20, -- a bubble is skipped while this many are out
+	MaxLive = 20, -- per generator: a bubble is skipped while this many are out
 
 	-- Events change only these multipliers. The key is the event id in the
 	-- ReplicatedStorage attribute EventId (set by EventService, step 3.4).
@@ -43,7 +43,6 @@ return {
 		LidName = "Lid",
 		GaugeName = "Gauge",
 		IdAttribute = "GeneratorId", -- set by the server, read by clients
-		Pick = "RoundRobin", -- which generator fires each wave: "RoundRobin" or "Random"
 	},
 
 	-- Built by the server only when no tagged generator is in Workspace.

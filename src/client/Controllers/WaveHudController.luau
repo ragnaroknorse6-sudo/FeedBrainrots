@@ -1,8 +1,8 @@
 --!strict
 -- Wave countdown HUD (Bubble Catch part 1, placeholder look). Top centre:
--- "Next wave in Ns" while waiting, Config.Bubbles.Hud.IncomingText during
--- the windup and the burst, and an arrow turned towards the generator that
--- will fire (pointing up = straight ahead of the camera).
+-- the nearest generator's "Next wave in Ns" while waiting,
+-- Config.Bubbles.Hud.IncomingText during the windup and the burst, and an
+-- arrow turned towards it (pointing up = straight ahead of the camera).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,8 +23,22 @@ local frame: Frame
 local label: TextLabel
 local arrow: TextLabel
 local shownSeconds = -1 -- last number shown, so text changes only when it does
-local generatorId = -1
-local generatorModel: Model? = nil
+local generators: { [Model]: number } = {} -- model -> GeneratorId
+
+local function nearestGenerator(from: Vector3): (Model?, number)
+	local best: Model? = nil
+	local bestId = -1
+	local bestDistance = math.huge
+	for model, id in generators do
+		if model.Parent ~= nil then
+			local distance = (model:GetPivot().Position - from).Magnitude
+			if distance < bestDistance then
+				best, bestId, bestDistance = model, id, distance
+			end
+		end
+	end
+	return best, bestId
+end
 
 local function build()
 	gui = Instance.new("ScreenGui")
@@ -69,8 +83,15 @@ local function build()
 end
 
 local function step()
-	local wave = WaveFeed.current()
-	if wave == nil then
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		frame.Visible = false
+		return
+	end
+	local view = camera.CFrame
+	local target, id = nearestGenerator(view.Position)
+	local wave = WaveFeed.get(id)
+	if target == nil or wave == nil then
 		frame.Visible = false
 		return
 	end
@@ -86,18 +107,6 @@ local function step()
 	end
 
 	-- Arrow towards the generator, in the camera's flat frame.
-	if wave.generatorId ~= generatorId or generatorModel == nil or generatorModel.Parent == nil then
-		generatorId = wave.generatorId
-		generatorModel = Generators.find(generatorId)
-	end
-	local camera = Workspace.CurrentCamera
-	local target = generatorModel
-	if camera == nil or target == nil then
-		arrow.Visible = false
-		return
-	end
-	arrow.Visible = true
-	local view = camera.CFrame
 	local to = target:GetPivot().Position - view.Position
 	local forward = Vector3.new(view.LookVector.X, 0, view.LookVector.Z)
 	local right = Vector3.new(view.RightVector.X, 0, view.RightVector.Z)
@@ -110,6 +119,9 @@ end
 
 function WaveHudController.start()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	Generators.observe(function(model, id)
+		generators[model] = id
+	end)
 	RunService.PreRender:Connect(step)
 end
 
