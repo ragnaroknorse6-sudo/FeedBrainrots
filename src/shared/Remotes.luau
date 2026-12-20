@@ -50,6 +50,7 @@ export type ServerToClient =
 	| "AdminAccess"
 	| "WaveIncoming"
 	| "BubbleSpawned"
+	| "BubblePopped"
 
 export type RemoteName = ClientToServer | ServerToClient
 export type Direction = "ClientToServer" | "ServerToClient"
@@ -91,6 +92,7 @@ local SERVER_TO_CLIENT: { ServerToClient } = {
 	"AdminAccess",
 	"WaveIncoming",
 	"BubbleSpawned",
+	"BubblePopped",
 }
 
 local directions: { [string]: Direction } = {}

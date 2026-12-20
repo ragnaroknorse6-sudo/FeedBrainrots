@@ -15,11 +15,13 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 type WaveIncomingPayload = Types.WaveIncomingPayload
 type BubbleSpawnedPayload = Types.BubbleSpawnedPayload
+type BubblePoppedPayload = Types.BubblePoppedPayload
 
 local WaveFeed = {}
 
 WaveFeed.WaveIncoming = Signal.new() :: Signal.Signal<WaveIncomingPayload>
 WaveFeed.BubbleSpawned = Signal.new() :: Signal.Signal<BubbleSpawnedPayload>
+WaveFeed.BubblePopped = Signal.new() :: Signal.Signal<BubblePoppedPayload>
 
 local waves: { [number]: WaveIncomingPayload } = {}
 
@@ -50,7 +52,8 @@ Net.listen("BubbleSpawned", function(payload: any)
 		typeof(payload) ~= "table"
 		or not isNumber(payload.id)
 		or not isNumber(payload.generatorId)
-		or typeof(payload.creatureId) ~= "string"
+		or typeof(payload.skinId) ~= "string"
+		or (payload.aura ~= nil and typeof(payload.aura) ~= "string")
 		or not isNumber(payload.seed)
 		or not isNumber(payload.spawnTime)
 		or typeof(payload.origin) ~= "CFrame"
@@ -58,6 +61,13 @@ Net.listen("BubbleSpawned", function(payload: any)
 		return
 	end
 	WaveFeed.BubbleSpawned:Fire(payload)
+end)
+
+Net.listen("BubblePopped", function(payload: any)
+	if typeof(payload) ~= "table" or not isNumber(payload.id) then
+		return
+	end
+	WaveFeed.BubblePopped:Fire(payload)
 end)
 
 return WaveFeed

@@ -1,9 +1,9 @@
 --!strict
 -- Bubble Catch (part 1). Every few seconds a Bubble Generator fires a wave:
--- a short burst of bubbles, each holding a creature. A bubble leaves the
--- generator's nozzle sideways, rises to its full height, hovers, then fades
--- out. It never pops on its own. Which rarity a bubble holds uses Config.Rarities spawnWeight;
--- its look comes from the creature's bubbleSkin (Config.BubbleSkins).
+-- a short burst of bubbles. A bubble leaves the generator's nozzle sideways,
+-- rises to its full height, hovers, then fades out. It never pops on its own.
+-- Its look is a random skin (Config.BubbleSkins); what it gives is rolled
+-- when it is popped (Config.Pop).
 --
 -- RULE: nothing in this table may depend on rarity. Size, speed, height,
 -- lifetime and glow come from one distribution for every bubble, so a
@@ -89,10 +89,6 @@ return {
 		ShellMaterial = Enum.Material.SmoothPlastic,
 		ShellTransparency = 0.6,
 		ShellReflectance = 0.35,
-		CreatureFill = 0.62, -- creature's largest side = this x d
-		CreatureBobAmplitude = 0.04, -- x d
-		CreatureBobPeriod = 2.2, -- seconds
-		CreatureTurnSpeed = 25, -- degrees per second, slow turn inside
 		HighlightSize = 0.16, -- x d, the white specular blob
 		HighlightOffset = Vector3.new(-0.2, 0.3, -0.2), -- x d from the centre
 		HighlightTransparency = 0.25,
@@ -106,8 +102,39 @@ return {
 		SwirlCount = 12,
 		StarCount = 6,
 		SparkleTexture = "", -- placeholder: "" keeps Roblox's default particle
-		PlaceholderCreatureColor = Color3.fromRGB(235, 235, 235),
-		PlaceholderCreatureSize = Vector3.new(2, 2, 2), -- before fitting
+	},
+
+	-- The hint around an aura bubble, by style name (Config.Pop.AuraStyles
+	-- says which bubbles get one). Sizes "x d" are fractions of the diameter.
+	Auras = {
+		GoldPulse = {
+			color = Color3.fromRGB(255, 200, 40),
+			haloScale = 1.3, -- x d
+			haloTransparency = 0.7,
+			pulse = 0.15, -- transparency swing either side
+			pulsePeriod = 1.2, -- seconds
+			lightBrightness = 4,
+			lightRange = 16,
+			hueCycleSeconds = 0, -- 0 = keep the colour
+			orbitCount = 0, -- sparkles circling the bubble
+			orbitSize = 0, -- x d
+			orbitRadius = 0, -- x d
+			orbitDegreesPerSecond = 0,
+		},
+		RainbowSwirl = {
+			color = Color3.fromRGB(255, 80, 200),
+			haloScale = 1.3,
+			haloTransparency = 0.7,
+			pulse = 0.1,
+			pulsePeriod = 0.8,
+			lightBrightness = 4,
+			lightRange = 16,
+			hueCycleSeconds = 2.5,
+			orbitCount = 5,
+			orbitSize = 0.12,
+			orbitRadius = 0.85,
+			orbitDegreesPerSecond = 160,
+		},
 	},
 
 	-- Sparkle styles a skin can pick.

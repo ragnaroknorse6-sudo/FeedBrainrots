@@ -29,6 +29,11 @@ export type CreatureColour = {
 	material: Enum.Material?, -- nil = Config.Gameplay.DefaultCreatureMaterial
 }
 
+-- One row of Config.Mutations.
+export type MutationDef = {
+	chance: number, -- 0..1, per pop
+}
+
 -- One row of Config.Creatures.
 export type CreatureDef = {
 	id: string, -- same as its key in Config.Creatures
@@ -41,9 +46,6 @@ export type CreatureDef = {
 	-- Part-name prefix -> colour, applied by CreatureVisuals.applyColours.
 	-- The longest matching prefix wins; unmatched parts keep their look.
 	colours: { [string]: CreatureColour }?,
-	-- Its bubble look, a key of Config.BubbleSkins. Picked by theme, never
-	-- by rarity (every used skin is shared by two or more tiers).
-	bubbleSkin: string,
 }
 
 -- One look from the bubble skin pool (Config.BubbleSkins).
@@ -70,14 +72,21 @@ export type WaveIncomingPayload = {
 }
 
 -- BubbleSpawned (server -> clients): one bubble, enough for every client to
--- work out its whole flight with BubblePath. Never carries rarity.
+-- work out its whole flight with BubblePath. Never carries the contents; the
+-- aura (Legendary and Mythic only) is the single hint.
 export type BubbleSpawnedPayload = {
 	id: number,
 	generatorId: number,
-	creatureId: string,
+	skinId: string, -- Config.BubbleSkins key, random
+	aura: string?, -- Config.Bubbles.Auras key
 	seed: number,
 	spawnTime: number, -- Workspace:GetServerTimeNow() time
 	origin: CFrame, -- the generator's Nozzle when it fired
+}
+
+-- BubblePopped (server -> clients): a bubble was hit and is gone.
+export type BubblePoppedPayload = {
+	id: number,
 }
 
 -- Keys of PlayerData.upgrades.
@@ -132,7 +141,9 @@ export type PlayerData = {
 		weekId: number,
 		defends: number,
 		bossHits: number,
+		pops: number,
 	},
+	pity: number, -- pops in a row without Config.Pop.PityRarity or better
 	settings: {
 		music: boolean,
 		sfx: boolean,

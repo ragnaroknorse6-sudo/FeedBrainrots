@@ -9,12 +9,16 @@
 --    up on time. Nothing spawns while waiting. If MaxLive bubbles are out
 --    (all generators together) when the windup would start, the generator
 --    skips the wave and plans the next.
--- 3. At fireAt, fire `count` bubbles BurstSpacing apart. Each bubble gets a
---    rarity (Config.Rarities spawnWeight; DebugService ForceRarity wins) and
---    then one of that rarity's creatures. Clients get BubbleSpawned with the
---    creature id, a seed, the spawn time and the nozzle CFrame, never the
---    rarity. A bubble that would pass MaxLive is skipped.
+-- 3. At fireAt, fire `count` bubbles BurstSpacing apart. Each gets a random
+--    skin and seed; the server also decides here whether it is an aura bubble
+--    (Legendary or Mythic, BubbleRoll.spawn). Clients get BubbleSpawned with
+--    the skin, aura style, seed, spawn time and nozzle CFrame, never the
+--    contents. A bubble that would pass MaxLive is skipped.
 -- 4. Plan the next wave.
+--
+-- A pop (pop, popNearest) rolls rarity, creature and mutation then, with the
+-- player's pity count, and tells every client with BubblePopped. Giving the
+-- creature to the player is step C4.
 --
 -- The server holds no bubble instances: a bubble is its spawn data, and
 -- BubblePath gives its position at any time, so every client draws it in
@@ -38,14 +42,15 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local BubblePath = require(ReplicatedStorage.Shared.Math.BubblePath)
+local BubbleRoll = require(ReplicatedStorage.Shared.Math.BubbleRoll)
 local BubbleWaves = require(ReplicatedStorage.Shared.Math.BubbleWaves)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
+local DataService = require(ServerScriptService.Server.Services.DataService)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
 local PlaceholderGenerator = require(ServerScriptService.Server.World.PlaceholderGenerator)
 
-type RarityId = Types.RarityId
 type WaveIncomingPayload = Types.WaveIncomingPayload
 type BubbleSpawnedPayload = Types.BubbleSpawnedPayload
 
@@ -58,6 +63,8 @@ type Generator = {
 type LiveBubble = {
 	payload: BubbleSpawnedPayload,
 	expiresAt: number,
+	launch: BubblePath.Launch,
+	rarity: string?, -- decided at spawn (aura or debug); never sent
 }
 
 type Wave = {
@@ -67,23 +74,15 @@ type Wave = {
 	committed: boolean, -- there was room at the windup, so this wave fires
 }
 
-type RarityEntry = {
-	id: RarityId,
-	weight: number,
-	creatures: { string }, -- creature ids, sorted
-}
-
 local BUBBLES = Config.Bubbles
 local CONTRACT = BUBBLES.Generator
 local LIFETIME = BubblePath.lifetime(BUBBLES.Path)
-local MAX_SEED = 2 ^ 31 - 1
 
 local BubbleService = {}
 
 local rng = Random.new()
-local rarities: { RarityEntry } = {}
-local rarityById: { [RarityId]: RarityEntry } = {}
-local totalWeight = 0
+local entries: { BubbleRoll.Entry } = {} -- rarities that have creatures
+local skinIds: { string } = {}
 
 local generators: { Generator } = {}
 local generatorByModel: { [Model]: Generator } = {}
@@ -95,8 +94,9 @@ local nextBubbleId = 0
 
 -- Setup ------------------------------------------------------------------------
 
-local function buildRarityTable()
-	local byRarity: { [RarityId]: { string } } = {}
+-- The rarities a bubble can hold, and the skins it can wear.
+local function buildTables()
+	local byRarity: { [string]: { string } } = {}
 	for creatureId, def in Config.Creatures do
 		local list = byRarity[def.rarity]
 		if list == nil then
@@ -107,25 +107,27 @@ local function buildRarityTable()
 	end
 
 	for id, def in Config.Rarities do
-		local rarityId = id :: RarityId
-		local creatures = byRarity[rarityId]
+		local creatures = byRarity[id]
 		-- A rarity with no creatures can't fill a bubble, so it never rolls.
 		if creatures and def.spawnWeight > 0 then
 			table.sort(creatures)
-			local entry: RarityEntry =
-				{ id = rarityId, weight = def.spawnWeight, creatures = creatures }
-			table.insert(rarities, entry)
-			rarityById[rarityId] = entry
-			totalWeight += def.spawnWeight
+			table.insert(entries, {
+				id = id :: string,
+				order = def.order,
+				weight = def.spawnWeight,
+				creatures = creatures,
+			})
 		end
 	end
-	table.sort(rarities, function(a, b)
-		return Config.Rarities[a.id].order < Config.Rarities[b.id].order
+	table.sort(entries, function(a, b)
+		return a.order < b.order
 	end)
-	assert(
-		totalWeight > 0,
-		"[BubbleService] no rarity can spawn: check Config.Rarities and Creatures"
-	)
+	assert(#entries > 0, "[BubbleService] no rarity can spawn: check Config.Rarities and Creatures")
+
+	for id in Config.BubbleSkins do
+		table.insert(skinIds, id)
+	end
+	table.sort(skinIds)
 end
 
 -- Copies creature models where clients can clone them into bubbles.
@@ -217,38 +219,41 @@ local function planWave(generator: Generator, now: number)
 	Net.fireAll("WaveIncoming", payload)
 end
 
-local function rollRarity(): RarityEntry
-	local forced = DebugService.takeForcedRarity()
-	if forced then
-		local entry = rarityById[forced]
-		if entry then
-			return entry
-		end
-		warn(`[BubbleService] forced rarity {forced} has no creatures; rolling normally`)
-	end
-	local roll = rng:NextNumber(0, totalWeight)
-	for _, entry in rarities do
-		roll -= entry.weight
-		if roll < 0 then
-			return entry
+local function spawnBubble(generator: Generator, spawnTime: number)
+	local aurasAlive = 0
+	for _, bubble in live do
+		if bubble.payload.aura then
+			aurasAlive += 1
 		end
 	end
-	return rarities[#rarities] -- roll == totalWeight exactly
+	local forced: string? = DebugService.takeForcedRarity()
+	local spawn = BubbleRoll.spawn(rng, entries, Config.Pop, skinIds, aurasAlive, forced)
+	nextBubbleId += 1
+	local origin = generator.nozzle.WorldCFrame
+	local payload = BubbleRoll.payload(spawn, nextBubbleId, generator.id, spawnTime, origin)
+	table.insert(live, {
+		payload = payload,
+		expiresAt = spawnTime + LIFETIME,
+		launch = BubblePath.launch(origin, spawn.seed, BUBBLES.Path),
+		rarity = spawn.rarity,
+	})
+	Net.fireAll("BubbleSpawned", payload)
 end
 
-local function spawnBubble(generator: Generator, spawnTime: number)
-	local rarity = rollRarity()
-	nextBubbleId += 1
-	local payload: BubbleSpawnedPayload = {
-		id = nextBubbleId,
-		generatorId = generator.id,
-		creatureId = rarity.creatures[rng:NextInteger(1, #rarity.creatures)],
-		seed = rng:NextInteger(1, MAX_SEED),
-		spawnTime = spawnTime,
-		origin = generator.nozzle.WorldCFrame,
-	}
-	table.insert(live, { payload = payload, expiresAt = spawnTime + LIFETIME })
-	Net.fireAll("BubbleSpawned", payload)
+-- The id of the live bubble nearest `position`, or nil.
+local function nearestBubble(position: Vector3): number?
+	local now = Workspace:GetServerTimeNow()
+	local best: number? = nil
+	local bestDistance = math.huge
+	for _, bubble in live do
+		local age = now - bubble.payload.spawnTime
+		local at = BubblePath.positionAt(bubble.launch, BUBBLES.Path, age)
+		local distance = (at - position).Magnitude
+		if distance < bestDistance then
+			best, bestDistance = bubble.payload.id, distance
+		end
+	end
+	return best
 end
 
 -- Per frame ----------------------------------------------------------------------
@@ -325,11 +330,51 @@ function BubbleService.getLiveCount(): number
 	return #live
 end
 
+-- Pops a live bubble for `player` and rolls what was inside. Nil if the bubble
+-- is gone or the player's data isn't loaded. Callers check the hit first.
+function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
+	local data = DataService.getData(player)
+	if data == nil then
+		return nil
+	end
+	for index, bubble in live do
+		if bubble.payload.id ~= bubbleId then
+			continue
+		end
+		local result =
+			BubbleRoll.pop(rng, entries, Config.Pop, Config.Mutations, bubble.rarity, data.pity)
+		live[index] = live[#live]
+		live[#live] = nil
+		DataService.recordPop(player, result.pity)
+		Net.fireAll("BubblePopped", { id = bubbleId })
+		return result
+	end
+	return nil
+end
+
+local function popNearest(player: Player)
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if root == nil or not root:IsA("BasePart") then
+		return
+	end
+	local id = nearestBubble(root.Position)
+	local result = if id then BubbleService.pop(player, id) else nil
+	if result then
+		local mutation = result.mutation or "none"
+		print(
+			`[BubbleService] {player.Name} popped: {result.rarity} {result.creatureId}, mutation {mutation}, pity {result.pity}`
+		)
+	else
+		print(`[BubbleService] {player.Name}: no bubble to pop`)
+	end
+end
+
 -- Lifecycle ----------------------------------------------------------------------
 
 function BubbleService.init()
 	BubblePath.validate(BUBBLES.Path)
-	buildRarityTable()
+	buildTables()
 	shareCreatureModels()
 end
 
@@ -344,6 +389,7 @@ function BubbleService.start()
 	end
 
 	Players.PlayerAdded:Connect(sendSnapshot)
+	DebugService.PopRequested:Connect(popNearest)
 	RunService.Heartbeat:Connect(step)
 end
 

@@ -3,8 +3,8 @@
 -- bubble's spawn data (BubbleSpawned, via WaveFeed); this controller builds
 -- its visual (BubbleVisual) and moves it each frame along BubblePath using
 -- the server clock, so every client shows the same bubble in the same place.
--- A bubble fades out at the end of its life, then is removed. Never sees
--- rarity.
+-- A bubble is removed when popped (BubblePopped), or fades out at the end of
+-- its life. Never sees what is inside.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +17,7 @@ local BubbleVisual = require(script.Parent.Parent.Bubbles.BubbleVisual)
 local WaveFeed = require(script.Parent.Parent.Bubbles.WaveFeed)
 
 type BubbleSpawnedPayload = Types.BubbleSpawnedPayload
+type BubblePoppedPayload = Types.BubblePoppedPayload
 
 type Entry = {
 	id: number,
@@ -34,24 +35,13 @@ local BubbleController = {}
 local entries: { Entry } = {}
 local byId: { [number]: Entry } = {}
 local folder: Folder
-local creatureModels: Instance? = nil
 
 -- Reused every frame for BulkMoveTo, so the step allocates no tables.
 local moveParts: { BasePart } = {}
 local moveCFrames: { CFrame } = {}
 
-local function templateFor(creatureId: string): Model?
-	local def = Config.Creatures[creatureId]
-	local source = creatureModels
-	if def == nil or source == nil then
-		return nil
-	end
-	local found = source:FindFirstChild(def.modelName)
-	return if found and found:IsA("Model") then found else nil
-end
-
 local function onBubbleSpawned(payload: BubbleSpawnedPayload)
-	if byId[payload.id] or Config.Creatures[payload.creatureId] == nil then
+	if byId[payload.id] or Config.BubbleSkins[payload.skinId] == nil then
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
@@ -64,16 +54,26 @@ local function onBubbleSpawned(payload: BubbleSpawnedPayload)
 		launch = BubblePath.launch(payload.origin, payload.seed, PATH),
 		spawnTime = payload.spawnTime,
 		expiresAt = expiresAt,
-		visual = BubbleVisual.new(
-			payload.creatureId,
-			payload.seed,
-			templateFor(payload.creatureId),
-			folder
-		),
+		visual = BubbleVisual.new(payload.skinId, payload.seed, payload.aura, folder),
 	}
 	entry.visual.model.Name = `Bubble_{payload.id}`
 	table.insert(entries, entry)
 	byId[payload.id] = entry
+end
+
+-- Gone at once; the pop effect and sound come with step C4.
+local function onBubblePopped(payload: BubblePoppedPayload)
+	local entry = byId[payload.id]
+	if entry == nil then
+		return
+	end
+	BubbleVisual.destroy(entry.visual)
+	byId[payload.id] = nil
+	local index = table.find(entries, entry)
+	if index then
+		entries[index] = entries[#entries]
+		entries[#entries] = nil
+	end
 end
 
 local function step()
@@ -118,15 +118,11 @@ function BubbleController.init()
 	folder = Instance.new("Folder")
 	folder.Name = "Bubbles"
 	folder.Parent = Workspace
-	-- Usually already here (the server makes it before anyone joins).
-	creatureModels = ReplicatedStorage:FindFirstChild(Config.Bubbles.CreatureModelsFolder)
 	WaveFeed.BubbleSpawned:Connect(onBubbleSpawned)
+	WaveFeed.BubblePopped:Connect(onBubblePopped)
 end
 
 function BubbleController.start()
-	if creatureModels == nil then
-		creatureModels = ReplicatedStorage:WaitForChild(Config.Bubbles.CreatureModelsFolder)
-	end
 	RunService.PreRender:Connect(step)
 end
 

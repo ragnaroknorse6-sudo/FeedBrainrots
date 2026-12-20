@@ -1,6 +1,6 @@
 --!strict
 -- Studio-only debug commands (minimal 7.4a, docs/PLAN.md M1). Lets testers
--- skip the grind: give cash and force the next bubble rarity.
+-- skip the grind: give cash, force the next bubble rarity, pop a bubble.
 --
 -- Outside Studio this service does nothing: it never handles DebugCommand
 -- and never tells a client it may see the debug panel. The full debug and
@@ -15,6 +15,7 @@
 --   BubbleStorm {}                   toggles the Bubble Storm event (EventId attribute)
 --   FillPlots   { "ridge" | "all" }  dummy plots on the free sockets of your arena or all
 --   ClearPlots  {}                   dissolves the dummy plots
+--   PopNearest  {}                   pops the bubble nearest the player
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +24,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
@@ -33,6 +35,9 @@ local GAMEPLAY = Config.Gameplay
 local ENABLED = RunService:IsStudio()
 
 local DebugService = {}
+
+-- Fires for the PopNearest command (BubbleService).
+DebugService.PopRequested = Signal.new() :: Signal.Signal<Player>
 
 local forcedRarity: RarityId? = nil
 local waveNow = false
@@ -83,6 +88,9 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 		return #args == 1 and (args[1] == "ridge" or args[1] == "all")
 	end,
 	ClearPlots = function(args)
+		return next(args) == nil
+	end,
+	PopNearest = function(args)
 		return next(args) == nil
 	end,
 	GiveCreature = function(args)
@@ -137,6 +145,8 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		print(`[DebugService] {player.Name} added {built} dummy plot(s)`)
 	elseif cmd == "ClearPlots" then
 		print(`[DebugService] {player.Name} cleared {PlotService.clearDummies()} dummy plot(s)`)
+	elseif cmd == "PopNearest" then
+		DebugService.PopRequested:Fire(player)
 	elseif cmd == "BubbleWaveNow" then
 		waveNow = true
 		print(`[DebugService] {player.Name} asked for a bubble wave now`)

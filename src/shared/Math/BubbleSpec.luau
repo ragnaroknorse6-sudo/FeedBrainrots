@@ -1,14 +1,11 @@
 --!strict
--- What one bubble looks like, from its creature id and seed. Pure: reads
--- only Config (frozen data), so every client builds the same bubble.
+-- What one bubble looks like, from its skin and seed. Pure: reads only Config
+-- (frozen data), so every client builds the same bubble.
 --
---   forBubble(creatureId, seed) -> { skin, flight }
+--   forBubble(skinId, seed) -> { skin, flight }
 --
--- skin comes from the creature's bubbleSkin (Config.BubbleSkins).
--- flight holds every size, timing and strength number, rolled from the
--- seed alone. The creature id is taken in so the fairness test can prove
--- that flight never changes with what is inside: it must not be used for
--- flight, and rarity must never be read here.
+-- flight holds every size, timing and strength number, rolled from the seed
+-- alone. Nothing here knows what is inside the bubble.
 
 local BubblePath = require(script.Parent.BubblePath)
 local Config = require(script.Parent.Parent.Config)
@@ -21,8 +18,6 @@ export type Flight = {
 	lifetime: number, -- seconds from spawn to expiry
 	glowBrightness: number,
 	glowRange: number,
-	creatureYaw: number, -- radians, which way the creature faces at spawn
-	creatureBobPhase: number, -- radians
 	wobblePhase: number, -- radians, for the skin's shell wobble
 }
 
@@ -40,11 +35,9 @@ local FLIGHT_STREAM = 0x5EED
 
 local BubbleSpec = {}
 
-function BubbleSpec.skin(creatureId: string): BubbleSkin
-	local def = Config.Creatures[creatureId]
-	assert(def, `BubbleSpec: unknown creature {creatureId}`)
-	local skin = Config.BubbleSkins[def.bubbleSkin]
-	assert(skin, `BubbleSpec: {creatureId} has unknown bubbleSkin {def.bubbleSkin}`)
+function BubbleSpec.skin(skinId: string): BubbleSkin
+	local skin = Config.BubbleSkins[skinId]
+	assert(skin, `BubbleSpec: unknown skin {skinId}`)
 	return skin
 end
 
@@ -55,15 +48,13 @@ function BubbleSpec.flight(seed: number): Flight
 		lifetime = BubblePath.lifetime(PATH),
 		glowBrightness = LOOK.GlowBrightness,
 		glowRange = LOOK.GlowRange,
-		creatureYaw = rng:NextNumber(0, TAU),
-		creatureBobPhase = rng:NextNumber(0, TAU),
 		wobblePhase = rng:NextNumber(0, TAU),
 	}
 end
 
-function BubbleSpec.forBubble(creatureId: string, seed: number): Spec
+function BubbleSpec.forBubble(skinId: string, seed: number): Spec
 	return {
-		skin = BubbleSpec.skin(creatureId),
+		skin = BubbleSpec.skin(skinId),
 		flight = BubbleSpec.flight(seed),
 	}
 end

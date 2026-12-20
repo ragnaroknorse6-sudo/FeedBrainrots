@@ -170,6 +170,12 @@ local function build()
 		setStatus("Sent storm toggle")
 	end)
 
+	local popColor = Color3.fromRGB(255, 190, 230)
+	makeButton(frame, nextOrder(), "Pop nearest bubble", popColor, function()
+		Net.send("DebugCommand", { cmd = "PopNearest", args = {} })
+		setStatus("Sent pop (see Output)")
+	end)
+
 	makeLabel(frame, nextOrder(), "Force next rarity")
 
 	local rarityIds: { RarityId } = {}

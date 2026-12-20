@@ -225,6 +225,20 @@ function DataService.addCreature(player: Player, record: Types.CreatureRecord): 
 	return true
 end
 
+-- Bubbles ---------------------------------------------------------------------
+
+-- Counts a pop and stores the new pity count.
+function DataService.recordPop(player: Player, pity: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(pity) then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	data.pity = pity
+	data.stats.pops += 1
+	return true
+end
+
 -- Lifecycle -------------------------------------------------------------------
 
 function DataService.init()

@@ -25,6 +25,7 @@ local Config = {
 	Foods = require(script.Foods),
 	Growth = require(script.Growth),
 	Mutations = require(script.Mutations),
+	Pop = require(script.Pop),
 	Upgrades = require(script.Upgrades),
 	Prices = require(script.Prices),
 	Rebirths = require(script.Rebirths),

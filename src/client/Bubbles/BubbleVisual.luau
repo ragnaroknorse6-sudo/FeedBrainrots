@@ -1,15 +1,13 @@
 --!strict
--- Builds and poses one bubble on the client. Works for any creature model
--- with no per-creature code:
+-- Builds and poses one bubble on the client. It is empty: nothing shows what
+-- it holds except an aura.
 --
--- * The creature model (or a placeholder block if it has none) is cloned,
---   scripts are removed, it is scaled so its largest side is
---   Look.CreatureFill x the shell diameter, centred, anchored and made
---   non-colliding, non-touching and non-queryable. It bobs and turns slowly.
--- * The shell is a transparent sphere in the creature's bubble skin (tint,
---   pattern, glow colour, sparkle, wobble), with a white specular highlight
---   and a sparkle ParticleEmitter. Its size, glow strength and timing come
---   from BubbleSpec.flight, which is the same for every rarity.
+-- * The shell is a transparent sphere in a random skin (tint, pattern, glow
+--   colour, sparkle, wobble), with a white specular highlight and a sparkle
+--   ParticleEmitter. Its size, glow strength and timing come from
+--   BubbleSpec.flight, which is the same for every bubble.
+-- * An aura (Config.Bubbles.Auras) adds a pulsing halo and light, and may
+--   cycle its colour and circle sparkles round the bubble.
 --
 -- Everything is anchored and posed with one BulkMoveTo per frame by the
 -- caller: write() appends this bubble's parts and CFrames to shared arrays.
@@ -18,7 +16,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BubbleSpec = require(ReplicatedStorage.Shared.Math.BubbleSpec)
 local Config = require(ReplicatedStorage.Shared.Config)
-local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 type BubbleSkin = Types.BubbleSkin
@@ -26,7 +23,27 @@ type BubbleSkin = Types.BubbleSkin
 -- What each part follows when posed.
 local GROUP_SHELL = 1 -- shell and pattern: wobble with the skin
 local GROUP_STILL = 2 -- highlight: follows the centre only
-local GROUP_CREATURE = 3 -- creature: bobs and turns
+local GROUP_ORBIT = 3 -- aura sparkles: circle the centre
+
+type Aura = {
+	halo: BasePart,
+	light: PointLight,
+	orbiters: { BasePart },
+	style: {
+		color: Color3,
+		haloScale: number,
+		haloTransparency: number,
+		pulse: number,
+		pulsePeriod: number,
+		lightBrightness: number,
+		lightRange: number,
+		hueCycleSeconds: number,
+		orbitCount: number,
+		orbitSize: number,
+		orbitRadius: number,
+		orbitDegreesPerSecond: number,
+	},
+}
 
 export type Visual = {
 	model: Model,
@@ -48,8 +65,7 @@ export type Visual = {
 		bounce: number,
 	},
 	wobblePhase: number,
-	bobPhase: number,
-	yaw: number,
+	aura: Aura?,
 }
 
 local LOOK = Config.Bubbles.Look
@@ -227,60 +243,68 @@ local function buildShell(v: Visual, skin: BubbleSkin, glowBrightness: number, g
 	add(v, highlight, CFrame.new(LOOK.HighlightOffset * v.diameter), GROUP_STILL)
 end
 
--- Creature ------------------------------------------------------------------------
+-- Aura -----------------------------------------------------------------------------
 
-local function placeholderCreature(): Model
-	local model = Instance.new("Model")
-	local block = Instance.new("Part")
-	block.Name = "Placeholder"
-	block.Size = LOOK.PlaceholderCreatureSize
-	block.Color = LOOK.PlaceholderCreatureColor
-	block.Material = Enum.Material.SmoothPlastic
-	block.Parent = model
-	model.PrimaryPart = block
-	return model
+local function glowBall(v: Visual, name: string, size: number, color: Color3): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Shape = Enum.PartType.Ball
+	part.Size = Vector3.one * size
+	part.Color = color
+	part.Material = Enum.Material.Neon
+	part.Parent = v.model
+	return part
 end
 
-local function buildCreature(v: Visual, creatureId: string, template: Model?)
-	local creature = if template then template:Clone() else placeholderCreature()
-	creature.Name = "Creature"
-	for _, item in creature:GetDescendants() do
-		if item:IsA("LuaSourceContainer") then
-			item:Destroy()
-		end
+local function buildAura(v: Visual, styleName: string)
+	local style = (Config.Bubbles.Auras :: any)[styleName]
+	if style == nil then
+		return
 	end
-	if template then
-		CreatureVisuals.applyColours(creature, creatureId)
+	local halo = glowBall(v, "Halo", v.diameter * style.haloScale, style.color)
+	halo.Transparency = style.haloTransparency
+	add(v, halo, CFrame.identity, GROUP_STILL)
+
+	local light = Instance.new("PointLight")
+	light.Color = style.color
+	light.Brightness = style.lightBrightness
+	light.Range = style.lightRange
+	light.Shadows = false
+	light.Parent = halo
+
+	local orbiters: { BasePart } = {}
+	for i = 1, style.orbitCount do
+		local angle = i / style.orbitCount * TAU
+		local offset = Vector3.new(math.cos(angle), math.sin(angle * 2) * 0.3, math.sin(angle))
+		local spark = glowBall(v, "Orbit", v.diameter * style.orbitSize, style.color)
+		add(v, spark, CFrame.new(offset * v.diameter * style.orbitRadius), GROUP_ORBIT)
+		table.insert(orbiters, spark)
 	end
 
-	local _, size = creature:GetBoundingBox()
-	local largest = math.max(size.X, size.Y, size.Z)
-	if largest > 0 then
-		creature:ScaleTo(creature:GetScale() * v.diameter * LOOK.CreatureFill / largest)
-	end
-	local box = creature:GetBoundingBox()
-	-- Centre on the box, keep the model's own upright orientation.
-	local frame = CFrame.new(box.Position) * creature:GetPivot().Rotation
-	local inverse = frame:Inverse()
-	for _, item in creature:GetDescendants() do
-		if item:IsA("BasePart") then
-			add(v, item, inverse * item.CFrame, GROUP_CREATURE)
+	v.aura = { halo = halo, light = light, orbiters = orbiters, style = style }
+end
+
+-- Pulses the halo and, for a cycling style, turns every aura part's colour.
+local function animateAura(aura: Aura, age: number)
+	local style = aura.style
+	aura.halo.Transparency = style.haloTransparency
+		+ style.pulse * math.sin(TAU * age / style.pulsePeriod)
+	if style.hueCycleSeconds > 0 then
+		local color = Color3.fromHSV((age / style.hueCycleSeconds) % 1, 0.75, 1)
+		aura.halo.Color = color
+		aura.light.Color = color
+		for _, spark in aura.orbiters do
+			spark.Color = color
 		end
 	end
-	creature.Parent = v.model
 end
 
 -- API ------------------------------------------------------------------------------
 
--- Builds the bubble for `creatureId` with look rolled from `seed`.
--- `template` is the creature's model (nil = placeholder block).
-function BubbleVisual.new(
-	creatureId: string,
-	seed: number,
-	template: Model?,
-	parent: Instance
-): Visual
-	local spec = BubbleSpec.forBubble(creatureId, seed)
+-- Builds a bubble in skin `skinId`, rolled from `seed`, with an optional aura
+-- style.
+function BubbleVisual.new(skinId: string, seed: number, aura: string?, parent: Instance): Visual
+	local spec = BubbleSpec.forBubble(skinId, seed)
 	local skin, flight = spec.skin, spec.flight
 	local model = Instance.new("Model")
 	model.Name = "Bubble"
@@ -298,12 +322,13 @@ function BubbleVisual.new(
 		diameter = flight.diameter,
 		wobble = Config.Bubbles.Wobbles[skin.wobble],
 		wobblePhase = flight.wobblePhase,
-		bobPhase = flight.creatureBobPhase,
-		yaw = flight.creatureYaw,
+		aura = nil,
 	}
 	buildShell(v, skin, flight.glowBrightness, flight.glowRange)
 	buildPattern(v, skin)
-	buildCreature(v, creatureId, template)
+	if aura then
+		buildAura(v, aura)
+	end
 	for _, item in model:GetDescendants() do
 		if item:IsA("PointLight") then
 			table.insert(v.lights, item)
@@ -344,11 +369,13 @@ function BubbleVisual.write(
 			if wobble.tiltAxis == "Z" then tilt else 0
 		)
 	local stillFrame = CFrame.new(lifted)
-	local bob = LOOK.CreatureBobAmplitude
-		* d
-		* math.sin(TAU * age / LOOK.CreatureBobPeriod + v.bobPhase)
-	local creatureFrame = CFrame.new(lifted + Vector3.new(0, bob, 0))
-		* CFrame.Angles(0, v.yaw + math.rad(LOOK.CreatureTurnSpeed) * age, 0)
+	local orbitFrame = stillFrame
+	local aura = v.aura
+	if aura then
+		local turn = math.rad(aura.style.orbitDegreesPerSecond) * age
+		orbitFrame = stillFrame * CFrame.Angles(0, turn, 0)
+		animateAura(aura, age)
+	end
 
 	local offsets, groups = v.offsets, v.groups
 	for i, part in v.parts do
@@ -356,7 +383,7 @@ function BubbleVisual.write(
 		local frame = if group == GROUP_SHELL
 			then shellFrame
 			elseif group == GROUP_STILL then stillFrame
-			else creatureFrame
+			else orbitFrame
 		n += 1
 		parts[n] = part
 		cframes[n] = frame * offsets[i]

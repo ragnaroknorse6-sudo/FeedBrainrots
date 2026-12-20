@@ -1,9 +1,6 @@
 --!strict
--- Bubble skins: a shared pool of looks. Each creature in Config.Creatures
--- picks one by name (bubbleSkin), chosen by theme, never by tier. Every skin
--- that is used must be used by creatures of at least two rarity tiers, so a
--- skin never gives a bubble's rarity away (BubbleSpec.spec checks this).
--- Skins not yet used wait for future creatures.
+-- Bubble skins: one shared pool of looks. Every bubble gets one at random, so
+-- a skin says nothing about what is inside.
 --
 -- tint / accent: the shell colour and the pattern and sparkle colour.
 -- pattern: "Plain" | "Stripes" | "Dots" | "Swirl" | "Stars"
