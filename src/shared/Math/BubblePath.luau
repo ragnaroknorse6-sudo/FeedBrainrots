@@ -1,27 +1,31 @@
 --!strict
 -- Where a bubble is (Bubble Catch). Pure: no instances, no clock, no shared
--- state. The same inputs always give the same position, so the server and,
--- later, clients can each work out where a bubble is from what was known
--- when it spawned (spawn time, seed, cannon) instead of streaming positions.
+-- state. The same inputs always give the same position, so the server and
+-- every client work out where a bubble is from what was known when it
+-- spawned (origin, spawn time, seed) instead of streaming positions.
 --
---   position(spawnTime, seed, now, cannon, tuning) -> Vector3
+--   position(origin, spawnTime, seed, now, tuning) -> Vector3
 --
--- t = now - spawnTime (clamped to 0: before spawning it sits at the muzzle).
+-- origin is the generator's Nozzle CFrame at launch. t = now - spawnTime,
+-- clamped to 0 (before spawning the bubble sits at the nozzle).
 --
--- Arc (0 <= t < ArcTime): from the cannon muzzle out along the cannon's aim,
--- turned by up to +/-SpreadDegrees, landing at DriftHeight about ArcDistance
--- away. The height is a straight line from muzzle to DriftHeight plus a
--- bulge of ArcHeight at the middle.
+-- Arc (0 <= t < ArcTime): out of the nozzle along its LookVector, turned by
+-- up to +/-SpreadDegrees, landing at DriftHeight about ArcDistance away. A
+-- nozzle pointing straight up has no forward direction, so any direction
+-- inside the spread around world -Z is used (SpreadDegrees 180 = all round).
+-- Height is a straight line from the nozzle to DriftHeight plus a bulge of
+-- ArcHeight at the middle.
 --
--- Drift (t >= ArcTime): the speed the arc ended with fades out (GlideDecay),
--- the downward dip eases back up to DriftHeight, the bubble wanders slowly
--- in a seeded direction and bobs. Position carries over exactly from the
--- arc, and speed nearly (only the slow drift and bob start up).
+-- Drift (t >= ArcTime): the arc's speed fades out (GlideDecay sideways,
+-- SettleDecay up and down), the bubble wanders slowly in a seeded direction,
+-- bobs up and down and wobbles side to side on gentle sines.
 --
--- The seed picks everything that varies per bubble (spread, distance,
--- height, drift direction and speed, bob phase), always in the same order.
--- For per-frame use, call launch() once per bubble and positionAt() each
--- frame; position() does both.
+-- Expiry: at ArcTime + DriftTime (lifetime()).
+--
+-- The seed picks everything that varies per bubble, always in the same
+-- order. Nothing here knows what is inside the bubble: every creature and
+-- rarity flies from the same distribution. For per-frame use, call launch()
+-- once per bubble and positionAt() each frame; position() does both.
 
 export type Tuning = {
 	ArcTime: number,
@@ -35,22 +39,27 @@ export type Tuning = {
 	DriftSpeedMin: number,
 	DriftSpeedMax: number,
 	GlideDecay: number,
+	SettleDecay: number,
 	BobAmplitude: number,
 	BobPeriod: number,
+	WobbleAmplitude: number,
+	WobblePeriod: number,
 }
 
 -- Everything about one bubble's path that doesn't change with time.
 export type Launch = {
-	origin: Vector3, -- cannon muzzle
+	origin: Vector3, -- nozzle position
 	direction: Vector3, -- unit, horizontal: where the arc goes
+	side: Vector3, -- unit, horizontal, at right angles to direction
 	distance: number, -- studs travelled out during the arc
 	height: number, -- arc bulge
 	driftVelocity: Vector3, -- horizontal studs/s while drifting
 	bobPhase: number, -- radians
+	wobblePhase: number, -- radians
 }
 
 local TAU = 2 * math.pi
-local FALLBACK_AIM = Vector3.new(0, 0, -1) -- for a cannon aimed straight up or down
+local FALLBACK_AIM = Vector3.new(0, 0, -1) -- for a nozzle aimed straight up or down
 
 local BubblePath = {}
 
@@ -60,7 +69,9 @@ function BubblePath.validate(tuning: Tuning)
 	assert(tuning.ArcTime > 0, "BubblePath: ArcTime must be > 0")
 	assert(tuning.DriftTime >= 0, "BubblePath: DriftTime must be >= 0")
 	assert(tuning.GlideDecay > 0, "BubblePath: GlideDecay must be > 0")
+	assert(tuning.SettleDecay > 0, "BubblePath: SettleDecay must be > 0")
 	assert(tuning.BobPeriod > 0, "BubblePath: BobPeriod must be > 0")
+	assert(tuning.WobblePeriod > 0, "BubblePath: WobblePeriod must be > 0")
 	assert(
 		tuning.DriftSpeedMin >= 0 and tuning.DriftSpeedMax >= tuning.DriftSpeedMin,
 		"BubblePath: need 0 <= DriftSpeedMin <= DriftSpeedMax"
@@ -77,10 +88,10 @@ function BubblePath.isExpired(spawnTime: number, now: number, tuning: Tuning): b
 	return now - spawnTime >= tuning.ArcTime + tuning.DriftTime
 end
 
-function BubblePath.launch(seed: number, cannon: CFrame, tuning: Tuning): Launch
+function BubblePath.launch(origin: CFrame, seed: number, tuning: Tuning): Launch
 	local rng = Random.new(seed)
 
-	local look = cannon.LookVector
+	local look = origin.LookVector
 	local aim = Vector3.new(look.X, 0, look.Z)
 	aim = if aim.Magnitude > 1e-6 then aim.Unit else FALLBACK_AIM
 	local turn = math.rad(tuning.SpreadDegrees) * rng:NextNumber(-1, 1)
@@ -93,14 +104,17 @@ function BubblePath.launch(seed: number, cannon: CFrame, tuning: Tuning): Launch
 	local driftAngle = rng:NextNumber(0, TAU)
 	local driftSpeed = rng:NextNumber(tuning.DriftSpeedMin, tuning.DriftSpeedMax)
 	local bobPhase = rng:NextNumber(0, TAU)
+	local wobblePhase = rng:NextNumber(0, TAU)
 
 	return {
-		origin = cannon.Position,
+		origin = origin.Position,
 		direction = direction,
+		side = Vector3.new(-direction.Z, 0, direction.X),
 		distance = distance,
 		height = height,
 		driftVelocity = Vector3.new(math.cos(driftAngle), 0, math.sin(driftAngle)) * driftSpeed,
 		bobPhase = bobPhase,
+		wobblePhase = wobblePhase,
 	}
 end
 
@@ -120,29 +134,34 @@ function BubblePath.positionAt(launch: Launch, tuning: Tuning, t: number): Vecto
 	end
 
 	local tau = t - arcTime
-	local k = tuning.GlideDecay
-	local fade = math.exp(-k * tau)
+	local glideFade = math.exp(-tuning.GlideDecay * tau)
+	local settleFade = math.exp(-tuning.SettleDecay * tau)
 	local exitSpeed = launch.distance / arcTime -- horizontal speed at the end of the arc
 	local exitVy = (rise - 4 * launch.height) / arcTime -- vertical speed there (downward)
-	local glide = exitSpeed * (1 - fade) / k
+	local glide = exitSpeed * (1 - glideFade) / tuning.GlideDecay
+	local easeIn = 1 - glideFade -- bob and wobble start gently
 	local bob = tuning.BobAmplitude
 		* math.sin(TAU * tau / tuning.BobPeriod + launch.bobPhase)
-		* (1 - fade)
-	local y = rise + exitVy * tau * fade + bob
+		* easeIn
+	local wobble = tuning.WobbleAmplitude
+		* math.sin(TAU * tau / tuning.WobblePeriod + launch.wobblePhase)
+		* easeIn
+	local y = rise + exitVy * tau * settleFade + bob
 	return origin
 		+ launch.direction * (launch.distance + glide)
+		+ launch.side * wobble
 		+ launch.driftVelocity * tau
 		+ Vector3.new(0, y, 0)
 end
 
 function BubblePath.position(
+	origin: CFrame,
 	spawnTime: number,
 	seed: number,
 	now: number,
-	cannon: CFrame,
 	tuning: Tuning
 ): Vector3
-	return BubblePath.positionAt(BubblePath.launch(seed, cannon, tuning), tuning, now - spawnTime)
+	return BubblePath.positionAt(BubblePath.launch(origin, seed, tuning), tuning, now - spawnTime)
 end
 
 return BubblePath

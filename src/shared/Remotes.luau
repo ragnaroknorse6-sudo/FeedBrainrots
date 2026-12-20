@@ -47,6 +47,8 @@ export type ServerToClient =
 	| "OpenPanel"
 	| "SpinResult"
 	| "AdminAccess"
+	| "WaveIncoming"
+	| "BubbleSpawned"
 
 export type RemoteName = ClientToServer | ServerToClient
 export type Direction = "ClientToServer" | "ServerToClient"
@@ -85,6 +87,8 @@ local SERVER_TO_CLIENT: { ServerToClient } = {
 	"OpenPanel",
 	"SpinResult",
 	"AdminAccess",
+	"WaveIncoming",
+	"BubbleSpawned",
 }
 
 local directions: { [string]: Direction } = {}

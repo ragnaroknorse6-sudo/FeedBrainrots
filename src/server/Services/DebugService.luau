@@ -11,6 +11,8 @@
 --   ForceRarity { rarity: RarityId } next bubble (BubbleService) uses this rarity
 --   UpgradeSlots {}                  buys the next slot upgrade (real price)
 --   GiveCreature { creatureId }      adds a level-1 creature to a free slot
+--   BubbleWaveNow {}                 the coming bubble wave fires after its windup
+--   BubbleStorm {}                   toggles the Bubble Storm event (EventId attribute)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,6 +33,7 @@ local ENABLED = RunService:IsStudio()
 local DebugService = {}
 
 local forcedRarity: RarityId? = nil
+local waveNow = false
 
 -- For BubbleService: returns the forced rarity once, then clears
 -- it. nil means roll normally.
@@ -38,6 +41,13 @@ function DebugService.takeForcedRarity(): RarityId?
 	local rarity = forcedRarity
 	forcedRarity = nil
 	return rarity
+end
+
+-- For BubbleService: true once after the BubbleWaveNow command.
+function DebugService.takeWaveNow(): boolean
+	local requested = waveNow
+	waveNow = false
+	return requested
 end
 
 local function isFiniteNumber(value: unknown): boolean
@@ -59,6 +69,12 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 		return #args == 1 and typeof(rarity) == "string" and Config.Rarities[rarity :: any] ~= nil
 	end,
 	UpgradeSlots = function(args)
+		return next(args) == nil
+	end,
+	BubbleWaveNow = function(args)
+		return next(args) == nil
+	end,
+	BubbleStorm = function(args)
 		return next(args) == nil
 	end,
 	GiveCreature = function(args)
@@ -104,6 +120,17 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		else
 			print(`[DebugService] {player.Name} GiveCreature refused (base full or not loaded)`)
 		end
+	elseif cmd == "BubbleWaveNow" then
+		waveNow = true
+		print(`[DebugService] {player.Name} asked for a bubble wave now`)
+	elseif cmd == "BubbleStorm" then
+		-- Stands in for EventService (3.4) until it exists.
+		local storm = Config.Bubbles.DebugStormEventId
+		local on = ReplicatedStorage:GetAttribute("EventId") ~= storm
+		ReplicatedStorage:SetAttribute("EventId", if on then storm else nil)
+		print(
+			`[DebugService] {player.Name} turned {storm} {if on then "on" else "off"} (from the next wave)`
+		)
 	end
 end
 

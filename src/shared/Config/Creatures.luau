@@ -19,6 +19,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 1,
 		modelName = "SneakeroToastini",
 		favouriteFood = "BreadCrumb",
+		bubbleSkin = "Sunset", -- Config.BubbleSkins, picked by theme
 		colours = {
 			Body_Crust = { color = Color3.fromRGB(115, 56, 15) },
 			Body_Face = { color = Color3.fromRGB(250, 184, 82) },
@@ -43,6 +44,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 3,
 		modelName = "MuggloSippito",
 		favouriteFood = "Taco",
+		bubbleSkin = "Cola", -- Config.BubbleSkins, picked by theme
 	},
 	SockitoStinko = {
 		id = "SockitoStinko",
@@ -52,6 +54,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 5,
 		modelName = "SockitoStinko",
 		favouriteFood = "BreadCrumb",
+		bubbleSkin = "Lime", -- Config.BubbleSkins, picked by theme
 	},
 
 	-- Uncommon (1K to 10K, income 15 to 60)
@@ -63,6 +66,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 15,
 		modelName = "BananitoBallerino",
 		favouriteFood = "Taco",
+		bubbleSkin = "Lemon", -- Config.BubbleSkins, picked by theme
 	},
 	CactoniHuggini = {
 		id = "CactoniHuggini",
@@ -72,6 +76,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 30,
 		modelName = "CactoniHuggini",
 		favouriteFood = "IceCream",
+		bubbleSkin = "Lime", -- Config.BubbleSkins, picked by theme
 	},
 	LampadinoFlickero = {
 		id = "LampadinoFlickero",
@@ -81,6 +86,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 60,
 		modelName = "LampadinoFlickero",
 		favouriteFood = "Taco",
+		bubbleSkin = "Ocean", -- Config.BubbleSkins, picked by theme
 	},
 
 	-- Rare (25K to 150K, income 200 to 800)
@@ -92,6 +98,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 200,
 		modelName = "FridgerinoGrumpo",
 		favouriteFood = "IceCream",
+		bubbleSkin = "Ice", -- Config.BubbleSkins, picked by theme
 	},
 	WasherinoSpinnolo = {
 		id = "WasherinoSpinnolo",
@@ -101,6 +108,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 800,
 		modelName = "WasherinoSpinnolo",
 		favouriteFood = "HotSauce",
+		bubbleSkin = "Ocean", -- Config.BubbleSkins, picked by theme
 	},
 
 	-- Epic (500K to 3M, income 3K to 12K)
@@ -112,6 +120,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 3_000,
 		modelName = "CapybaraTurbina",
 		favouriteFood = "HotSauce",
+		bubbleSkin = "Lemon", -- Config.BubbleSkins, picked by theme
 	},
 	PinguinoTrombonino = {
 		id = "PinguinoTrombonino",
@@ -121,6 +130,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 12_000,
 		modelName = "PinguinoTrombonino",
 		favouriteFood = "IceCream",
+		bubbleSkin = "Ice", -- Config.BubbleSkins, picked by theme
 	},
 
 	-- Legendary (10M to 80M, income 50K to 200K)
@@ -132,6 +142,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 50_000,
 		modelName = "SharkoPizzeria",
 		favouriteFood = "HotSauce",
+		bubbleSkin = "Cola", -- Config.BubbleSkins, picked by theme
 	},
 	VolcanitoBubbolo = {
 		id = "VolcanitoBubbolo",
@@ -141,6 +152,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 200_000,
 		modelName = "VolcanitoBubbolo",
 		favouriteFood = "GoldenBurger",
+		bubbleSkin = "Berry", -- Config.BubbleSkins, picked by theme
 	},
 
 	-- Mythic (300M to 2B, income 1M to 5M)
@@ -152,6 +164,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 1_000_000,
 		modelName = "CosmoSpaghettini",
 		favouriteFood = "GoldenBurger",
+		bubbleSkin = "Berry", -- Config.BubbleSkins, picked by theme
 	},
 	GalactoMozzarello = {
 		id = "GalactoMozzarello",
@@ -161,6 +174,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 5_000_000,
 		modelName = "GalactoMozzarello",
 		favouriteFood = "GoldenBurger",
+		bubbleSkin = "Ice", -- Config.BubbleSkins, picked by theme
 	},
 
 	-- Secret (not sold, income 20M+; unlocked by a food combo in 2.12)
@@ -171,6 +185,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 20_000_000,
 		modelName = "CroissantinoReale",
 		favouriteFood = "GoldenBurger",
+		bubbleSkin = "Sunset", -- Config.BubbleSkins, picked by theme
 	},
 }
 

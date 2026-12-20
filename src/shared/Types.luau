@@ -41,6 +41,43 @@ export type CreatureDef = {
 	-- Part-name prefix -> colour, applied by CreatureVisuals.applyColours.
 	-- The longest matching prefix wins; unmatched parts keep their look.
 	colours: { [string]: CreatureColour }?,
+	-- Its bubble look, a key of Config.BubbleSkins. Picked by theme, never
+	-- by rarity (every used skin is shared by two or more tiers).
+	bubbleSkin: string,
+}
+
+-- One look from the bubble skin pool (Config.BubbleSkins).
+export type BubblePattern = "Plain" | "Stripes" | "Dots" | "Swirl" | "Stars"
+export type BubbleSparkle = "Glitter" | "Twinkle" | "Fizz"
+export type BubbleWobble = "Rock" | "Sway" | "Spin" | "Bounce"
+export type BubbleSkin = {
+	tint: Color3, -- shell colour
+	accent: Color3, -- pattern and sparkle colour
+	pattern: BubblePattern,
+	glow: Color3, -- inner light colour
+	sparkle: BubbleSparkle,
+	wobble: BubbleWobble,
+}
+
+-- WaveIncoming (server -> all clients): a generator will fire a wave of
+-- `count` bubbles, the first at fireAt (Workspace:GetServerTimeNow() time),
+-- then one every `spacing` seconds.
+export type WaveIncomingPayload = {
+	generatorId: number,
+	fireAt: number,
+	count: number,
+	spacing: number,
+}
+
+-- BubbleSpawned (server -> clients): one bubble, enough for every client to
+-- work out its whole flight with BubblePath. Never carries rarity.
+export type BubbleSpawnedPayload = {
+	id: number,
+	generatorId: number,
+	creatureId: string,
+	seed: number,
+	spawnTime: number, -- Workspace:GetServerTimeNow() time
+	origin: CFrame, -- the generator's Nozzle when it fired
 }
 
 -- Keys of PlayerData.upgrades.
@@ -152,5 +189,34 @@ export type ClientStateKey =
 
 -- StateDelta payload: any subset of ClientState.
 export type StateDelta = { [ClientStateKey]: any }
+
+-- Creature animation data (Config.CreatureAnimations).
+export type AnimationClip = {
+	animationId: string, -- "rbxassetid://0" until the clip is uploaded
+	looped: boolean,
+	priority: Enum.AnimationPriority,
+	speed: number,
+	sound: string?, -- key of Config.Sounds
+}
+
+export type OrbEffect = {
+	bone: string, -- Bone the glow and sparkles follow
+	color: Color3,
+	brightness: number,
+	range: number,
+	pulse: number, -- brightness swing either side
+	pulsePeriod: number, -- seconds
+	sparkleRate: number, -- particles per second
+	burst: number, -- extra particles when a burst clip starts
+}
+
+export type AnimationSet = {
+	clips: { [string]: AnimationClip },
+	-- state name -> clips played in order. A looped clip holds until the state
+	-- changes; after a last one-shot clip the default state takes over.
+	states: { [string]: { string } },
+	orbs: { OrbEffect },
+	burstClips: { [string]: boolean },
+}
 
 return nil

@@ -140,6 +140,18 @@ local function build()
 		setStatus(`Sent {id}`)
 	end)
 
+	makeLabel(frame, nextOrder(), "Bubbles")
+
+	makeButton(frame, nextOrder(), "Wave now", Color3.fromRGB(170, 225, 255), function()
+		Net.send("DebugCommand", { cmd = "BubbleWaveNow", args = {} })
+		setStatus("Sent wave now")
+	end)
+
+	makeButton(frame, nextOrder(), "Toggle Bubble Storm", Color3.fromRGB(150, 160, 255), function()
+		Net.send("DebugCommand", { cmd = "BubbleStorm", args = {} })
+		setStatus("Sent storm toggle")
+	end)
+
 	makeLabel(frame, nextOrder(), "Force next rarity")
 
 	local rarityIds: { RarityId } = {}

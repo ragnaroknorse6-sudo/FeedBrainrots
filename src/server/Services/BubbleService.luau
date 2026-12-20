@@ -1,45 +1,67 @@
 --!strict
--- Bubble Catch, part 1 (server). Cannons in the plaza take turns firing a
--- bubble every Config.Bubbles.SpawnInterval seconds. Each bubble holds a
--- creature: a rarity rolled with Config.Rarities spawnWeight, then one of
--- that rarity's creatures. A bubble arcs out, drifts and bobs, and is
--- removed when its lifetime ends. At most Config.Bubbles.MaxLive are out at
--- once; a shot is skipped while the cap is reached. Catching comes later.
+-- Bubble Catch, part 1 (server). Runs timed waves:
 --
--- Path: BubblePath (pure). A bubble is fully described by its spawn time,
--- seed and cannon; the server keeps those and moves the anchored spheres
--- along the path every Heartbeat with one BulkMoveTo call. Times are
--- Workspace:GetServerTimeNow(), the clock clients can read too. Each bubble
--- model carries SpawnTime, Seed and Cannon attributes, plus BubbleId,
--- CreatureId and Rarity.
+-- 1. Roll a wait (Config.Bubbles WaveIntervalMin..Max) and a burst size
+--    (BurstMin..BurstMax), both scaled by the current event's multipliers,
+--    and pick a generator (round-robin or random).
+-- 2. Tell every client at once with WaveIncoming { generatorId, fireAt,
+--    count, spacing }, so the HUD can count down and the generator can wind
+--    up on time. Nothing spawns while waiting.
+-- 3. At fireAt, fire `count` bubbles BurstSpacing apart. Each bubble gets a
+--    rarity (Config.Rarities spawnWeight; DebugService ForceRarity wins) and
+--    then one of that rarity's creatures. Clients get BubbleSpawned with the
+--    creature id, a seed, the spawn time and the nozzle CFrame, never the
+--    rarity. A bubble is skipped while MaxLive are out.
+-- 4. Plan the next wave.
 --
--- Cannons: Workspace parts tagged Config.Bubbles.CannonTag (muzzle = part
--- position, aim = LookVector). With none, placeholder cannons are built in
--- a ring around the plaza centre.
+-- The server holds no bubble instances: a bubble is its spawn data, and
+-- BubblePath gives its position at any time, so every client draws it in
+-- the same place. Bubbles expire after BubblePath.lifetime. Catching is
+-- part 2.
 --
--- Look: a plain sphere with a rarity-coloured block inside (placeholders).
--- DebugService's ForceRarity sets the next bubble's rarity.
+-- Generators: Workspace Models tagged Config.Bubbles.Generator.Tag (see the
+-- model contract there). Found by tag only. With none, a placeholder is
+-- built. Each gets a GeneratorId attribute clients use to find it.
+--
+-- Creature models: ServerStorage.Creatures is copied to ReplicatedStorage
+-- (Config.Bubbles.CreatureModelsFolder) without scripts or attributes, so
+-- clients can put the creature inside its bubble.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local BubblePath = require(ReplicatedStorage.Shared.Math.BubblePath)
+local BubbleWaves = require(ReplicatedStorage.Shared.Math.BubbleWaves)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
+local PlaceholderGenerator = require(ServerScriptService.Server.World.PlaceholderGenerator)
 
 type RarityId = Types.RarityId
-type Launch = BubblePath.Launch
+type WaveIncomingPayload = Types.WaveIncomingPayload
+type BubbleSpawnedPayload = Types.BubbleSpawnedPayload
 
-type Bubble = {
+type Generator = {
+	id: number,
 	model: Model,
-	root: BasePart,
-	launch: Launch,
-	spawnTime: number,
+	nozzle: Attachment,
+}
+
+type LiveBubble = {
+	payload: BubbleSpawnedPayload,
 	expiresAt: number,
+}
+
+type Wave = {
+	generator: Generator,
+	payload: WaveIncomingPayload,
+	fired: number, -- bubbles of this wave handled so far (spawned or skipped)
 }
 
 type RarityEntry = {
@@ -49,26 +71,26 @@ type RarityEntry = {
 }
 
 local BUBBLES = Config.Bubbles
-local PATH = BUBBLES.Path
+local CONTRACT = BUBBLES.Generator
+local LIFETIME = BubblePath.lifetime(BUBBLES.Path)
 local MAX_SEED = 2 ^ 31 - 1
 
 local BubbleService = {}
 
 local rng = Random.new()
-local cannons: { CFrame } = {}
-local nextCannon = 1
 local rarities: { RarityEntry } = {}
 local rarityById: { [RarityId]: RarityEntry } = {}
 local totalWeight = 0
 
-local live: { Bubble } = {}
-local nextBubbleId = 0
-local nextSpawnAt = 0
-local bubblesFolder: Folder
+local generators: { Generator } = {}
+local generatorByModel: { [Model]: Generator } = {}
+local nextGeneratorId = 0
+local nextPick = 1
+local warnedNoGenerator = false
 
--- Reused every frame for BulkMoveTo, so the step allocates no tables.
-local moveParts: { BasePart } = {}
-local moveCFrames: { CFrame } = {}
+local live: { LiveBubble } = {}
+local wave: Wave? = nil
+local nextBubbleId = 0
 
 -- Setup ------------------------------------------------------------------------
 
@@ -105,43 +127,119 @@ local function buildRarityTable()
 	)
 end
 
-local function findCannons()
-	for _, instance in CollectionService:GetTagged(BUBBLES.CannonTag) do
-		if instance:IsA("BasePart") and instance:IsDescendantOf(Workspace) then
-			table.insert(cannons, instance.CFrame)
+-- Copies creature models where clients can clone them into bubbles.
+local function shareCreatureModels()
+	local folder = Instance.new("Folder")
+	folder.Name = BUBBLES.CreatureModelsFolder
+	local source = ServerStorage:FindFirstChild("Creatures")
+	if source then
+		for _, child in source:GetChildren() do
+			if child:IsA("Model") then
+				local copy = child:Clone()
+				for _, item in copy:GetDescendants() do
+					if item:IsA("LuaSourceContainer") then
+						item:Destroy()
+					end
+				end
+				for name in copy:GetAttributes() do
+					copy:SetAttribute(name, nil)
+				end
+				copy.Parent = folder
+			end
 		end
 	end
-	if #cannons > 0 then
+	folder.Parent = ReplicatedStorage
+end
+
+local function addGenerator(instance: Instance)
+	if not instance:IsA("Model") or not instance:IsDescendantOf(Workspace) then
+		return
+	end
+	local model = instance :: Model
+	if generatorByModel[model] then
+		return
+	end
+	if model.PrimaryPart == nil then
+		local base = model:FindFirstChild(CONTRACT.BaseName)
+		if base and base:IsA("BasePart") then
+			model.PrimaryPart = base
+		end
+	end
+	local nozzle = model:FindFirstChild(CONTRACT.NozzleName, true)
+	if model.PrimaryPart == nil or nozzle == nil or not nozzle:IsA("Attachment") then
+		warn(
+			`[BubbleService] generator {model:GetFullName()} needs a {CONTRACT.BaseName} PrimaryPart and a {CONTRACT.NozzleName} Attachment`
+		)
 		return
 	end
 
-	-- Placeholder cannons: a ring around the plaza centre, aiming outward.
-	local folder = Instance.new("Folder")
-	folder.Name = "BubbleCannons"
-	local center = BUBBLES.CannonRingCenter
-	for index = 1, BUBBLES.CannonCount do
-		local angle = math.rad(BUBBLES.CannonAngleOffsetDegrees)
-			+ (index - 1) / BUBBLES.CannonCount * 2 * math.pi
-		local outward = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		local muzzle = center + outward * BUBBLES.CannonRingRadius
-		local cframe = CFrame.lookAt(muzzle, muzzle + outward)
-
-		local part = Instance.new("Part")
-		part.Name = `Cannon{index}`
-		part.Size = BUBBLES.CannonSize
-		part.CFrame = cframe
-		part.Color = BUBBLES.CannonColor
-		part.Material = Enum.Material.SmoothPlastic
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.Parent = folder
-		table.insert(cannons, cframe)
-	end
-	folder.Parent = Workspace
+	nextGeneratorId += 1
+	local generator: Generator =
+		{ id = nextGeneratorId, model = model, nozzle = nozzle :: Attachment }
+	model:SetAttribute(CONTRACT.IdAttribute, generator.id)
+	-- Clients need the generator for the HUD arrow and the animation even
+	-- when it is far away.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	table.insert(generators, generator)
+	generatorByModel[model] = generator
 end
 
--- Spawning ---------------------------------------------------------------------
+local function removeGenerator(instance: Instance)
+	local generator = generatorByModel[instance :: any]
+	if generator == nil then
+		return
+	end
+	generatorByModel[generator.model] = nil
+	local index = table.find(generators, generator)
+	if index then
+		table.remove(generators, index)
+	end
+end
+
+-- Waves --------------------------------------------------------------------------
+
+local function currentEventId(): string?
+	local value = ReplicatedStorage:GetAttribute("EventId")
+	return if typeof(value) == "string" then value else nil
+end
+
+local function pickGenerator(): Generator?
+	local count = #generators
+	if count == 0 then
+		return nil
+	end
+	if CONTRACT.Pick == "Random" then
+		return generators[rng:NextInteger(1, count)]
+	end
+	if nextPick > count then
+		nextPick = 1
+	end
+	local generator = generators[nextPick]
+	nextPick += 1
+	return generator
+end
+
+local function planWave(now: number)
+	local generator = pickGenerator()
+	if generator == nil then
+		wave = nil
+		if not warnedNoGenerator then
+			warnedNoGenerator = true
+			warn("[BubbleService] no bubble generator; waves paused")
+		end
+		return
+	end
+	warnedNoGenerator = false
+	local interval, count = BubbleWaves.roll(rng, BUBBLES, currentEventId())
+	local payload: WaveIncomingPayload = {
+		generatorId = generator.id,
+		fireAt = now + interval,
+		count = count,
+		spacing = BUBBLES.BurstSpacing,
+	}
+	wave = { generator = generator, payload = payload, fired = 0 }
+	Net.fireAll("WaveIncoming", payload)
+end
 
 local function rollRarity(): RarityEntry
 	local forced = DebugService.takeForcedRarity()
@@ -162,78 +260,19 @@ local function rollRarity(): RarityEntry
 	return rarities[#rarities] -- roll == totalWeight exactly
 end
 
-local function buildModel(
-	id: number,
-	creatureId: string,
-	rarityId: RarityId,
-	cframe: CFrame
-): (Model, BasePart)
-	local model = Instance.new("Model")
-	model.Name = `Bubble_{id}`
-
-	local sphere = Instance.new("Part")
-	sphere.Name = "Bubble"
-	sphere.Shape = Enum.PartType.Ball
-	sphere.Size = Vector3.one * BUBBLES.BubbleDiameter
-	sphere.CFrame = cframe
-	sphere.Color = BUBBLES.BubbleColor
-	sphere.Transparency = BUBBLES.BubbleTransparency
-	sphere.Material = Enum.Material.SmoothPlastic
-	sphere.Anchored = true
-	sphere.CanCollide = false
-	sphere.CanTouch = false
-	sphere.CastShadow = false
-	sphere.Parent = model
-
-	local creature = Instance.new("Part")
-	creature.Name = "Creature"
-	creature.Size = BUBBLES.PlaceholderCreatureSize
-	creature.CFrame = cframe
-	creature.Color = Config.Rarities[rarityId].color
-	creature.Material = Enum.Material.SmoothPlastic
-	creature.Anchored = false
-	creature.Massless = true
-	creature.CanCollide = false
-	creature.CanTouch = false
-	creature.CanQuery = false
-	creature.Parent = model
-
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = sphere
-	weld.Part1 = creature
-	weld.Parent = sphere
-
-	model.PrimaryPart = sphere
-	model:SetAttribute("BubbleId", id)
-	model:SetAttribute("CreatureId", creatureId)
-	model:SetAttribute("Rarity", rarityId)
-	return model, sphere
-end
-
-local function spawnBubble(now: number)
-	local cannonIndex = nextCannon
-	nextCannon = nextCannon % #cannons + 1
-	local cannon = cannons[cannonIndex]
-
+local function spawnBubble(generator: Generator, spawnTime: number)
 	local rarity = rollRarity()
-	local creatureId = rarity.creatures[rng:NextInteger(1, #rarity.creatures)]
-	local seed = rng:NextInteger(1, MAX_SEED)
-	local launch = BubblePath.launch(seed, cannon, PATH)
-
 	nextBubbleId += 1
-	local model, root = buildModel(nextBubbleId, creatureId, rarity.id, CFrame.new(launch.origin))
-	model:SetAttribute("SpawnTime", now)
-	model:SetAttribute("Seed", seed)
-	model:SetAttribute("Cannon", cannonIndex)
-	model.Parent = bubblesFolder
-
-	table.insert(live, {
-		model = model,
-		root = root,
-		launch = launch,
-		spawnTime = now,
-		expiresAt = now + BubblePath.lifetime(PATH),
-	})
+	local payload: BubbleSpawnedPayload = {
+		id = nextBubbleId,
+		generatorId = generator.id,
+		creatureId = rarity.creatures[rng:NextInteger(1, #rarity.creatures)],
+		seed = rng:NextInteger(1, MAX_SEED),
+		spawnTime = spawnTime,
+		origin = generator.nozzle.WorldCFrame,
+	}
+	table.insert(live, { payload = payload, expiresAt = spawnTime + LIFETIME })
+	Net.fireAll("BubbleSpawned", payload)
 end
 
 -- Per frame ----------------------------------------------------------------------
@@ -241,12 +280,10 @@ end
 local function step()
 	local now = Workspace:GetServerTimeNow()
 
-	-- Remove expired bubbles (swap with the last, so no shifting).
+	-- Expire (swap with the last, so no shifting).
 	local index = 1
 	while index <= #live do
-		local bubble = live[index]
-		if now >= bubble.expiresAt then
-			bubble.model:Destroy()
+		if now >= live[index].expiresAt then
 			live[index] = live[#live]
 			live[#live] = nil
 		else
@@ -254,49 +291,76 @@ local function step()
 		end
 	end
 
-	if now >= nextSpawnAt then
-		-- Schedule from now, not from the missed time, so a stall never
-		-- fires a burst of shots to catch up.
-		nextSpawnAt = now + BUBBLES.SpawnInterval
-		if #live < BUBBLES.MaxLive then
-			spawnBubble(now)
-		end
+	local current = wave
+	if current == nil then
+		planWave(now)
+		return
+	end
+	-- A wave whose generator was removed is dropped and replanned.
+	if generatorByModel[current.generator.model] == nil then
+		planWave(now)
+		return
 	end
 
-	table.clear(moveParts)
-	table.clear(moveCFrames)
-	for i, bubble in live do
-		moveParts[i] = bubble.root
-		moveCFrames[i] =
-			CFrame.new(BubblePath.positionAt(bubble.launch, PATH, now - bubble.spawnTime))
+	local payload = current.payload
+	if current.fired == 0 and DebugService.takeWaveNow() then
+		-- Leave time for the windup so the animation still plays.
+		payload.fireAt = math.min(payload.fireAt, now + BUBBLES.GeneratorFx.WindupTime)
+		Net.fireAll("WaveIncoming", payload)
 	end
-	if #moveParts > 0 then
-		Workspace:BulkMoveTo(moveParts, moveCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+
+	while
+		current.fired < payload.count
+		and now >= payload.fireAt + current.fired * payload.spacing
+	do
+		local spawnTime = payload.fireAt + current.fired * payload.spacing
+		current.fired += 1
+		if #live < BUBBLES.MaxLive then
+			spawnBubble(current.generator, spawnTime)
+		end
+	end
+	if current.fired >= payload.count then
+		planWave(now)
 	end
 end
 
--- API ------------------------------------------------------------------------------
+-- A joining player gets the coming wave and every live bubble.
+local function sendSnapshot(player: Player)
+	local current = wave
+	if current then
+		Net.fire(player, "WaveIncoming", current.payload)
+	end
+	for _, bubble in live do
+		Net.fire(player, "BubbleSpawned", bubble.payload)
+	end
+end
+
+-- API ----------------------------------------------------------------------------
 
 -- How many bubbles are out right now.
 function BubbleService.getLiveCount(): number
 	return #live
 end
 
--- Lifecycle -----------------------------------------------------------------------
+-- Lifecycle ----------------------------------------------------------------------
 
 function BubbleService.init()
-	BubblePath.validate(PATH)
-	assert(BUBBLES.SpawnInterval > 0, "[BubbleService] SpawnInterval must be > 0")
+	BubblePath.validate(BUBBLES.Path)
 	buildRarityTable()
-
-	bubblesFolder = Instance.new("Folder")
-	bubblesFolder.Name = "Bubbles"
-	bubblesFolder.Parent = Workspace
+	shareCreatureModels()
 end
 
 function BubbleService.start()
-	findCannons()
-	assert(#cannons > 0, "[BubbleService] no cannons")
+	CollectionService:GetInstanceAddedSignal(CONTRACT.Tag):Connect(addGenerator)
+	CollectionService:GetInstanceRemovedSignal(CONTRACT.Tag):Connect(removeGenerator)
+	for _, instance in CollectionService:GetTagged(CONTRACT.Tag) do
+		addGenerator(instance)
+	end
+	if #generators == 0 then
+		PlaceholderGenerator.build(Workspace) -- picked up by the added signal
+	end
+
+	Players.PlayerAdded:Connect(sendSnapshot)
 	RunService.Heartbeat:Connect(step)
 end
 
