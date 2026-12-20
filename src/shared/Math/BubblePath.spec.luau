@@ -7,18 +7,13 @@ local BubblePath = require(script.Parent.BubblePath)
 type Tuning = BubblePath.Tuning
 
 local TUNING: Tuning = table.freeze({
-	ArcTime = 2,
-	ArcDistance = 40,
-	ArcDistanceJitter = 0.1,
-	ArcHeight = 20,
-	ArcHeightJitter = 0.2,
+	RiseTime = 10,
+	RiseHeight = 120,
+	HoverTime = 6,
+	FadeTime = 2,
+	Distance = 40,
+	DistanceJitter = 0.1,
 	SpreadDegrees = 30,
-	DriftHeight = 6,
-	DriftTime = 20,
-	DriftSpeedMin = 0.5,
-	DriftSpeedMax = 1.5,
-	GlideDecay = 2,
-	SettleDecay = 5,
 	BobAmplitude = 1,
 	BobPeriod = 3,
 	WobbleAmplitude = 1,
@@ -78,108 +73,83 @@ return function(t: any)
 		expect.near((a - b).Magnitude, 0, 1e-6)
 	end)
 
-	-- The arc lands exactly at DriftHeight when it ends.
-	t.test("arc ends at drift height", function()
+	-- Out of the nozzle level: at first it moves out far faster than up.
+	t.test("leaves the nozzle horizontally", function()
 		for seed = 1, SEEDS do
-			local p = BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + TUNING.ArcTime, TUNING)
-			expect.near(p.Y, TUNING.DriftHeight, 1e-6)
+			local early = BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + 0.01, TUNING)
+			local moved = early - NOZZLE.Position
+			expect.truthy(math.abs(moved.Y) < flat(moved).Magnitude * 0.05)
 		end
 	end)
 
-	-- The arc ends ArcDistance (+/- jitter) from the nozzle, within the spread.
-	t.test("arc ends at the right distance and within the spread", function()
+	-- On the way up it only climbs (the bob is too small to push it down).
+	t.test("rises all the way up", function()
+		local still = withTuning({ BobAmplitude = 0 })
+		for seed = 1, SEEDS do
+			local last = NOZZLE.Position.Y
+			for time = 0.5, still.RiseTime, 0.5 do
+				local y = BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + time, still).Y
+				expect.truthy(y > last)
+				last = y
+			end
+		end
+	end)
+
+	-- The top is RiseHeight above the launch point, and it stays there.
+	t.test("hovers at RiseHeight above the launch", function()
+		local top = NOZZLE.Position.Y + TUNING.RiseHeight
+		local limit = TUNING.BobAmplitude + 0.01
+		for seed = 1, SEEDS do
+			for time = TUNING.RiseTime, BubblePath.lifetime(TUNING), 0.5 do
+				local y = BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + time, TUNING).Y
+				expect.truthy(math.abs(y - top) <= limit)
+			end
+		end
+	end)
+
+	-- While hovering it moves only by its wobble, about the point it reached.
+	t.test("hovers Distance out, within the spread and wobble", function()
 		local aim = flat(NOZZLE.LookVector).Unit
-		local minD = TUNING.ArcDistance * (1 - TUNING.ArcDistanceJitter) - 1e-6
-		local maxD = TUNING.ArcDistance * (1 + TUNING.ArcDistanceJitter) + 1e-6
-		local maxAngle = math.rad(TUNING.SpreadDegrees) + 1e-6
 		for seed = 1, SEEDS do
-			local p = BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + TUNING.ArcTime, TUNING)
-			local out = flat(p - NOZZLE.Position)
-			expect.truthy(out.Magnitude >= minD and out.Magnitude <= maxD)
-			local angle = math.acos(math.clamp(out.Unit:Dot(aim), -1, 1))
-			expect.truthy(angle <= maxAngle)
+			local launch = BubblePath.launch(NOZZLE, seed, TUNING)
+			local minD = TUNING.Distance * (1 - TUNING.DistanceJitter) - 1e-6
+			local maxD = TUNING.Distance * (1 + TUNING.DistanceJitter) + 1e-6
+			expect.truthy(launch.distance >= minD and launch.distance <= maxD)
+			local angle = math.acos(math.clamp(launch.direction:Dot(aim), -1, 1))
+			expect.truthy(angle <= math.rad(TUNING.SpreadDegrees) + 1e-6)
+			local settled = launch.origin + launch.direction * launch.distance
+			for time = TUNING.RiseTime, BubblePath.lifetime(TUNING), 0.5 do
+				local out = flat(BubblePath.positionAt(launch, TUNING, time) - settled)
+				expect.truthy(out.Magnitude <= TUNING.WobbleAmplitude + 0.01)
+			end
 		end
 	end)
 
-	-- Mid-arc the bubble is higher than both the nozzle and the drift height.
-	t.test("arc rises above both of its ends", function()
-		for seed = 1, SEEDS do
-			local p = BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + TUNING.ArcTime / 2, TUNING)
-			expect.truthy(p.Y > NOZZLE.Position.Y and p.Y > TUNING.DriftHeight)
-		end
-	end)
-
-	-- No jump where the arc hands over to the drift.
-	t.test("position is continuous where the arc meets the drift", function()
+	-- No jump where the rise hands over to the hover.
+	t.test("position is continuous at the top of the rise", function()
 		local eps = 1e-4
 		for seed = 1, SEEDS do
-			local before =
-				BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + TUNING.ArcTime - eps, TUNING)
-			local after =
-				BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + TUNING.ArcTime + eps, TUNING)
+			local launch = BubblePath.launch(NOZZLE, seed, TUNING)
+			local before = BubblePath.positionAt(launch, TUNING, TUNING.RiseTime - eps)
+			local after = BubblePath.positionAt(launch, TUNING, TUNING.RiseTime + eps)
 			expect.truthy((after - before).Magnitude < 0.05)
 		end
 	end)
 
-	-- Once the dip has settled, the bubble stays within one bob of DriftHeight.
-	t.test("drift stays within the bob of drift height", function()
-		local limit = TUNING.BobAmplitude + 0.01
-		for seed = 1, SEEDS do
-			for step = 6, TUNING.DriftTime, 0.5 do
-				local p =
-					BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + TUNING.ArcTime + step, TUNING)
-				expect.truthy(math.abs(p.Y - TUNING.DriftHeight) <= limit)
-			end
-		end
-	end)
-
-	-- Late in the drift (wobble off) it wanders at DriftSpeedMin..Max.
-	t.test("drift wanders at the configured speed", function()
-		local calm = withTuning({ WobbleAmplitude = 0 })
-		for seed = 1, SEEDS do
-			local a = BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + calm.ArcTime + 12, calm)
-			local b = BubblePath.position(NOZZLE, SPAWN, seed, SPAWN + calm.ArcTime + 13, calm)
-			local speed = flat(b - a).Magnitude
-			expect.truthy(
-				speed >= TUNING.DriftSpeedMin - 0.01 and speed <= TUNING.DriftSpeedMax + 0.01
-			)
-		end
-	end)
-
-	-- With no spread, jitter or drift, the arc goes straight along the aim.
+	-- With no spread or jitter it goes straight along the aim.
 	t.test("follows the nozzle's aim exactly with no randomness", function()
-		local exact = withTuning({
-			SpreadDegrees = 0,
-			ArcDistanceJitter = 0,
-			ArcHeightJitter = 0,
-			DriftSpeedMin = 0,
-			DriftSpeedMax = 0,
-		})
-		local p = BubblePath.position(NOZZLE, SPAWN, 3, SPAWN + exact.ArcTime, exact)
-		expect.near(p.X, NOZZLE.Position.X + exact.ArcDistance, 1e-6)
+		local exact = withTuning({ SpreadDegrees = 0, DistanceJitter = 0, WobbleAmplitude = 0 })
+		local p = BubblePath.position(NOZZLE, SPAWN, 3, SPAWN + exact.RiseTime, exact)
+		expect.near(p.X, NOZZLE.Position.X + exact.Distance, 1e-6)
 		expect.near(p.Z, NOZZLE.Position.Z, 1e-6)
 	end)
 
-	-- A nozzle aimed straight up still fires a sensible, finite arc.
+	-- A nozzle aimed straight up still fires a sensible, finite path.
 	t.test("a nozzle aimed straight up still gives a finite path", function()
 		local up = CFrame.lookAt(Vector3.new(0, 4, 0), Vector3.new(0, 10, 0))
-		local p = BubblePath.position(up, SPAWN, 5, SPAWN + TUNING.ArcTime + 1, TUNING)
+		local p = BubblePath.position(up, SPAWN, 5, SPAWN + TUNING.RiseTime, TUNING)
 		expect.truthy(p.X == p.X and p.Y == p.Y and p.Z == p.Z) -- not NaN
-		expect.truthy(flat(p - up.Position).Magnitude > TUNING.ArcDistance * 0.5)
-	end)
-
-	-- The side-to-side wobble never pushes the bubble further than its amplitude.
-	t.test("wobble stays within its amplitude", function()
-		local still = withTuning({ DriftSpeedMin = 0, DriftSpeedMax = 0 })
-		for seed = 1, SEEDS do
-			local launch = BubblePath.launch(NOZZLE, seed, still)
-			local settled = launch.origin + launch.direction * launch.distance
-			for step = 6, still.DriftTime, 0.5 do
-				local p = BubblePath.positionAt(launch, still, still.ArcTime + step)
-				local sideways = math.abs((p - settled):Dot(launch.side))
-				expect.truthy(sideways <= still.WobbleAmplitude + 0.01)
-			end
-		end
+		expect.truthy(flat(p - up.Position).Magnitude > TUNING.Distance * 0.5)
 	end)
 
 	-- Spread 180 from an upward nozzle sends bubbles all the way round.
@@ -196,24 +166,35 @@ return function(t: any)
 		end
 	end)
 
-	-- Lifetime is the arc plus the drift; expiry starts exactly then.
-	t.test("expires exactly at ArcTime + DriftTime", function()
+	-- Lifetime is rise, hover and fade; expiry starts exactly then.
+	t.test("expires exactly after rise, hover and fade", function()
 		local life = BubblePath.lifetime(TUNING)
-		expect.equal(life, TUNING.ArcTime + TUNING.DriftTime)
+		expect.equal(life, TUNING.RiseTime + TUNING.HoverTime + TUNING.FadeTime)
 		expect.falsy(BubblePath.isExpired(SPAWN, SPAWN + life - 0.001, TUNING))
 		expect.truthy(BubblePath.isExpired(SPAWN, SPAWN + life, TUNING))
 	end)
 
+	-- Solid through the rise and hover, then fading to nothing.
+	t.test("fades only after the hover", function()
+		local hoverEnd = TUNING.RiseTime + TUNING.HoverTime
+		expect.equal(BubblePath.fadeAlpha(TUNING, 0), 0)
+		expect.equal(BubblePath.fadeAlpha(TUNING, hoverEnd), 0)
+		expect.near(BubblePath.fadeAlpha(TUNING, hoverEnd + TUNING.FadeTime / 2), 0.5)
+		expect.equal(BubblePath.fadeAlpha(TUNING, BubblePath.lifetime(TUNING)), 1)
+	end)
+
 	-- Tuning that would divide by zero is rejected.
-	t.test("validate rejects a zero ArcTime", function()
+	t.test("validate rejects a zero RiseTime", function()
 		expect.throws(function()
-			BubblePath.validate(withTuning({ ArcTime = 0 }))
+			BubblePath.validate(withTuning({ RiseTime = 0 }))
 		end)
 	end)
 
-	-- The real Config tuning is valid.
+	-- The real Config tuning is valid and matches the design.
 	t.test("Config.Bubbles.Path is valid", function()
 		local Config = require(script.Parent.Parent.Config)
 		BubblePath.validate(Config.Bubbles.Path)
+		expect.equal(Config.Bubbles.Path.RiseHeight, 120)
+		expect.equal(Config.Bubbles.Path.HoverTime, 6)
 	end)
 end

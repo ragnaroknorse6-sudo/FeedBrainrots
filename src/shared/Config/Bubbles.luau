@@ -1,8 +1,8 @@
 --!strict
 -- Bubble Catch (part 1). Every few seconds a Bubble Generator fires a wave:
--- a short burst of bubbles, each holding a creature. A bubble arcs out of
--- the generator's nozzle, then drifts and wobbles at catching height until
--- it expires. Which rarity a bubble holds uses Config.Rarities spawnWeight;
+-- a short burst of bubbles, each holding a creature. A bubble leaves the
+-- generator's nozzle sideways, rises to its full height, hovers, then fades
+-- out. It never pops on its own. Which rarity a bubble holds uses Config.Rarities spawnWeight;
 -- its look comes from the creature's bubbleSkin (Config.BubbleSkins).
 --
 -- RULE: nothing in this table may depend on rarity. Size, speed, height,
@@ -68,21 +68,16 @@ return {
 
 	-- Flight, read by BubblePath (see that module for what each number does).
 	Path = {
-		ArcTime = 2.5, -- seconds from the nozzle to drift height
-		ArcDistance = 40, -- studs travelled out during the arc
-		ArcDistanceJitter = 0.25, -- +/- fraction of ArcDistance per bubble
-		ArcHeight = 10, -- studs the arc bulges above a straight line
-		ArcHeightJitter = 0.2, -- +/- fraction of ArcHeight per bubble
+		RiseTime = 18, -- seconds from the nozzle to the top
+		RiseHeight = 120, -- studs above the nozzle
+		HoverTime = 6, -- seconds at the top
+		FadeTime = 1.5, -- seconds fading out, then it is gone
+		Distance = 40, -- studs travelled out on the way up
+		DistanceJitter = 0.25, -- +/- fraction of Distance per bubble
 		SpreadDegrees = 180, -- +/- turn from the nozzle's aim (180 = any way)
-		DriftHeight = 6, -- world Y the bubble floats at
-		DriftTime = 20, -- seconds of drifting before it expires
-		DriftSpeedMin = 0.4, -- studs/s, slow wander in a random direction
-		DriftSpeedMax = 1.2,
-		GlideDecay = 2, -- 1/s: how fast the arc's sideways speed fades
-		SettleDecay = 5, -- 1/s: how fast the arc's downward speed fades
 		BobAmplitude = 0.75, -- studs up and down
 		BobPeriod = 3, -- seconds per bob
-		WobbleAmplitude = 1.2, -- studs side to side
+		WobbleAmplitude = 1.5, -- studs side to side
 		WobblePeriod = 5, -- seconds per wobble
 	},
 

@@ -3,7 +3,8 @@
 -- bubble's spawn data (BubbleSpawned, via WaveFeed); this controller builds
 -- its visual (BubbleVisual) and moves it each frame along BubblePath using
 -- the server clock, so every client shows the same bubble in the same place.
--- A bubble is removed when its lifetime ends. Never sees rarity.
+-- A bubble fades out at the end of its life, then is removed. Never sees
+-- rarity.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -98,6 +99,10 @@ local function step()
 		local age = now - entry.spawnTime
 		local center = BubblePath.positionAt(entry.launch, PATH, age)
 		n = BubbleVisual.write(entry.visual, center, age, moveParts, moveCFrames, n)
+		local alpha = BubblePath.fadeAlpha(PATH, age)
+		if alpha > 0 then
+			BubbleVisual.fade(entry.visual, alpha)
+		end
 	end
 	if n > 0 then
 		Workspace:BulkMoveTo(moveParts, moveCFrames, Enum.BulkMoveMode.FireCFrameChanged)

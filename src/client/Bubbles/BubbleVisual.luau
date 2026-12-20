@@ -33,6 +33,12 @@ export type Visual = {
 	parts: { BasePart },
 	offsets: { CFrame },
 	groups: { number },
+	-- What fade() turns down, with each one's starting value.
+	lights: { PointLight },
+	brightness: { number },
+	emitters: { ParticleEmitter },
+	decals: { Decal },
+	decalBase: { number },
 	diameter: number,
 	wobble: {
 		tiltDegrees: number,
@@ -284,6 +290,11 @@ function BubbleVisual.new(
 		parts = {},
 		offsets = {},
 		groups = {},
+		lights = {},
+		brightness = {},
+		emitters = {},
+		decals = {},
+		decalBase = {},
 		diameter = flight.diameter,
 		wobble = Config.Bubbles.Wobbles[skin.wobble],
 		wobblePhase = flight.wobblePhase,
@@ -293,6 +304,17 @@ function BubbleVisual.new(
 	buildShell(v, skin, flight.glowBrightness, flight.glowRange)
 	buildPattern(v, skin)
 	buildCreature(v, creatureId, template)
+	for _, item in model:GetDescendants() do
+		if item:IsA("PointLight") then
+			table.insert(v.lights, item)
+			table.insert(v.brightness, item.Brightness)
+		elseif item:IsA("ParticleEmitter") then
+			table.insert(v.emitters, item)
+		elseif item:IsA("Decal") then
+			table.insert(v.decals, item)
+			table.insert(v.decalBase, item.Transparency)
+		end
+	end
 	model.Parent = parent
 	return v
 end
@@ -340,6 +362,23 @@ function BubbleVisual.write(
 		cframes[n] = frame * offsets[i]
 	end
 	return n
+end
+
+-- Fades the whole bubble: alpha 0 is solid, 1 is invisible. No effect or
+-- sound: an unpopped bubble just goes.
+function BubbleVisual.fade(v: Visual, alpha: number)
+	for _, part in v.parts do
+		part.LocalTransparencyModifier = alpha
+	end
+	for i, decal in v.decals do
+		decal.Transparency = v.decalBase[i] + (1 - v.decalBase[i]) * alpha
+	end
+	for i, light in v.lights do
+		light.Brightness = v.brightness[i] * (1 - alpha)
+	end
+	for _, emitter in v.emitters do
+		emitter.Enabled = alpha <= 0
+	end
 end
 
 function BubbleVisual.destroy(v: Visual)

@@ -10,6 +10,7 @@
 -- that flight never changes with what is inside: it must not be used for
 -- flight, and rarity must never be read here.
 
+local BubblePath = require(script.Parent.BubblePath)
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
 
@@ -51,7 +52,7 @@ function BubbleSpec.flight(seed: number): Flight
 	local rng = Random.new(seed + FLIGHT_STREAM)
 	return {
 		diameter = LOOK.Diameter * (1 + LOOK.DiameterJitter * rng:NextNumber(-1, 1)),
-		lifetime = PATH.ArcTime + PATH.DriftTime,
+		lifetime = BubblePath.lifetime(PATH),
 		glowBrightness = LOOK.GlowBrightness,
 		glowRange = LOOK.GlowRange,
 		creatureYaw = rng:NextNumber(0, TAU),
