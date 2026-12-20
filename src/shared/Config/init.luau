@@ -43,6 +43,7 @@ local Config = {
 	World = require(script.World),
 	Drop = require(script.Drop),
 	Plot = require(script.Plot),
+	Scenery = require(script.Scenery),
 }
 
 return deepFreeze(Config)

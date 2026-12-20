@@ -7,14 +7,14 @@
 -- With no free socket the player is kicked with Config.World.ServerFullMessage.
 --
 -- Template (step 2.5a, saved in the place and in assets/bases/
--- BaseTemplate.rbxm): a PrimaryPart, slot pads with a SlotIndex attribute, a
--- SpawnPoint and a NameSign with TextLabels. Also CollectPad, FoodStandSpot,
--- LaserWall and LockButton, used by later steps. Pads may be any shape or
--- rotation (the template uses round cylinder parts): creatures stand on the
--- pad's top along the plot's up axis. The pads are laid out from Config.Plot,
--- which also scales the template to fit the 60x60 socket.
+-- BaseTemplate.rbxm): a PrimaryPart, a SpawnPoint and a NameSign with
+-- TextLabels. Also CollectPad, FoodStandSpot, LaserWall and LockButton, used by
+-- later steps. Config.Plot.Scale sets the plot's size. Any slot pads (parts
+-- with a SlotIndex attribute) are removed: creatures roam the plot instead
+-- (shared/CreatureRoam; each client walks them).
 --
--- Slots: Config.Upgrades.Slots. Creatures are cloned from
+-- Slots: Config.Upgrades.Slots, the number of creatures a base can hold. A
+-- record's slot is its number, not a place. Creatures are cloned from
 -- ServerStorage.Creatures[modelName] (synced from assets/creatures). A creature
 -- with no model there yet is a block in its rarity colour; the full creature
 -- behaviour comes with CreatureService.
@@ -29,8 +29,10 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local PlotAllocator = require(ReplicatedStorage.Shared.Math.PlotAllocator)
+local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
@@ -40,6 +42,7 @@ type PlayerData = Types.PlayerData
 
 local WORLD = Config.World
 local PLOT = Config.Plot
+local ROAM = PLOT.Roam
 local SLOTS = Config.Upgrades.Slots
 
 local CREATURE_MODELS_FOLDER = "Creatures" -- in ServerStorage
@@ -48,8 +51,6 @@ local PLACEHOLDER_CREATURE_SIZE = Vector3.new(3, 3, 3)
 type PlotState = {
 	model: Model,
 	socket: number, -- index into MapService.getSockets()
-	pads: { [number]: BasePart },
-	padTransparency: { [BasePart]: number }, -- template look, restored on unlock
 	creatureFolder: Folder,
 	creatureModels: { [string]: Model }, -- uid -> model
 	connections: { RBXScriptConnection },
@@ -71,15 +72,7 @@ local function slotCountFor(data: PlayerData): number
 	return math.min(SLOTS.maxSlots, SLOTS.startSlots + SLOTS.slotsPerLevel * data.upgrades.slots)
 end
 
--- Shows pads 1..count and hides the rest.
 local function setSlotCount(state: PlotState, count: number)
-	for index, pad in state.pads do
-		local unlocked = index <= count
-		pad.Transparency = if unlocked then state.padTransparency[pad] else 1
-		pad.CanCollide = unlocked
-		pad.CanQuery = unlocked
-		pad:SetAttribute("Unlocked", unlocked)
-	end
 	state.model:SetAttribute("SlotCount", count)
 end
 
@@ -111,10 +104,14 @@ local function buildCreatureModel(record: CreatureRecord, ownerId: number): Mode
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			descendant.Anchored = true
+			-- They walk through players rather than shoving them.
+			descendant.CanCollide = false
+			descendant.CanTouch = false
 		end
 	end
 
 	model.Name = record.id
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("Uid", record.uid)
 	model:SetAttribute("CreatureId", record.id)
 	model:SetAttribute("Level", record.level)
@@ -123,25 +120,30 @@ local function buildCreatureModel(record: CreatureRecord, ownerId: number): Mode
 	return model
 end
 
--- The centre of the pad's top face, turned like the plot. A rotated pad
--- (a cylinder part lies along its X axis) has its height on another axis,
--- so measure the pad along the plot's up axis instead of using its Y.
-local function padTopCFrame(state: PlotState, pad: BasePart): CFrame
-	local rotation = state.model:GetPivot().Rotation
-	local up = rotation.UpVector
-	local localUp = pad.CFrame:VectorToObjectSpace(up)
-	local size = pad.Size
-	local halfHeight = (
-		math.abs(localUp.X) * size.X
-		+ math.abs(localUp.Y) * size.Y
-		+ math.abs(localUp.Z) * size.Z
-	) / 2
-	return rotation + pad.Position + up * halfHeight
+-- Puts the creature where its walk is now and gives clients what they need to
+-- carry it on.
+local function setRoaming(state: PlotState, model: Model)
+	local floor = state.model:GetPivot() * CFrame.new(0, PLOT.FloorHeight * PLOT.Scale, 0)
+	-- Ground point to pivot: the bounding box's bottom sits on the floor. The
+	-- pivot (PrimaryPart) need not be the box centre, so carry its offset.
+	local boxCFrame, size = model:GetBoundingBox()
+	local offset = CFrame.new(0, size.Y / 2, 0) * boxCFrame:ToObjectSpace(model:GetPivot())
+	local seed = rng:NextInteger(1, 2 ^ 30)
+
+	local x, z, dx, dz = RoamPath.sample(CreatureRoam.params, seed, Workspace:GetServerTimeNow())
+	model:PivotTo(
+		floor * CFrame.new(x, 0, z) * CFrame.Angles(0, CreatureRoam.yaw(dx, dz), 0) * offset
+	)
+
+	model:SetAttribute(ROAM.SeedAttribute, seed)
+	model:SetAttribute(ROAM.OriginAttribute, floor)
+	model:SetAttribute(ROAM.OffsetAttribute, offset)
+	CollectionService:AddTag(model, ROAM.Tag)
 end
 
 local function placeCreature(state: PlotState, ownerId: number, record: CreatureRecord)
-	local pad = state.pads[record.slot]
-	if pad == nil or pad:GetAttribute("Unlocked") ~= true then
+	local slotCount = state.model:GetAttribute("SlotCount") :: number
+	if record.slot > slotCount then
 		warn(
 			`[PlotService] creature {record.uid} is on slot {record.slot}, which {ownerId} doesn't have`
 		)
@@ -151,55 +153,24 @@ local function placeCreature(state: PlotState, ownerId: number, record: Creature
 	if model == nil then
 		return
 	end
-	-- Put the bounding box's bottom on the pad top. The pivot (PrimaryPart)
-	-- need not be the box centre, so carry the pivot's offset from it.
-	local boxCFrame, size = model:GetBoundingBox()
-	local pivotFromBox = boxCFrame:ToObjectSpace(model:GetPivot())
-	model:PivotTo(padTopCFrame(state, pad) * CFrame.new(0, size.Y / 2, 0) * pivotFromBox)
+	setRoaming(state, model)
 	model.Parent = state.creatureFolder
 	state.creatureModels[record.uid] = model
 end
 
 -- Template ----------------------------------------------------------------------
 
--- Where slot `index` goes, relative to the template's pivot: row by row from
--- the back, in mirrored pairs from the middle aisle outwards.
-local function slotPosition(index: number): Vector3
-	local columns = PLOT.SlotColumnsX
-	local zeroBased = index - 1
-	local row = zeroBased // (#columns * 2)
-	local inRow = zeroBased % (#columns * 2)
-	local side = if inRow % 2 == 0 then -1 else 1
-	return Vector3.new(side * columns[inRow // 2 + 1], PLOT.SlotHeight, PLOT.SlotRowsZ[row + 1])
-end
-
--- A copy of the saved template with every slot pad in place, at plot scale.
+-- A copy of the saved template without its slot pads, at plot scale.
 local function prepareTemplate(source: Model): Model
 	local model = source:Clone()
-	local pivot = model:GetPivot()
-	local pads: { [number]: BasePart } = {}
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then
-			descendant.Anchored = true
-			local index = descendant:GetAttribute("SlotIndex")
-			if typeof(index) == "number" then
-				pads[index] = descendant
+			if descendant:GetAttribute("SlotIndex") ~= nil then
+				descendant:Destroy()
+			else
+				descendant.Anchored = true
 			end
 		end
-	end
-	local first = pads[1]
-	assert(first, "[PlotService] the template needs a pad with SlotIndex 1")
-
-	for index = 1, SLOTS.maxSlots do
-		local pad = pads[index]
-		if pad == nil then
-			pad = first:Clone()
-			pad.Name = `Slot{index}`
-			pad:SetAttribute("SlotIndex", index)
-			pad.Parent = first.Parent
-		end
-		local rotation = pivot:ToObjectSpace(pad.CFrame).Rotation
-		pad.CFrame = pivot * CFrame.new(slotPosition(index)) * rotation
 	end
 
 	model:ScaleTo(PLOT.Scale)
@@ -220,7 +191,7 @@ local function setSign(model: Model, text: string)
 	end
 end
 
--- The launch pad in the middle of a plot.
+-- The launch pad at the side of a plot, out of the way of the walk to the gate.
 local function addLaunchPad(plot: Model)
 	local source = ServerStorage:FindFirstChild(WORLD.PadTemplateName)
 	if source == nil or not source:IsA("Model") then
@@ -272,19 +243,10 @@ local function createPlot(name: string, ownerId: number, signText: string): Plot
 	local state: PlotState = {
 		model = model,
 		socket = index,
-		pads = {},
-		padTransparency = {},
 		creatureFolder = creatureFolder,
 		creatureModels = {},
 		connections = {},
 	}
-	for _, descendant in model:GetDescendants() do
-		local slot = descendant:GetAttribute("SlotIndex")
-		if descendant:IsA("BasePart") and typeof(slot) == "number" then
-			state.pads[slot] = descendant
-			state.padTransparency[descendant] = descendant.Transparency
-		end
-	end
 	setSlotCount(state, SLOTS.startSlots)
 	model.Parent = plotsFolder
 	return state
@@ -523,8 +485,6 @@ end
 function PlotService.init()
 	local levels = (SLOTS.maxSlots - SLOTS.startSlots) / SLOTS.slotsPerLevel
 	assert(#SLOTS.prices == levels, `[PlotService] Config.Upgrades.Slots needs {levels} prices`)
-	local capacity = #PLOT.SlotRowsZ * #PLOT.SlotColumnsX * 2
-	assert(capacity >= SLOTS.maxSlots, `[PlotService] Config.Plot lays out only {capacity} slots`)
 
 	local found = ServerStorage:FindFirstChild(PLOT.TemplateName)
 	assert(

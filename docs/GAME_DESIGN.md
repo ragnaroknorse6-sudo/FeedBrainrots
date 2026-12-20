@@ -84,6 +84,17 @@ Feed a Brainrot is a catch, feed, grow and steal game. Build it block by block i
 
 **Game in one line:** pop bubbles on floating sky islands to catch brainrot creatures, feed them so they grow and earn more cash, protect them in your base, and steal other players' creatures.
 
+### Decisions (Dec 20, 2026; these override anything below that differs)
+
+- **Generators:** one fixed generator per arena (ridge), at a GeneratorSpawnPoint with attribute `RidgeId`, one centre point per arena. No relocation.
+- **Bubbles:** never pop on their own. At max height (120 studs above launch) a bubble hovers 6 s, then fades and despawns with no pop effect, sound, reward or roll. Only a player's hit pops it. 20 live bubbles are shared by the whole server; a generator skips a wave at the cap.
+- **Contents:** at spawn the server decides only whether a bubble is Legendary or Mythic (aura). Those two tiers can't roll from other bubbles, and if 2 aura bubbles are alive the new one is normal. Creature, rarity and mutation are rolled at the pop. All four mutations roll at the 2.11 table's rates (Rainbow 1 in 500).
+- **Movement:** launch pads go up, the parachute glides down. The jetpack is a separate paid catalog item (step J1). Server Authority stays off; S2's speed check allows for launch and parachute flight.
+- **Weapons:** the Bubble Blaster is free and the Sky Bow costs Cash.
+- **Pop result:** next free slot, else a 10-creature stash. Stashed creatures move into free slots automatically, and creatures can be sold (in C4).
+- **Stealing:** a carried creature returns on the owner's touch, a Foam Hammer hit, a fall or the thief leaving. No carry timer. The Foam Hammer is free; Tear Tokens buy traps and decoys.
+- **Server:** 24 players, the hub is a safe zone, Gems are the cosmetic currency, mobile gets light aim assist.
+
 ### Which tool does what
 
 |Tool|Use it for|Tag in prompts|
@@ -176,19 +187,19 @@ Steps 2.3a, 2.3b, 2.3c, 2.3d, 2.4a, 2.4b and 2.4c are **removed**. Creatures now
 
 ### B. Bubble generators and bubbles
 
-Each island cluster has one bubble generator that appears at a random GeneratorSpawnPoint and fires timed waves. A bubble rises to a maximum height and pops only when a player hits it. Nothing about a bubble reveals what it holds, except the aura on Legendary and Mythic ones.
+Each arena has one bubble generator that fires timed waves. A bubble rises to a maximum height and pops only when a player hits it. Nothing about a bubble reveals what it holds, except the aura on Legendary and Mythic ones.
 
-- **Generator:** 6 spawn points per cluster; relocates every 10 minutes with a 15 s warning. A wave comes 20 to 35 s after the last one: 2 s windup, then 3 to 6 bubbles 0.4 s apart. The HUD shows a countdown and an arrow.
+- **Generator:** fixed at its arena's GeneratorSpawnPoint. A wave comes 20 to 35 s after the last one: 2 s windup, then 3 to 6 bubbles 0.4 s apart. The HUD shows a countdown and an arrow to the nearest generator.
 - **Model contract:** PrimaryPart `Base`, Attachment `Nozzle`, optional `Dome`, `Lid`, `Gauge`.
-- **Flight:** out horizontally, then up to 120 studs above launch with a gentle wobble, hover 6 s, then escape in a puff. Position is a pure function of origin, spawn time, seed and now. At most 20 live.
+- **Flight:** out horizontally, then up to 120 studs above launch with a sideways wobble, hover 6 s, then fade out. Position is a pure function of origin, spawn time, seed and now. At most 20 live on the server.
 - **Contents:** rarity, creature and mutation are rolled on the server **at the pop**, with a pity timer (30 pops for Rare or better). The client never gets them earlier. Skins are random from one shared pool; size, speed, height and lifetime share one range.
 - **Aura:** at spawn the server decides whether a bubble holds a Legendary or Mythic and sends only an aura style (gold pulse, or swirling multicolour with sparkles). At most 2 aura bubbles.
 - **Events:** Bubble Storm changes only Config values.
 
 |#|Tool|Prompt|
 |---|---|---|
-|B1|[CC]|One generator per cluster at a random GeneratorSpawnPoint, relocating every 10 min with a 15 s warning.|
-|B2|[CC]|Change the bubble path to a horizontal exit and a vertical rise to max height, a hover, then escape.|
+|B1|[CC]|One fixed generator per arena at its GeneratorSpawnPoint (RidgeId); 20 live bubbles shared by the server.|
+|B2|[CC]|Horizontal exit, rise to max height, hover, fade out with no pop.|
 |B3|[CC]|Roll contents at pop with the pity timer, shared random skins, server-decided aura (max 2).|
 
 ### C. Weapons and catching
@@ -207,14 +218,14 @@ Two weapons that only pop bubbles and never damage players. A player holds one a
 
 |#|Tool|Prompt|
 |---|---|---|
-|C1|[CC]|Bubble Blaster: fire rate, magazine, reload, tracer, mobile aim assist.|
-|C2|[CC]|Sky Bow: draw, arrow arc, pierce.|
-|C3|[CC]|Server hit validation through Net with rate limits and argument checks.|
-|C4|[CC]|Pop reveal; creature to a free slot or the stash.|
+|C1|[CC]|Weapon base: hotbar Tools, saved owned and equipped weapons, shot intents, mobile aim assist.|
+|C2|[CC]|Bubble Blaster: fire rate, magazine, reload, tracer, server hit test.|
+|C3|[CC]|Sky Bow: draw, arrow arc, pierce, server hit test.|
+|C4|[CC]|Pop reveal; creature to a free slot or the stash; selling; Legendary and Mythic toast.|
 
 ### 2.5 Plot slots
 
-Each plot has 10 creature slots at start; upgrades add up to 30, and all 30 must fit inside a 60x60 stud plot. Plots are created and removed with the player (W4).
+Each plot has 10 creature slots at start; upgrades add up to 30, and a plot is 90x90 studs. Creatures have no fixed places: they roam the plot, and the launch pad sits against one side. Plots are created and removed with the player (W4).
 
 |#|Tool|Prompt|
 |---|---|---|
@@ -272,7 +283,7 @@ Cash builds up per creature. Players step on the collect pad to grab it all, or 
 
 ### 2.9 Stealing
 
-Thieves jetpack in, hold E for 1.5 s on a creature's shield bubble to pop it, and carry the creature home at 60% speed while others chase them. Carrying drains jetpack fuel twice as fast, and a beacon marks the carried creature across the map. It returns to its owner if the owner touches the thief, a Foam Hammer hits, the thief falls or leaves, or the carry lasts over 25 seconds.
+Thieves launch and glide in, hold E for 1.5 s on a creature's shield bubble to pop it, and carry the creature home at 60% speed while others chase them. The parachute falls faster while carrying, and a beacon marks the carried creature across the map. It returns to its owner if the owner touches the thief, a Foam Hammer hits, or the thief falls or leaves.
 
 **Safeguards:** 10 minute new player protection, 1 creature per raid, a per-victim cooldown, Base Lock, and Secret creatures cannot be stolen for their first 5 minutes. Offline players have no plot, so they cannot be robbed. The hub allows no stealing.
 
@@ -283,7 +294,7 @@ Thieves jetpack in, hold E for 1.5 s on a creature's shield bubble to pop it, an
 |2.9c|[CC]|If the thief enters their own plot with a free slot, transfer ownership and keep growth level. If the owner touches the thief, or time runs out, return it home.|
 |2.9d|[CC]|Alert the owner instantly with the thief's name, a red screen flash, a sound and an arrow.|
 |2.9e|[CC]|Use roblox-security to make sure ownership changes only on the server and stealing cannot be spammed.|
-|X1|[CC]|Sky raids: shield bubble, double fuel drain while carrying, beacon, fall returns the creature, the safeguards above.|
+|X1|[CC]|Sky raids with 2.9a-e: shield bubble, faster fall while carrying, beacon, fall returns the creature, the safeguards above.|
 |X2|[CC]|Foam Hammer (knockback, no damage), Goo Trap (3 s stick), Decoy Creature, Tear Tokens, and the Revenge Mark: 10 minutes of a visible mark, +15% speed against the thief and a free steal-back.|
 
 ### 2.10 Base lock
@@ -342,9 +353,9 @@ At a cash goal, players can rebirth. They lose cash, creatures and upgrades but 
 
 A fixed map of floating islands above a cloud sea in the Brainrot Toon style, built from modular Blender pieces. One world per server, up to 24 players. Plots are the only part created and removed at run time.
 
-**Arena layout (approved with W1, Dec 20, 2026; replaces floating ridge strips):** one solid circular island about 890 studs across. The generator is in the middle and 8 plots of 60x60 sit on a 380-stud-radius circle facing it, about 212 studs apart, with a void and cloud sea below. The ground between is for shops, fun props, trees and grass, using models the owner supplies. Carrying a creature from the generator to a plot takes about 36 s on foot (walk speed 16 at 60%), leaving time to kick and fight for it. In the terms below, one arena is one ridge (RidgeId) and one cluster.
+**Arena layout (approved with W1, Dec 20, 2026; replaces floating ridge strips):** three arenas of 8 plots around the hub, 900 studs from it, each a floating island with its generator in the middle and its plots (90x90) on a 380-stud-radius circle facing it, with a cloud sea below. One arena is one ridge (`RidgeId`). Every number is in Config.World and Config.Scenery.
 
-**Server size (decided Dec 20, 2026):** 24 players on three arenas of 8 plots each, each with its own generator. The player cap equals the 24 plots, so this replaces the spare-ridge and four-cluster figures below. **Open:** how far apart the arenas are and how players travel between them, and whether the hub stays a separate island.
+**Server size:** 24 players. The player cap equals the 24 plots; set it in the Creator Hub.
 
 |Term|Meaning|
 |---|---|
@@ -357,7 +368,7 @@ A fixed map of floating islands above a cloud sea in the Brainrot Toon style, bu
 
 **Plot lifecycle:** on join, a random free socket on the emptiest ridge; on leave, save, dissolve, free the socket; on rejoin, a new random socket. The player cap equals the sockets in use (24), with at least one spare ridge.
 
-**Jetpack:** hold jump to thrust; fuel drains in the air and refills on the ground. The basic jetpack reaches the nearest ridge but not the farthest; upgrades unlock far islands. Launch pads give an easy first hop. Falling respawns the player at their plot after 3 s and returns any carried creature. StreamingEnabled is on, each island its own model with a part budget. Movement runs under Roblox Server Authority.
+**Travel:** jumping on a launch pad throws a player into the sky; Space opens and closes the parachute. Falling into the cloud sea respawns the player at their plot and returns any carried creature. The jetpack is a paid catalog item (J1). StreamingEnabled is on.
 
 **World kit (W1):** arena base, plot pad, void swirl and cloud sea; island chunks in 3 sizes; straight, curved and end-cap ridge segments (not used by the arena); hub base with 3 treadmill lanes and spin stage; launch pad, 4 cloud puffs, rocks, crystals, flags. Shop, tree and grass models come from the owner. Positions and colours are in assets/world/WorldKit_layout.json. Stud scale, one colour per mesh, under 3,000 triangles per piece and 25,000 per island, upright FBX (-Z forward, Y up) in assets/world/.
 

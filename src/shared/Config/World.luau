@@ -23,10 +23,13 @@ return {
 	-- Arenas: 24 players on three arenas of 8 plots.
 	ArenaBearingsDegrees = { 0, 120, 240 },
 	ArenaDistance = 900, -- hub centre to arena centre
+	-- Studs above the hub, in the order of ArenaBearingsDegrees. Applied by
+	-- assets/world/scenery_setup.luau.
+	ArenaHeights = { 35, -35, 15 },
 	PlotsPerArena = 8,
 	PlotRadius = 380, -- arena centre to plot centre
 	PlotHeight = 0.1,
-	SocketSize = Vector3.new(60, 1, 60),
+	SocketSize = Vector3.new(90, 1, 90),
 	GeneratorPointsPerArena = 6,
 	GeneratorPointRadius = 24,
 	GeneratorPointHeight = 0.3,
@@ -55,10 +58,11 @@ return {
 
 	LaunchPadSink = 3, -- studs into the ground, so a jump gets on top
 
-	-- A smaller launch pad inside every player base. Offset is from the base's
-	-- pivot; its front gate is -Z.
+	-- A smaller launch pad inside every player base, against the +X side where
+	-- nobody walks into it by accident. Offset is in studs from the base's pivot;
+	-- its front gate is -Z. Config.Plot.Roam keeps creatures clear of it.
 	BasePadScale = 0.65,
-	BasePadOffset = Vector3.new(0, -1, -5),
+	BasePadOffset = Vector3.new(33, -0.6, 8),
 	PadTemplateName = "LaunchPadTemplate", -- in ServerStorage
 
 	-- Floating decoration between the islands.

@@ -8,30 +8,31 @@ Every build step waits until you name it.
 
 **Standing decisions**
 - **Saving:** DataService wraps ProfileStore.
-- **Placeholders:** until art exists, code uses plain parts; asset ids are `0` in Config and each step reports what is missing.
-- **World:** code first on a plain-part block-out, art swapped in after, with no code change.
-- **Movement:** Roblox Server Authority, switched on at W6.
+- **Placeholders:** until art exists, code uses plain parts; asset ids are `0` in Config and each step reports what is missing. New art is made later in Blender.
+- **Movement:** launch pads and parachute. Server Authority stays off. The jetpack is a paid item (J1).
 - **Base lock:** the free door button with upgrades stays, plus a paid 60 s Base Lock item.
 - **Game passes:** stay Robux-only. Everything else is in the catalog.
-- **V2 defaults:** popped creature goes straight to the plot, Gems exist, 24 players, hub is a safe zone, mobile aim assist.
+- **Game rules:** the decisions list at the top of GAME_DESIGN.md.
+- **Way of working:** one step at a time: implement, run the unit tests, give the 2-client Studio test, then wait for an OK before committing and starting the next.
 
 ---
 
-## 1. Done so far (at commit `942e0b8`)
+## 1. Done so far (audited Dec 20, 2026)
 
 | Step | What | State |
 |---|---|---|
-| 1.1-1.4 | Scaffold, layout, Config, Remotes, Net, utils | Committed |
+| 1.1-1.4 | Scaffold, Config, Remotes, Net, utils | Committed |
 | 7.1a-c | DataService, schema, StateService | Committed |
-| 2.1a-b | Rarities and creatures | Committed, with uncommitted edits |
-| 7.4a (minimal) | Debug commands and panel | Committed, with uncommitted edits |
-| 2.5a-c | Base template, BaseService, slot upgrade | Committed (no shop UI for the upgrade) |
-| Bubble part 1, server | BubbleService, BubblePath and tests | First version committed; rework uncommitted |
-| Bubble part 1, client | Waves, visuals, skins, generator animation, wave HUD | Uncommitted |
-| 2.2g | CreatureAnimator, animation sets, effects | Uncommitted |
-| 2.2a-f, generator art | Creature and generator models | Sneakero committed; the rest uncommitted |
+| 2.1a-b | Rarities and creatures | Committed |
+| 2.2g and art | CreatureAnimator, creature and generator models | Committed |
+| 2.5a-c | Base template, slot upgrade (no shop button) | Committed |
+| 7.4a (minimal) | Debug commands and panel | Committed |
+| Bubble part 1 | Waves, windup, `WaveIncoming`, countdown and arrow, path maths | Committed; reworked by B1-B3 |
+| W1-W5 | World kit, arenas, MapService, PlotAllocator, PlotService | Committed |
+| W6 (changed) | Launch pads and parachute instead of a jetpack | Committed |
+| W7-W8 | Island scenery, 90x90 plots, roaming creatures | Step 0 |
 
-Not started: catching, feeding, growth, income, stealing, lock, mutations, rebirth, shops, events, boss, UI beyond placeholder HUDs, monetization, hooks, launch work.
+---
 
 ## 2. What v2 changes in existing code
 
@@ -147,45 +148,30 @@ No RemoteFunctions.
 
 All steps below are [CC] except W8. Each is playtested before the next.
 
-**0. Commit the current uncommitted work**, so v2 starts from a clean tree.
+Order: 0, B1-B3, C1-C4, 2.8 and 4.2a, E1-E3, J1, S1-S2, X1-X2, then the rest.
 
-### M1: World
 | # | Step | Done when |
 |---|---|---|
-| W3 | Block-out (hub, 2 clusters, 4 ridges of 8), MapService, PlotAllocator with tests | Sockets validated and counted |
-| W4 | PlotService | 2 and 8 clients, no errors |
-| W5 | Plot template fits 60x60 with all 30 slots | No overlap between neighbours |
-| W6 | Server Authority, jetpack, fuel HUD, launch pads, fall respawn | Nearest ridge reachable, farthest not |
-| W1 | Blender world kit, your OK before export | Kit approved |
-| W2 | Assemble hub and clusters, same tags, StreamingEnabled | No code change needed |
-| W7 | Sky lighting and cloud sea | Looks right on mobile preview |
-| W8 | [RS] 8-player test | Ridge full, no errors |
+| 0 | Commit the world work; record decisions | Clean tree |
+| B1 | One generator per arena with `RidgeId`; server-wide 20-bubble cap | Both clients see one countdown; no wave at the cap |
+| B2 | Horizontal exit, rise 120, hover 6 s, silent fade | Same position on both clients |
+| B3 | Shared skins, aura only, roll and pity at pop, debug pop button | Only the aura differs by rarity |
+| C1 | Weapon base, hotbar, saved weapons, shot intents, aim assist | Equipped weapon survives a rejoin |
+| C2 | Bubble Blaster | Two shooters, one winner |
+| C3 | Sky Bow | Full draw hits far, short draw falls short |
+| C4 | Reveal, slot or stash, selling, toast | Full plot gives the stash warning |
+| 2.8a-c, 4.2a | Income, collect pad, cash counter | Cash rises and can be collected |
+| E1 | Catalog, soft currencies, PurchaseService | Bought item survives a rejoin |
+| E2 | Developer products, intents, receipts | A replayed receipt grants nothing |
+| E3 | Shop UI, skins, trails | Trail seen by the other client |
+| J1 | Jetpack (paid catalog item) | Only owners can fly it |
+| S1 | Treadmills and Speed Points | Turbo refuses a low tier |
+| S2 | Speed tiers, boosts, meter, leaderboard, speed check | Forced client speed is pulled back |
+| X1 | Sky raids, with 2.9a-e and 7.1d | Hit or fall returns the creature |
+| X2 | Hammer, trap, decoy, tokens, revenge, with 2.10a-c | Each defence works |
+| Later | 2.6 and 2.7 feeding and growth, 2.11-2.13, 3.x, 4.x, hooks, Bubble Storm, 8.x audio and polish, launch | As in GAME_DESIGN.md |
 
-### M2: Catching (thinnest loop first)
-B2 → B3 → C3 → C1 → C4. **Exit:** spawn on a plot, fly, shoot a bubble, own the creature, and it survives a rejoin. Then B1 and C2.
-
-### M3: Economy basics
-2.8a-c → 4.2a → 2.6b-e → 2.7a-c, with 2.2g already done. **Exit:** earn, collect, feed and level up.
-
-### M4: Catalog
-E1 → E2 → E3.
-
-### M5: Speed
-S1 → S2.
-
-### M6: Stealing
-2.9a-e and 7.1d with X1, 2.10a-c, 3.6b, then X2, 4.6c.
-
-### M7: Depth
-2.11-2.13, 3.4a-c/e, 3.5b-d, remaining 4.x UI, 3.1a tutorial.
-
-### M8: Hooks and money extras
-5.3g, 5.4, 5.5b, passes, 6.x.
-
-### M9: Launch
-7.2a/d/e, 7.3a/c/d, 7.4a (full), 7.4b, 8.x, 6.7.
-
-**Dependencies:** W3 → W4 → W6. C3 needs B2 (server path) and B3 (roll at pop). C4 needs plot slots (W4). E1 needs income (2.8). E3 needs E1. S2 needs E1. X1 needs W6 and 2.9.
+**Dependencies:** C2 and C3 need B2 (server path) and B3 (roll at pop). E1 needs income (2.8). J1 and E3 need E1. S2 needs E1 and only stores the rebirth rule until 2.13. X2 needs X1.
 
 ---
 
@@ -206,11 +192,9 @@ S1 → S2.
 
 ## 8. Open points
 
-- **Speed (before S1):** the v2 doc reads "like Steal an Egg" as permanent purchasable tiers. Confirm.
-- **Ridge counts:** the doc's "4 clusters, 4 ridges, several ridges per cluster" don't fit together. The block-out uses 2 clusters of 2 ridges; counts are Config and tags.
-- **Stash full:** shots don't pop (assumed).
-- **Secret:** poppable at its Config weight, no aura (assumed).
-- **30 slots:** the current pad layout grows past a 60x60 plot; W5 rearranges it.
+- **Bubble rise time** (B2): a Config value, to be tuned in play.
+- **Gems for a receipt with no intent** (E2): the Gems-per-Robux rate.
+- **Player cap:** the place is set to 60; set 24 in the Creator Hub.
 
 ## Verification (every step)
 
