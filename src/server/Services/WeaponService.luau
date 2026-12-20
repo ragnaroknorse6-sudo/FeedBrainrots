@@ -5,8 +5,11 @@
 --
 -- A shot is accepted when the player owns and holds the weapon, the time is
 -- recent and the player is outside the hub's safe zone. The server builds the
--- shot from the character's own position; ShotAccepted hands it to the
--- weapons (C2, C3), which test what it hits.
+-- shot from the character's own position and ShotAccepted announces it.
+--
+-- Bubble Blaster (C2): the server holds the fire rate and magazine, tests the
+-- ray against the bubbles, pops the first one hit and sends ShotResult to the
+-- shooter and players nearby. The Sky Bow's shots come with C3.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,11 +19,14 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Magazine = require(ReplicatedStorage.Shared.Math.Magazine)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ShotCheck = require(ReplicatedStorage.Shared.Math.ShotCheck)
+local RateLimiter = require(ReplicatedStorage.Shared.Util.RateLimiter)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
+local BubbleService = require(ServerScriptService.Server.Services.BubbleService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 
 type PlayerData = Types.PlayerData
@@ -33,6 +39,8 @@ export type Shot = {
 }
 
 local WEAPONS = Config.Weapons
+local BLASTER = WEAPONS.Blaster
+local BLASTER_ID = "BubbleBlaster"
 local ID_ATTRIBUTE = "WeaponId"
 local TEMPLATE_FOLDER = "Weapons"
 
@@ -42,6 +50,8 @@ local WeaponService = {}
 WeaponService.ShotAccepted = Signal.new() :: Signal.Signal<Player, Shot>
 
 local troves: { [Player]: Trove.Trove } = {}
+local magazines: { [Player]: Magazine.State } = {}
+local fireLimiter: RateLimiter.RateLimiter
 
 local function weaponIdOf(instance: Instance): string?
 	if not instance:IsA("Tool") then
@@ -115,6 +125,15 @@ local function giveOwned(player: Player, wanted: string?): Tool?
 	return result
 end
 
+local function magazineOf(player: Player): Magazine.State
+	local state = magazines[player]
+	if state == nil then
+		state = Magazine.new(BLASTER.Magazine)
+		magazines[player] = state
+	end
+	return state
+end
+
 local function onCharacter(player: Player, character: Model)
 	local data = DataService.getData(player)
 	local humanoid = character:WaitForChild("Humanoid", 10)
@@ -145,6 +164,7 @@ local function onProfileLoaded(player: Player)
 	local trove = Trove.new()
 	troves[player] = trove
 	trove:Connect(player.CharacterAdded, function(character: Model)
+		magazines[player] = nil -- a new character starts loaded
 		-- The new Backpack is there by the next resume.
 		task.defer(onCharacter, player, character)
 	end)
@@ -154,18 +174,119 @@ local function onProfileLoaded(player: Player)
 	end
 end
 
-local function onFireShot(player: Player, payload: ShotCheck.Payload)
+-- The root of a living character holding `weaponId`, or nil.
+local function armedRoot(player: Player, weaponId: string): BasePart?
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if character == nil or root == nil or not root:IsA("BasePart") then
-		return
+		return nil
 	end
 	if humanoid == nil or humanoid.Health <= 0 then
-		return
+		return nil
 	end
 	local held = character:FindFirstChildOfClass("Tool")
-	if held == nil or weaponIdOf(held) ~= payload.weapon then
+	if held == nil or weaponIdOf(held) ~= weaponId then
+		return nil
+	end
+	return root
+end
+
+-- Tells the shooter how the shot went, and players nearby where it flew.
+local function sendResult(
+	player: Player,
+	shot: Shot,
+	hitPoint: Vector3?,
+	bubbleId: number?,
+	now: number
+)
+	local state = magazineOf(player)
+	local result: Types.ShotResultPayload = {
+		shooterId = player.UserId,
+		time = shot.time,
+		origin = shot.origin,
+		hitPoint = hitPoint,
+		bubbleId = bubbleId,
+		ammo = state.ammo,
+		reloadLeft = if state.reloadedAt then math.max(state.reloadedAt - now, 0) else nil,
+	}
+	Net.fire(player, "ShotResult", result)
+	if hitPoint == nil then
+		return
+	end
+	local seen = table.clone(result)
+	seen.ammo = nil
+	seen.reloadLeft = nil
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if other ~= player and root and root:IsA("BasePart") then
+			if (root.Position - shot.origin).Magnitude <= BLASTER.ResultRadius then
+				Net.fire(other, "ShotResult", seen)
+			end
+		end
+	end
+end
+
+local function fireBlaster(player: Player, shot: Shot)
+	local now = Workspace:GetServerTimeNow()
+	local loaded = fireLimiter:allow(player)
+		and Magazine.take(
+			magazineOf(player),
+			now,
+			BLASTER.Magazine,
+			BLASTER.ReloadTime,
+			BLASTER.ReloadSlack
+		)
+	if not loaded then
+		sendResult(player, shot, nil, nil, now)
+		return
+	end
+
+	local bubbleId, distance = BubbleService.raycast(
+		shot.origin,
+		shot.direction,
+		BLASTER.Range,
+		math.min(shot.time, now),
+		BLASTER.Forgiveness,
+		BLASTER.HitPadding
+	)
+	local pop = if bubbleId then BubbleService.pop(player, bubbleId) else nil
+	local reach = if pop then distance :: number else BLASTER.Range
+	sendResult(
+		player,
+		shot,
+		shot.origin + shot.direction * reach,
+		if pop then bubbleId else nil,
+		now
+	)
+
+	if pop and RunService:IsStudio() and WEAPONS.LogShotsInStudio then
+		local mutation = pop.mutation or "none"
+		print(
+			`[WeaponService] {player.Name} popped: {pop.rarity} {pop.creatureId}, mutation {mutation}`
+		)
+	end
+end
+
+local function onReload(player: Player)
+	if armedRoot(player, BLASTER_ID) then
+		Magazine.reload(
+			magazineOf(player),
+			Workspace:GetServerTimeNow(),
+			BLASTER.Magazine,
+			BLASTER.ReloadTime
+		)
+	end
+end
+
+local function isEmpty(value: unknown): boolean
+	return typeof(value) == "table" and next(value :: { [any]: any }) == nil
+end
+
+local function onFireShot(player: Player, payload: ShotCheck.Payload)
+	local root = armedRoot(player, payload.weapon)
+	if root == nil then
 		return
 	end
 	if not DataService.owns(player, payload.weapon) then
@@ -182,15 +303,20 @@ local function onFireShot(player: Player, payload: ShotCheck.Payload)
 	if RunService:IsStudio() and WEAPONS.LogShotsInStudio then
 		print(`[WeaponService] {player.Name} fired {payload.weapon}`)
 	end
-	WeaponService.ShotAccepted:Fire(player, {
+	local shot: Shot = {
 		weapon = payload.weapon,
 		origin = origin,
 		direction = payload.direction.Unit,
 		time = payload.time,
-	})
+	}
+	WeaponService.ShotAccepted:Fire(player, shot)
+	if shot.weapon == BLASTER_ID then
+		fireBlaster(player, shot)
+	end
 end
 
 function WeaponService.init()
+	fireLimiter = RateLimiter.new(BLASTER.FireRate, BLASTER.Burst)
 	DataService.ProfileLoaded:Connect(onProfileLoaded)
 	DataService.ItemGranted:Connect(function(player: Player)
 		giveOwned(player, nil)
@@ -198,6 +324,7 @@ function WeaponService.init()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		local trove = troves[player]
 		troves[player] = nil
+		magazines[player] = nil
 		if trove then
 			trove:Destroy()
 		end
@@ -207,6 +334,11 @@ function WeaponService.init()
 		burst = WEAPONS.ShotBurst,
 		validate = ShotCheck.isPayload,
 	}, onFireShot)
+	Net.on("Reload", {
+		rate = WEAPONS.ShotRate,
+		burst = WEAPONS.ShotBurst,
+		validate = isEmpty,
+	}, onReload)
 end
 
 return WeaponService

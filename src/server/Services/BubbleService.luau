@@ -43,8 +43,10 @@ local Workspace = game:GetService("Workspace")
 
 local BubblePath = require(ReplicatedStorage.Shared.Math.BubblePath)
 local BubbleRoll = require(ReplicatedStorage.Shared.Math.BubbleRoll)
+local BubbleSpec = require(ReplicatedStorage.Shared.Math.BubbleSpec)
 local BubbleWaves = require(ReplicatedStorage.Shared.Math.BubbleWaves)
 local Config = require(ReplicatedStorage.Shared.Config)
+local HitScan = require(ReplicatedStorage.Shared.Math.HitScan)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
@@ -64,6 +66,7 @@ type LiveBubble = {
 	payload: BubbleSpawnedPayload,
 	expiresAt: number,
 	launch: BubblePath.Launch,
+	radius: number,
 	rarity: string?, -- decided at spawn (aura or debug); never sent
 }
 
@@ -235,6 +238,7 @@ local function spawnBubble(generator: Generator, spawnTime: number)
 		payload = payload,
 		expiresAt = spawnTime + LIFETIME,
 		launch = BubblePath.launch(origin, spawn.seed, BUBBLES.Path),
+		radius = BubbleSpec.flight(spawn.seed).diameter / 2,
 		rarity = spawn.rarity,
 	})
 	Net.fireAll("BubbleSpawned", payload)
@@ -328,6 +332,36 @@ end
 -- How many bubbles are out right now.
 function BubbleService.getLiveCount(): number
 	return #live
+end
+
+-- The first live bubble a ray meets within `range`, as it was at `time`: its
+-- id and the distance, or nil.
+function BubbleService.raycast(
+	origin: Vector3,
+	direction: Vector3,
+	range: number,
+	time: number,
+	forgiveness: number,
+	padding: number
+): (number?, number?)
+	local bestId: number? = nil
+	local bestDistance: number? = nil
+	for _, bubble in live do
+		local distance = HitScan.distance(
+			origin,
+			direction,
+			range,
+			bubble.launch,
+			BUBBLES.Path,
+			bubble.radius + padding,
+			time - bubble.payload.spawnTime,
+			forgiveness
+		)
+		if distance and (bestDistance == nil or distance < bestDistance) then
+			bestId, bestDistance = bubble.payload.id, distance
+		end
+	end
+	return bestId, bestDistance
 end
 
 -- Pops a live bubble for `player` and rolls what was inside. Nil if the bubble

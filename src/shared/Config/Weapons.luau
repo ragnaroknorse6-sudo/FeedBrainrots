@@ -14,6 +14,33 @@ return {
 	SafeRadius = 220, -- no shots from within this distance of the hub's centre
 	LogShotsInStudio = true,
 
+	-- Bubble Blaster (step C2). Upgrades come with E1.
+	Blaster = {
+		FireRate = 4, -- shots per second
+		Burst = 2, -- shots that may arrive together after network jitter
+		Range = 150,
+		Magazine = 12,
+		ReloadTime = 1.2,
+		ReloadSlack = 0.1, -- the server takes a shot this early
+		Forgiveness = 0.15, -- seconds a bubble's past position still counts
+		HitPadding = 0.5, -- studs added to a bubble's radius
+		ResultRadius = 300, -- players this near see the tracer
+		TracerPool = 24,
+		TracerTime = 0.08,
+		TracerWidth = 0.2,
+		TracerColor = Color3.fromRGB(255, 170, 230),
+	},
+
+	-- Ammo counter and reload button, above the hotbar.
+	AmmoHud = {
+		Position = UDim2.new(0.5, 0, 1, -90),
+		Gap = 8,
+		LabelSize = UDim2.fromOffset(130, 40),
+		ButtonSize = UDim2.fromOffset(110, 40),
+		Color = Color3.fromRGB(60, 40, 90),
+		Corner = UDim.new(0, 12),
+	},
+
 	-- Aiming (client only).
 	AimRange = 400, -- studs the aim ray reaches
 	TouchAssistDegrees = 5, -- a tap this close to a bubble aims at it

@@ -100,6 +100,18 @@ export type BubblePoppedPayload = {
 	id: number,
 }
 
+-- ShotResult (server -> shooter and nearby players). The shooter's copy also
+-- carries the magazine.
+export type ShotResultPayload = {
+	shooterId: number, -- UserId
+	time: number, -- the shot's own time, echoed
+	origin: Vector3,
+	hitPoint: Vector3?, -- where the shot ended; nil = refused, nothing fired
+	bubbleId: number?, -- the bubble it popped
+	ammo: number?, -- shooter only
+	reloadLeft: number?, -- shooter only: seconds, while reloading
+}
+
 -- Keys of PlayerData.upgrades.
 export type UpgradeKey = "slots" | "lockTime" | "walkSpeed" | "carrySpeed"
 

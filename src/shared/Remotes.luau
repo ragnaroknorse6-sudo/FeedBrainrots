@@ -37,6 +37,7 @@ export type ClientToServer =
 	| "ReportBug"
 	| "Flight"
 	| "FireShot"
+	| "Reload"
 
 export type ServerToClient =
 	"StateDelta"
@@ -52,6 +53,7 @@ export type ServerToClient =
 	| "WaveIncoming"
 	| "BubbleSpawned"
 	| "BubblePopped"
+	| "ShotResult"
 
 export type RemoteName = ClientToServer | ServerToClient
 export type Direction = "ClientToServer" | "ServerToClient"
@@ -78,6 +80,7 @@ local CLIENT_TO_SERVER: { ClientToServer } = {
 	"ReportBug",
 	"Flight",
 	"FireShot",
+	"Reload",
 }
 
 -- Server -> client messages.
@@ -95,6 +98,7 @@ local SERVER_TO_CLIENT: { ServerToClient } = {
 	"WaveIncoming",
 	"BubbleSpawned",
 	"BubblePopped",
+	"ShotResult",
 }
 
 local directions: { [string]: Direction } = {}
