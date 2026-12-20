@@ -3,7 +3,9 @@
 -- socket on the ridge with the fewest players. Ridges tied for fewest are
 -- chosen between at random. A full ridge is never chosen.
 --
--- Pure: the caller owns the socket list and which entries are taken.
+-- Pure: the caller owns the socket list and which entries are taken. claim()
+-- picks and marks in one call with no yield, so two players joining in the same
+-- frame can never get the same socket.
 
 export type Socket = { read ridgeId: number }
 
@@ -46,6 +48,19 @@ function PlotAllocator.pick(sockets: { Socket }, taken: { [number]: boolean }, r
 
 	local choices = free[emptiest[rng:NextInteger(1, #emptiest)]]
 	return choices[rng:NextInteger(1, #choices)]
+end
+
+-- pick(), then marks the socket taken. Free it with taken[index] = nil.
+function PlotAllocator.claim(
+	sockets: { Socket },
+	taken: { [number]: boolean },
+	rng: Random
+): number?
+	local index = PlotAllocator.pick(sockets, taken, rng)
+	if index ~= nil then
+		taken[index] = true
+	end
+	return index
 end
 
 return PlotAllocator

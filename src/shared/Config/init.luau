@@ -42,6 +42,7 @@ local Config = {
 	CreatureAnimations = require(script.CreatureAnimations),
 	World = require(script.World),
 	Drop = require(script.Drop),
+	Plot = require(script.Plot),
 }
 
 return deepFreeze(Config)

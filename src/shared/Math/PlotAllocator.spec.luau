@@ -87,4 +87,31 @@ return function(t: any)
 		local index = PlotAllocator.pick(sockets, { [1] = true }, Random.new(7)) :: number
 		expect.equal(sockets[index].ridgeId, 1)
 	end)
+
+	t.test("back-to-back claims never share a socket", function()
+		local rng = Random.new(8)
+		local taken: { [number]: boolean } = {}
+		local first = PlotAllocator.claim(map(1, 2), taken, rng) :: number
+		local second = PlotAllocator.claim(map(1, 2), taken, rng) :: number
+		expect.truthy(first ~= second)
+		expect.truthy(taken[first] and taken[second])
+	end)
+
+	t.test("a claim on a full server is refused and changes nothing", function()
+		local taken = { true, true }
+		expect.equal(PlotAllocator.claim(map(1, 2), taken, Random.new(9)), nil)
+		expect.truthy(taken[1] and taken[2])
+	end)
+
+	t.test("a freed socket can be claimed by a rejoining player", function()
+		local rng = Random.new(10)
+		local sockets = map(3, 8)
+		local taken: { [number]: boolean } = {}
+		for _ = 1, #sockets do
+			PlotAllocator.claim(sockets, taken, rng)
+		end
+		taken[13] = nil
+		expect.equal(PlotAllocator.claim(sockets, taken, rng), 13)
+		expect.equal(PlotAllocator.claim(sockets, taken, rng), nil)
+	end)
 end

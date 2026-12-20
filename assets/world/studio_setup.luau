@@ -5,8 +5,8 @@
 -- Needs WorldKit_bundle.fbx imported with the 3D Importer (in Workspace or
 -- ServerStorage), and a bubble generator model tagged in Workspace or saved as
 -- ServerStorage.GeneratorTemplate. All positions come from Config.World.
--- Player bases are not built here: BaseService puts them on the sockets when
--- the server starts.
+-- Player plots are not built here: PlotService puts one on a socket when a
+-- player joins.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -210,7 +210,7 @@ for arena, bearing in World.ArenaBearingsDegrees do
 	place("Void_Swirl", at(centre + Vector3.yAxis * World.VoidSwirlHeight, 0), model, false)
 end
 
--- BaseService copies this into every player base.
+-- PlotService copies this into every player plot.
 local oldPad = ServerStorage:FindFirstChild(World.PadTemplateName)
 if oldPad then
 	oldPad:Destroy()

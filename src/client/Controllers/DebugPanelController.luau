@@ -140,6 +140,24 @@ local function build()
 		setStatus(`Sent {id}`)
 	end)
 
+	makeLabel(frame, nextOrder(), "Plots")
+
+	local plotColor = Color3.fromRGB(255, 205, 120)
+	makeButton(frame, nextOrder(), "Fill my arena", plotColor, function()
+		Net.send("DebugCommand", { cmd = "FillPlots", args = { "ridge" } })
+		setStatus("Sent arena fill")
+	end)
+
+	makeButton(frame, nextOrder(), "Fill all plots", plotColor, function()
+		Net.send("DebugCommand", { cmd = "FillPlots", args = { "all" } })
+		setStatus("Sent server fill")
+	end)
+
+	makeButton(frame, nextOrder(), "Clear dummy plots", plotColor, function()
+		Net.send("DebugCommand", { cmd = "ClearPlots", args = {} })
+		setStatus("Sent clear")
+	end)
+
 	makeLabel(frame, nextOrder(), "Bubbles")
 
 	makeButton(frame, nextOrder(), "Wave now", Color3.fromRGB(170, 225, 255), function()

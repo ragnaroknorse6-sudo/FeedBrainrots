@@ -35,7 +35,6 @@ return {
 
 	-- Player bases (ServerStorage.BaseTemplate) on the sockets.
 	BasePivotHeight = 0.5, -- the template's floor is 0.5 above its pivot
-	FreePlotText = "Free plot",
 	ServerFullMessage = "This server has no free plot. Please join another.",
 
 	-- Hub. HubScale widens the island and spreads everything placed around it

@@ -13,6 +13,8 @@
 --   GiveCreature { creatureId }      adds a level-1 creature to a free slot
 --   BubbleWaveNow {}                 the coming bubble wave fires after its windup
 --   BubbleStorm {}                   toggles the Bubble Storm event (EventId attribute)
+--   FillPlots   { "ridge" | "all" }  dummy plots on the free sockets of your arena or all
+--   ClearPlots  {}                   dissolves the dummy plots
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,8 +24,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
-local BaseService = require(ServerScriptService.Server.Services.BaseService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
 type RarityId = Types.RarityId
 
@@ -77,6 +79,12 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	BubbleStorm = function(args)
 		return next(args) == nil
 	end,
+	FillPlots = function(args)
+		return #args == 1 and (args[1] == "ridge" or args[1] == "all")
+	end,
+	ClearPlots = function(args)
+		return next(args) == nil
+	end,
 	GiveCreature = function(args)
 		local creatureId = args[1]
 		return #args == 1 and typeof(creatureId) == "string" and Config.Creatures[creatureId] ~= nil
@@ -107,19 +115,28 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		forcedRarity = args[1] :: RarityId
 		print(`[DebugService] {player.Name} forced next bubble rarity: {forcedRarity}`)
 	elseif cmd == "UpgradeSlots" then
-		local ok, reason = BaseService.tryUpgradeSlots(player)
+		local ok, reason = PlotService.tryUpgradeSlots(player)
 		if ok then
-			print(`[DebugService] {player.Name} slots now {BaseService.getSlotCount(player)}`)
+			print(`[DebugService] {player.Name} slots now {PlotService.getSlotCount(player)}`)
 		else
 			print(`[DebugService] {player.Name} slot upgrade refused: {reason}`)
 		end
 	elseif cmd == "GiveCreature" then
-		local record = BaseService.addCreature(player, args[1] :: string)
+		local record = PlotService.addCreature(player, args[1] :: string)
 		if record then
 			print(`[DebugService] {player.Name} got {record.id} on slot {record.slot}`)
 		else
 			print(`[DebugService] {player.Name} GiveCreature refused (base full or not loaded)`)
 		end
+	elseif cmd == "FillPlots" then
+		local ridge = if args[1] == "ridge" then PlotService.getRidge(player) else nil
+		if args[1] == "ridge" and ridge == nil then
+			return
+		end
+		local built = PlotService.fillWithDummies(ridge)
+		print(`[DebugService] {player.Name} added {built} dummy plot(s)`)
+	elseif cmd == "ClearPlots" then
+		print(`[DebugService] {player.Name} cleared {PlotService.clearDummies()} dummy plot(s)`)
 	elseif cmd == "BubbleWaveNow" then
 		waveNow = true
 		print(`[DebugService] {player.Name} asked for a bubble wave now`)

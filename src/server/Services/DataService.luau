@@ -127,7 +127,9 @@ local function loadPlayer(player: Player)
 	DataService.ProfileLoaded:Fire(player, data)
 end
 
-local function releasePlayer(player: Player)
+-- Saves and unlocks the player's profile. Safe to call more than once, so a
+-- service that must run after the save (PlotService) can call it first.
+function DataService.release(player: Player)
 	local profile = profiles[player]
 	profiles[player] = nil
 	if profile then
@@ -231,7 +233,7 @@ end
 
 function DataService.start()
 	Players.PlayerAdded:Connect(loadPlayer)
-	Players.PlayerRemoving:Connect(releasePlayer)
+	Players.PlayerRemoving:Connect(DataService.release)
 	-- Players who joined before start() ran (common in Studio).
 	for _, player in Players:GetPlayers() do
 		task.spawn(loadPlayer, player)
@@ -241,7 +243,7 @@ function DataService.start()
 	-- holds the server open until each final save has landed.
 	game:BindToClose(function()
 		for player in profiles do
-			releasePlayer(player)
+			DataService.release(player)
 		end
 	end)
 end
