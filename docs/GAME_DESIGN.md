@@ -1,5 +1,7 @@
 # Feed a Brainrot: game design and build prompts
 
+> **v2 (Sky Islands), merged Dec 20, 2026.** `GAME_DESIGN_V2.md` is the v2 source document; where the two differ, this file records the decision. Build order: `PLAN.md`. Step ids marked *removed* or *replaced* are never built.
+
 Dec 15, 2026 TuffBoi
 
 ## Using this doc with Claude Code
@@ -68,17 +70,19 @@ After an [FG] or [RS] step gives you an asset id, tell Claude Code: Add asset id
 
 |Milestone|Steps|Done when|
 |---|---|---|
-|M1 Minimum playable|1.1 to 1.7, 2.1 to 2.8, 3.2a and 3.2b, 4.1, 4.2a, 7.1|You can buy, feed, grow and collect, and it saves|
-|M2 Steal game|2.9, 2.10, 3.6, 4.6c, 7.2|Two players can steal and defend|
-|M3 Depth|2.11 to 2.13, 3.3 to 3.5, 4.3 to 4.7|Mutations, events, boss and full UI work|
-|M4 Money and hooks|5.1 to 5.5, 6.1 to 6.6|Passes, products, login and quests work|
-|M5 Launch|7.3, 7.4, 8.1 to 8.5, 6.7|Checklist at the end is all ticked|
+|W World|W3 to W6, then W1, W2, W7, W8|Each player gets a sky plot and can jetpack between ridges|
+|B and C Catching|B2, B3, C3, C1, C4, then B1, C2|You can pop a bubble and own what was inside|
+|Economy basics|2.8, 4.2a, 2.6, 2.7|You can earn, collect, feed and grow|
+|E Catalog|E1 to E3|Every item sells for soft currency or Robux|
+|S Speed|S1, S2|Treadmills and speed tiers work|
+|X Stealing|X1, X2 with 2.9, 2.10, 7.1d|Players can raid and defend|
+|Depth, hooks, launch|2.11 to 2.13, 3.4, 3.5, 4.x, 5.x, 6.x, 7.x, 8.x|Checklist at the end is all ticked|
 
 ## How to use this doc
 
 Feed a Brainrot is a catch, feed, grow and steal game. Build it block by block in the order below. Each step is one small prompt you paste into one tool. Finish and playtest a step before starting the next.
 
-**Game in one line:** catch brainrot creatures from a conveyor, feed them so they grow and earn more cash, protect them in your base, and steal other players' creatures.
+**Game in one line:** pop bubbles on floating sky islands to catch brainrot creatures, feed them so they grow and earn more cash, protect them in your base, and steal other players' creatures.
 
 ### Which tool does what
 
@@ -95,9 +99,9 @@ Feed a Brainrot is a catch, feed, grow and steal game. Build it block by block i
 
 1. Project setup (this section)
 
-2. Core mechanics: creatures, conveyor, buying, feeding, growth, income, stealing, base lock, mutations, rebirth
+2. Core mechanics: creatures, bubbles, catching, feeding, growth, income, stealing, base lock, mutations, rebirth
 
-3. World and gameplay: map, bases, events, boss
+3. World and gameplay: sky islands, plots, jetpack, events, boss
 
 4. UI: HUD, shop, index, popups
 
@@ -109,7 +113,7 @@ Feed a Brainrot is a catch, feed, grow and steal game. Build it block by block i
 
 8. Audio, polish, testing and launch
 
-Minimum playable version = steps 1, 2 (creatures to income), 3 (map and bases), 4 (HUD only) and saving. Get that into a private test before adding anything else.
+Minimum playable version = the world (W), catching (B and C), income and collecting (2.8), the cash HUD (4.2a) and saving. Get that into a private test before adding anything else.
 
 ### Setup prompts
 
@@ -125,7 +129,7 @@ Minimum playable version = steps 1, 2 (creatures to income), 3 (map and bases), 
 
 ## Core mechanics
 
-Every mechanic feeds one number: cash per second. Players buy creatures, feed them to grow, and every size level multiplies income. Stealing and mutations add risk and surprise on top.
+Every mechanic feeds one number: cash per second. Players pop bubbles to get creatures, feed them to grow, and every size level multiplies income. Stealing and mutations add risk and surprise on top.
 
 **Income formula (server only):**
 
@@ -137,7 +141,7 @@ cash per sec = base income × size mult × mutation mult × rebirth mult × pass
 
 Start with 15 creatures (3 per rarity up to Legendary, 2 Mythic, 1 Secret). Add 1 to 2 per weekly update. All names and designs must be your own.
 
-|Rarity|Conveyor chance|Price range|Base income per sec|Example creature idea|
+|Rarity|Bubble chance|Value range|Base income per sec|Example creature idea|
 |---|---|---|---|---|
 |Common|55%|50 to 500|1 to 5|Sneakero Toastini (toast with sneakers)|
 |Uncommon|25%|1K to 10K|15 to 60|Bananito Ballerino (dancing banana)|
@@ -145,7 +149,7 @@ Start with 15 creatures (3 per rarity up to Legendary, 2 Mythic, 1 Secret). Add 
 |Epic|6%|500K to 3M|3K to 12K|Capybara Turbina (jet-engine capybara)|
 |Legendary|1.8%|10M to 80M|50K to 200K|Sharko Pizzeria (shark wearing a pizza)|
 |Mythic|0.19%|300M to 2B|1M to 5M|Cosmo Spaghettini (space noodle)|
-|Secret|0.01% or combo only|Not sold|20M+|Unlocked by a food combo (2.12)|
+|Secret|0.01% or combo only|Not sold|20M+|Bubble (no aura) or a food combo (2.12)|
 
 |#|Tool|Prompt|
 |---|---|---|
@@ -166,36 +170,57 @@ Do this loop for each creature. Finish one fully in Studio before making the nex
 |2.2f|[RS]|Import the FBX with the 3D Importer, check scale (about 3 studs tall at size 1), set PrimaryPart, anchor it, and save it in ServerStorage/Creatures named by its id. Upload the animations and note their ids.|
 |2.2g|[CC]|Add animation ids for Sneakero Toastini to Config.Creatures and make a CreatureAnimator module that plays idle, walk, eat and carried by state.|
 
-### 2.3 Conveyor spawn
+### 2.3 and 2.4: Conveyor and buying (removed in v2)
 
-A belt runs through the map centre. Every 3 seconds the server rolls a rarity and spawns a creature that rides the belt for 20 seconds, then despawns. A rare spawn triggers a server-wide shout.
+Steps 2.3a, 2.3b, 2.3c, 2.3d, 2.4a, 2.4b and 2.4c are **removed**. Creatures now come from bubbles (B and C below).
 
-|#|Tool|Prompt|
-|---|---|---|
-|2.3a|[RS]|Build a straight conveyor belt part about 200 studs long with Start and End attachments, tagged Conveyor.|
-|2.3b|[CC]|Write a server ConveyorService that every 3 seconds rolls a weighted rarity from Config, picks a creature, clones its model at the belt start and tweens it to the end over 20 seconds, then destroys it.|
-|2.3c|[CC]|Show a BillboardGui over each conveyor creature with name, rarity colour, price and income per sec.|
-|2.3d|[CC]|When a Legendary or higher spawns, fire a server announcement to all clients with name and rarity.|
+### B. Bubble generators and bubbles
 
-### 2.4 Buying
+Each island cluster has one bubble generator that appears at a random GeneratorSpawnPoint and fires timed waves. A bubble rises to a maximum height and pops only when a player hits it. Nothing about a bubble reveals what it holds, except the aura on Legendary and Mythic ones.
 
-Players walk up and hold E (or tap) for 0.5 seconds. The server checks cash and a free base slot, then the creature walks to the buyer's base.
-
-|#|Tool|Prompt|
-|---|---|---|
-|2.4a|[CC]|Add a ProximityPrompt Buy to each conveyor creature with a 0.5 s hold.|
-|2.4b|[CC]|Write a server BuyService: on trigger, validate distance, cash, free slot and that nobody else bought it. Deduct cash, assign the creature an owner and make it walk to the owner's first free slot.|
-|2.4c|[CC]|Use roblox-security to add rate limiting and server-side checks to BuyService.|
-
-### 2.5 Base slots
-
-Each base has 10 slots at start; upgrades add up to 30. Each slot is a pad where one creature stands and earns.
+- **Generator:** 6 spawn points per cluster; relocates every 10 minutes with a 15 s warning. A wave comes 20 to 35 s after the last one: 2 s windup, then 3 to 6 bubbles 0.4 s apart. The HUD shows a countdown and an arrow.
+- **Model contract:** PrimaryPart `Base`, Attachment `Nozzle`, optional `Dome`, `Lid`, `Gauge`.
+- **Flight:** out horizontally, then up to 120 studs above launch with a gentle wobble, hover 6 s, then escape in a puff. Position is a pure function of origin, spawn time, seed and now. At most 20 live.
+- **Contents:** rarity, creature and mutation are rolled on the server **at the pop**, with a pity timer (30 pops for Rare or better). The client never gets them earlier. Skins are random from one shared pool; size, speed, height and lifetime share one range.
+- **Aura:** at spawn the server decides whether a bubble holds a Legendary or Mythic and sends only an aura style (gold pulse, or swirling multicolour with sparkles). At most 2 aura bubbles.
+- **Events:** Bubble Storm changes only Config values.
 
 |#|Tool|Prompt|
 |---|---|---|
-|2.5a|[RS]|Build one base model: floor, 10 slot pads tagged Slot with a SlotIndex attribute, a collect pad and a door. Save it as BaseTemplate.|
-|2.5b|[CC]|Write a BaseService that gives each joining player a free base from 8 plot positions and clears it when they leave.|
-|2.5c|[CC]|Add a slot upgrade: +2 slots per upgrade, price from Config.Upgrades, max 30.|
+|B1|[CC]|One generator per cluster at a random GeneratorSpawnPoint, relocating every 10 min with a 15 s warning.|
+|B2|[CC]|Change the bubble path to a horizontal exit and a vertical rise to max height, a hover, then escape.|
+|B3|[CC]|Roll contents at pop with the pity timer, shared random skins, server-decided aura (max 2).|
+
+### C. Weapons and catching
+
+Two weapons that only pop bubbles and never damage players. A player holds one at a time and switches from the hotbar. The hub is a safe zone.
+
+| | Bubble Blaster (gun) | Sky Bow |
+|---|---|---|
+|Style|Rapid single shots, tracer|Hold to draw, arrow arcs|
+|Starter|4 shots/s, 150 studs, 12 magazine, 1.2 s reload|1 s draw, 250 studs, pierce 1, arrow gravity|
+|Upgrades|Range, fire rate, magazine, reload|Range, draw speed, pierce (1 to 4), arrow speed|
+
+**Hit validation:** the client sends only weapon id, aim direction and timestamp. The server checks fire rate and magazine or draw state, builds the shot from the character's server position, tests it against each live bubble's computed position (0.15 s lag forgiveness), and the first valid hit wins. Mobile gets light aim assist on the client only.
+
+**Pop result:** the creature goes to the popper's next free slot with a reveal screen; if full, to a 10-slot stash with a HUD warning. With the stash also full, shots do not pop bubbles.
+
+|#|Tool|Prompt|
+|---|---|---|
+|C1|[CC]|Bubble Blaster: fire rate, magazine, reload, tracer, mobile aim assist.|
+|C2|[CC]|Sky Bow: draw, arrow arc, pierce.|
+|C3|[CC]|Server hit validation through Net with rate limits and argument checks.|
+|C4|[CC]|Pop reveal; creature to a free slot or the stash.|
+
+### 2.5 Plot slots
+
+Each plot has 10 creature slots at start; upgrades add up to 30, and all 30 must fit inside a 60x60 stud plot. Plots are created and removed with the player (W4).
+
+|#|Tool|Prompt|
+|---|---|---|
+|2.5a|[RS]|Done. BaseTemplate with slot pads tagged by SlotIndex, a collect pad and a door.|
+|2.5b|[CC]|Done, then replaced by W4 (PlotService).|
+|2.5c|[CC]|Done. Slot upgrade: +2 slots per upgrade, price from Config.Upgrades, max 30. Sold through the catalog (E1).|
 
 ### 2.6 Feeding
 
@@ -247,36 +272,40 @@ Cash builds up per creature. Players step on the collect pad to grab it all, or 
 
 ### 2.9 Stealing
 
-Any player can enter an unlocked base, hold E on a creature for 1.5 seconds, and carry it. While carrying they move at 60% speed and glow red. Reaching their own base keeps it. Getting touched by the owner, or the carry lasting over 25 seconds, sends it home.
+Thieves jetpack in, hold E for 1.5 s on a creature's shield bubble to pop it, and carry the creature home at 60% speed while others chase them. Carrying drains jetpack fuel twice as fast, and a beacon marks the carried creature across the map. It returns to its owner if the owner touches the thief, a Foam Hammer hits, the thief falls or leaves, or the carry lasts over 25 seconds.
+
+**Safeguards:** 10 minute new player protection, 1 creature per raid, a per-victim cooldown, Base Lock, and Secret creatures cannot be stolen for their first 5 minutes. Offline players have no plot, so they cannot be robbed. The hub allows no stealing.
 
 |#|Tool|Prompt|
 |---|---|---|
-|2.9a|[CC]|Add a Steal ProximityPrompt (1.5 s hold) to creatures in other players' bases, hidden while the base is locked.|
+|2.9a|[CC]|Add a Steal ProximityPrompt (1.5 s hold) on a shield bubble around creatures in other players' plots, hidden while locked or protected.|
 |2.9b|[CC]|StealService: on steal, weld the creature above the thief's head, set walk speed to 60%, add a red highlight, and start a 25 s timer.|
-|2.9c|[CC]|If the thief enters their own base with a free slot, transfer ownership and keep growth level. If the owner touches the thief, or time runs out, return it home.|
-|2.9d|[CC]|Alert the owner instantly with a red screen flash, a sound and an arrow pointing at the thief.|
+|2.9c|[CC]|If the thief enters their own plot with a free slot, transfer ownership and keep growth level. If the owner touches the thief, or time runs out, return it home.|
+|2.9d|[CC]|Alert the owner instantly with the thief's name, a red screen flash, a sound and an arrow.|
 |2.9e|[CC]|Use roblox-security to make sure ownership changes only on the server and stealing cannot be spammed.|
+|X1|[CC]|Sky raids: shield bubble, double fuel drain while carrying, beacon, fall returns the creature, the safeguards above.|
+|X2|[CC]|Foam Hammer (knockback, no damage), Goo Trap (3 s stick), Decoy Creature, Tear Tokens, and the Revenge Mark: 10 minutes of a visible mark, +15% speed against the thief and a free steal-back.|
 
 ### 2.10 Base lock
 
-A lock button at the base door locks it for 60 seconds, then has a 30-second cooldown. Upgrades make the lock longer. This gives owners a defence and gives thieves a window.
+Two ways to lock: the free button at the plot door (60 s locked, then 30 s cooldown, with duration upgrades), and a paid Base Lock catalog item (60 s).
 
 |#|Tool|Prompt|
 |---|---|---|
-|2.10a|[RS]|Add a lock button part and a laser-wall part at each base door.|
+|2.10a|[RS]|Add a lock button part and a laser-wall part at the plot door.|
 |2.10b|[CC]|LockService: pressing the button locks for 60 s (laser wall solid, steal prompts off), then 30 s cooldown. Show a countdown on the door.|
-|2.10c|[CC]|Add lock duration upgrades: 60, 75, 90, 120 s in Config.Upgrades.|
+|2.10c|[CC]|Add lock duration upgrades: 60, 75, 90, 120 s, sold through the catalog.|
 
 ### 2.11 Mutations
 
-A mutation is a coloured version of a creature with a big income boost. It can happen on any level-up, with higher odds during weather events and with certain foods.
+A mutation is a coloured version of a creature with a big income boost. It can be rolled when a bubble pops or on any level-up, with higher odds during weather events and with certain foods.
 
 |Mutation|Income mult|Normal chance per level-up|How to raise it|
 |---|---|---|---|
 |Golden|2x|1%|Golden Hour event, Golden Burger|
 |Frozen|3x|0.5%|Snow event, Ice Cream|
 |Blazing|4x|0.3%|Heatwave event, Hot Sauce|
-|Rainbow|8x|0.05%|Rainbow event only|
+|Rainbow|8x|0.2% (1 in 500)|Rainbow Night event|
 
 |#|Tool|Prompt|
 |---|---|---|
@@ -311,46 +340,57 @@ At a cash goal, players can rebirth. They lose cash, creatures and upgrades but 
 
 ## World and gameplay
 
-One small server map: 8 bases in a ring around a central conveyor plaza. Everything is within a 15-second run, so stealing and chasing happen constantly. Server size: 8 players.
+A fixed map of floating islands above a cloud sea in the Brainrot Toon style, built from modular Blender pieces. One world per server, up to 24 players. Plots are the only part created and removed at run time.
+
+|Term|Meaning|
+|---|---|
+|Hub island|Spawn point with treadmills, shop, spin wheel, daily rewards. No popping, no stealing|
+|Island cluster|A group of ridges plus one generator zone (default 4)|
+|Ridge|A floating strip with up to 8 plot sockets|
+|Plot socket|Part tagged PlotSocket with a RidgeId attribute|
+|Plot|The player's base: slots, collect pad, name sign, spawn point|
+|Generator spawn point|Part tagged GeneratorSpawnPoint with a ClusterId attribute|
+
+**Plot lifecycle:** on join, a random free socket on the emptiest ridge; on leave, save, dissolve, free the socket; on rejoin, a new random socket. The player cap equals the sockets in use (24), with at least one spare ridge.
+
+**Jetpack:** hold jump to thrust; fuel drains in the air and refills on the ground. The basic jetpack reaches the nearest ridge but not the farthest; upgrades unlock far islands. Launch pads give an easy first hop. Falling respawns the player at their plot after 3 s and returns any carried creature. StreamingEnabled is on, each island its own model with a part budget. Movement runs under Roblox Server Authority.
+
+**World kit (W1):** island chunks in 3 sizes; straight, curved and end-cap ridge segments fitting 8 plots of 60x60; hub with 3 treadmill lanes, shop stall and spin stage; launch pad, 4 cloud puffs, rocks, crystals, trees, flags. Stud scale, one colour per mesh, under 3,000 triangles per piece and 25,000 per island, upright FBX (-Z forward, Y up) in assets/world/.
 
 ### 3.1 Session flow (first 10 minutes)
 
-1. Spawn in your own base with 100 cash, 20 bread crumbs and a free Common creature.
+1. Spawn on your own plot with 100 cash, 20 bread crumbs and a free Common creature.
 
-2. A 4-step arrow tutorial: buy a creature, throw food, collect cash, lock your door.
+2. A 4-step arrow tutorial: pop a bubble, throw food, collect cash, lock your door.
 
 3. First level-up within 60 seconds and first upgrade within 3 minutes, so early progress feels fast.
 
 4. First event countdown appears at minute 5.
 
-5. At minute 8 a nearby rich base is highlighted with a "Steal this?" hint, to teach stealing.
+5. At minute 8 a nearby rich plot is highlighted with a "Steal this?" hint, to teach stealing.
 
-### 3.2 Map layout
+### 3.2 Map layout (replaced in v2)
 
-|Zone|What is there|
-|---|---|
-|Conveyor plaza (centre)|The belt, the spawn sign showing next rare spawn, the event stage|
-|Base ring|8 bases, each with slots, collect pad, food stand, lock door, name sign|
-|Food Shop|NPC stall that sells foods for cash|
-|Upgrade Shop|Slots, lock time, walk speed, carry speed|
-|Rebirth Statue|Shows top rebirth player, opens the rebirth menu|
-|Leaderboard wall|Top cash per sec, top steals, top rebirths (global)|
+Steps 3.2a to 3.2e (flat plaza) are **replaced** by W1, W2 and W7.
+
+### W. World build steps
+
+Built on a plain-part block-out first (W3 to W6), then dressed with art (W1, W2, W7).
 
 |#|Tool|Prompt|
 |---|---|---|
-|3.2a|[FG]|Generate a top-down concept image of a cartoon arena map: central conveyor plaza, 8 colourful bases in a ring, a food stall, an upgrade stall, a statue, Brainrot Toon style.|
-|3.2b|[RS]|Block out the map with plain parts from the concept: plaza, 8 plot spots, shops, statue. Playtest run times between bases (target under 15 s).|
-|3.2c|[FG]|Generate 3D props in Brainrot Toon style: food stall, upgrade stall, giant pizza fountain, palm trees, fences, benches.|
-|3.2d|[RS]|Replace block-out parts with props, add lighting (bright, saturated, Future lighting) and a skybox.|
-|3.2e|[FG]|Generate a cartoon sky texture with pink and blue clouds for a Roblox skybox.|
+|W3|[CC]|Block-out of the hub and 2 clusters with 4 ridges of 8 tagged sockets and generator points; MapService validates tags and attributes, counts and shuffles sockets; pure Math/PlotAllocator with tests.|
+|W4|[CC]|PlotService replaces the BaseService plots: allocate, spawn at SpawnPoint, name sign, load creatures, save then dissolve on leave, full server, same-frame joins.|
+|W5|[CC]|Make the plot template fit a 60x60 socket with all 30 slots.|
+|W6|[CC]|Server Authority, jetpack, fuel HUD, launch pads, void respawn.|
+|W1|[CC] Blender|Build the world kit, show screenshots, export after approval.|
+|W2|[CC] Studio|Assemble the hub and clusters from the kit with the same tags; StreamingEnabled.|
+|W7|[CC] Studio|Sky lighting, cloud sea, skybox.|
+|W8|[RS]|8-player test: fill a ridge, no Output errors.|
 
-### 3.3 Shops (NPC stalls)
+### 3.3 Shop stall
 
-|#|Tool|Prompt|
-|---|---|---|
-|3.3a|[FG]|Generate 2 NPC shopkeeper characters in Brainrot Toon style: a chef taco and a robot banana. Rig them and add an idle wave animation.|
-|3.3b|[CC]|Add a ProximityPrompt on each shopkeeper that opens the Food Shop or Upgrade Shop UI.|
-|3.3c|[CC]|Server ShopService: validate and process food and upgrade purchases from Config prices.|
+The hub shop stall opens the catalog shop (E1). Steps 3.3b and 3.3c are **replaced** by E1; 3.3a (shopkeeper art) is optional.
 
 ### 3.4 Server events (every 15 minutes)
 
@@ -362,35 +402,40 @@ One random event runs for 3 minutes. A countdown is always on screen. Events are
 |Golden Hour|Golden mutation chance x10|
 |Snowstorm|Frozen mutation chance x10, slower walking|
 |Heatwave|Blazing mutation chance x10|
-|Rainbow Night (rare, 5%)|Only time Rainbow mutations can happen|
-|Lucky Belt|Conveyor rare odds x3|
+|Rainbow Night (rare, 5%)|Rainbow mutation chance raised (multiplier in Config)|
+|Lucky Bubbles|Rare bubble odds x3|
+|Bubble Storm|Shorter wave interval, bigger bursts|
 |Boss Brainrot|Giant boss appears (3.5)|
 
 |#|Tool|Prompt|
 |---|---|---|
 |3.4a|[CC]|EventService: every 15 min pick a weighted random event from Config.Events, run it for 3 min, and replicate the current event and time left to all clients.|
-|3.4b|[CC]|Implement each event effect by changing multipliers in one EventModifiers table that Feed, Growth and Conveyor services read.|
+|3.4b|[CC]|Implement each event effect by changing multipliers in one EventModifiers table that Feed, Growth and Bubble services read.|
 |3.4c|[CC]|Add event visuals: Taco Rain falling props, Golden Hour yellow light tint, Snowstorm snow particles, Heatwave heat haze, Rainbow Night rainbow sky.|
 |3.4d|[FG]|Generate a short looping music track for each event: upbeat Latin for Taco Rain, shiny chimes for Golden Hour, icy synth for Snowstorm.|
 |3.4e|[CC]|Add an admin command to force an event, for testing and live-ops (owner only).|
 
 ### 3.5 Boss Brainrot event
 
-A giant creature lands in the plaza. All players throw food at it together. When its hunger bar is full, everyone who hit it gets rewards based on damage share.
+A giant creature lands on the hub island. All players throw food at it together. When its hunger bar is full, everyone who hit it gets rewards based on damage share.
 
 |#|Tool|Prompt|
 |---|---|---|
 |3.5a|[FG]|Generate a huge boss creature in Brainrot Toon style: a giant angry hamburger with legs. Model, remesh under 8,000 triangles, rig, and animate idle, roar, eat and defeated.|
-|3.5b|[CC]|BossService: spawn the boss with a hunger bar of 1M x number of players. Every food hit fills the bar by its XP. Track contribution per player.|
+|3.5b|[CC]|BossService: spawn the boss on the hub with a hunger bar of 1M x number of players. Every food hit fills the bar by its XP. Track contribution per player.|
 |3.5c|[CC]|On defeat, give rewards by contribution: cash, food packs, and a 2% chance of an exclusive Boss creature for top 3.|
 |3.5d|[CC]|Show a boss hunger bar at the top of every screen and a top-contributors list.|
 
-### 3.6 Character movement
+### 3.6 Movement and speed
+
+Base walk speed 16, cap 48. Speed is a permanent stat: tiers bought with Speed Points and Cash (or Robux), plus temporary potions and the Taco (+20% for 10 s). Rebirth keeps 50% of the speed tier. A HUD speed meter and a Fastest Players leaderboard. The server alone sets WalkSpeed; speed cheats are blocked by Server Authority.
 
 |#|Tool|Prompt|
 |---|---|---|
-|3.6a|[CC]|Set base walk speed 18, add a speed upgrade (+1 per level, max 28) and a carry speed upgrade that raises the 60% carry speed to max 80%.|
+|3.6a|[CC]|Replaced by S1 and S2. The carry speed upgrade (60% up to 80%) stays and is sold through the catalog.|
 |3.6b|[CC]|Add a short dash (Q or a mobile button) with a 6 s cooldown, so chases feel fun.|
+|S1|[CC]|Hub treadmills (Slow, Fast, Turbo) paying Speed Points each second; higher tiers need a minimum speed tier; standing still pays less.|
+|S2|[CC]|Speed tiers, boosts, HUD meter, rebirth keeps part of the tier.|
 
 ## UI
 
@@ -429,15 +474,9 @@ Design for mobile first: most players are on phones. Big buttons along the botto
 |4.2d|[CC]|Build mobile Throw and Dash buttons with ContextActionService, shown only on touch devices.|
 |4.2e|[CC]|Build the event countdown and the announcement banner that slides in, holds 4 s, and slides out.|
 
-### 4.3 Shop panel
+### 4.3 Shop panel (built in E1)
 
-Tabs: Foods, Upgrades, Passes, Robux Items. Each card shows icon, name, effect, price and a Buy button that turns grey when you cannot afford it.
-
-|#|Tool|Prompt|
-|---|---|---|
-|4.3a|[CC]|Build the Shop panel with 4 tabs and a scrolling grid of item cards generated from Config.|
-|4.3b|[CC]|Cards for cash items call ShopService; cards for passes and dev products call MarketplaceService prompts.|
-|4.3c|[CC]|Add a Best Value ribbon and a sale price with strikethrough, driven by Config flags.|
+Tabs by catalog category. Each card shows icon, name, effect, a soft-currency price and a Robux price. Steps 4.3a to 4.3c are **replaced** by E1 and E2.
 
 ### 4.4 Creature Index (collection book)
 
@@ -475,11 +514,31 @@ Tap a creature in your base to see its stats and actions.
 |4.7a|[CC]|Settings panel with toggles: music, sound effects, low graphics (turns off particles), hide other players' announcements. Save to player data.|
 |4.7b|[CC]|Add a code redeem box in Settings that calls a server CodeService (codes from Config, one use per player).|
 
-## Monetization
+## Economy and monetization
 
-Money comes from many small, optional purchases that save time or add flair. Nothing sold for Robux should be impossible to earn by playing, so free players stay and fill servers for paying players to show off to.
+Money comes from many small, optional purchases. Every catalog item can be earned by playing or bought with Robux, so free players stay.
 
-### 5.1 Game passes (one-time)
+### E. One catalog, two ways to pay
+
+Every item lives in `Config.Catalog` with: id, category, name, rarity (display only), soft currency and price, Robux tier, effect or cosmetic data, unlock requirement, limited-time flag. One PurchaseService handles both ways to pay.
+
+|Currency|Earned from|Pays for|
+|---|---|---|
+|Cash|Creatures|Weapons and upgrades, plot slots, speed tiers, jetpack tiers|
+|Gems|Quests, spin, login, events|Skins, trails, looks|
+|Tear Tokens|Having a creature stolen|Goo Traps, Decoys, Foam Hammer|
+
+**Robux:** one developer product per price tier (25, 50, 99, 199, 399, 799). The server checks ownership, saves a short-lived purchase intent, then prompts. The receipt handler grants from the intent and records the receipt id; with no intent it grants Gems of equal value. Anything random bought with Robux (or Robux-bought currency) needs a PolicyService check and shown odds.
+
+**Skins and trails:** cosmetic only. One trail equipped; the server replicates its id and clients draw it, hidden beyond 150 studs.
+
+|#|Tool|Prompt|
+|---|---|---|
+|E1|[CC]|Config.Catalog, PurchaseService, Gems and Tear Tokens, shop UI, upgrades.|
+|E2|[CC]|Robux tiers, purchase intents, idempotent receipts, Gems fallback, policy checks.|
+|E3|[CC]|Weapon skins and trails.|
+
+### 5.1 Game passes (one-time, Robux only)
 
 |Pass|Price|Effect|
 |---|---|---|
@@ -487,50 +546,47 @@ Money comes from many small, optional purchases that save time or add flair. Not
 |2x Cash|199 R$|Permanent 2x income|
 |Auto Collect|149 R$|Pending cash goes to wallet automatically|
 |Auto Feeder|249 R$|Feeds creatures bread crumbs every 10 s, even offline growth|
-|Extra Slots|179 R$|+5 base slots|
+|Extra Slots|179 R$|+5 plot slots (within the 30 maximum layout)|
 |VIP|299 R$|Chat tag, gold name, 10% more cash, VIP lounge, daily VIP gift|
 |Fast Steal|99 R$|Steal hold time 1.5 s to 0.8 s|
 
-### 5.2 Developer products (buy many times)
+### 5.2 Consumables (catalog items)
 
-|Product|Price|Effect|
+|Item|Price|Effect|
 |---|---|---|
-|Skip Conveyor (instant rare roll)|10 R$|Next spawn is Rare or better|
-|Base Shield|25 R$|10 min no stealing|
-|Lucky Food Pack|15 R$|5 foods with 3x mutation chance|
-|Golden Burger|15 R$|Big XP food with Golden boost|
-|Cash Bundles|20 / 75 / 250 R$|Scale with player's cash per sec (e.g. 10, 45, 180 minutes of income)|
-|Streak Saver|5 R$|Keeps login streak after a missed day|
-|Revenge|19 R$|Teleport to the last thief and get the creature back|
-|Server Luck x2|49 R$|15 min of double rare odds for everyone in the server (buyer announced)|
+|Base Lock|25 R$ tier|60 s no stealing (replaces Base Shield)|
+|Lucky Food Pack|25 R$ tier|5 foods with 3x mutation chance|
+|Golden Burger|25 R$ tier|Big XP food with Golden boost|
+|Cash Bundles|25 / 99 / 199 R$ tiers|Scale with the player's cash per sec|
+|Streak Saver|25 R$ tier|Keeps login streak after a missed day|
+|Server Luck x2|50 R$ tier|15 min of double rare odds for everyone (buyer announced)|
 
-**Rules:** cash bundles must scale with progress or they stop selling. Server-wide boosts make other players thank the buyer, which is free advertising. Any random paid item must show its odds.
+Skip Conveyor and Revenge are **removed**: revenge is now a free steal-back.
+
+**Rules:** cash bundles must scale with progress. Server-wide boosts announce the buyer. Any random paid item must show its odds.
 
 ### 5.3 Build steps
 
 |#|Tool|Prompt|
 |---|---|---|
-|5.3a|[Hub]|Create each game pass and developer product in Creator Hub with icon, name and price. Copy their ids.|
-|5.3b|[FG]|Generate a 512x512 icon for each pass and product in Brainrot Toon style: 2x Cash shows a cash stack with 2x, Auto Feeder shows a robot spoon, Base Shield shows a glowing shield over a house.|
-|5.3c|[CC]|Add Config.Monetization with every pass id and product id plus its effect key.|
-|5.3d|[CC]|Write a MonetizationService using roblox-datastores and roblox-security: ProcessReceipt that grants products once using a saved purchase id list, and pass checks cached on join with UserOwnsGamePassAsync.|
-|5.3e|[CC]|Apply pass effects: 2x Cash to the pass mult, Auto Collect in IncomeService, Auto Feeder in FeedService, Extra Slots in BaseService.|
-|5.3f|[CC]|Implement each developer product effect as a function in a ProductHandlers table keyed by product id.|
+|5.3a|[Hub]|Create each game pass and one developer product per Robux tier in Creator Hub. Copy their ids.|
+|5.3b|[FG]|Generate a 512x512 icon for each pass and catalog item category.|
+|5.3c to 5.3f|[CC]|Replaced by E1 and E2 for products. Pass checks on join (UserOwnsGamePassAsync) and their effects (2x Cash, Auto Collect, Auto Feeder, Extra Slots) remain.|
 |5.3g|[CC]|Starter Pack popup: show once after the first 2 minutes of play for new players, with a 72-hour timer.|
 
 ### 5.4 Smart offers (when players are most likely to buy)
 
 |Moment|Offer|
 |---|---|
-|Right after being robbed|Base Shield and Revenge|
-|Base full|Extra Slots|
-|Just missed a Rare on the belt|Skip Conveyor|
+|Right after being robbed|Base Lock and Foam Hammer|
+|Plot full|Extra Slots|
+|An aura bubble escaped|Weapon upgrade|
 |Event starting|Lucky Food Pack|
 |Missed a login day|Streak Saver|
 
 |#|Tool|Prompt|
 |---|---|---|
-|5.4a|[CC]|Write an OfferService that listens for game moments (robbed, base full, missed rare, event start) and shows a small offer popup, at most one every 5 minutes per player.|
+|5.4a|[CC]|Write an OfferService that listens for game moments (robbed, plot full, aura bubble escaped, event start) and shows a small offer popup, at most one every 5 minutes per player.|
 |5.4b|[CC]|Log every offer shown and bought with AnalyticsService custom events so I can see which offers convert.|
 
 ### 5.5 Extra earners
@@ -602,7 +658,7 @@ One free spin per hour of playtime, plus spins from quests. 8 slices, odds shown
 
 ### 6.5 Quests
 
-3 daily quests and 3 weekly quests, rolled from a pool. Examples: feed 50 times, steal 3 creatures, reach level 5 on any creature, defend your base 5 times, hit the boss 100 times.
+3 daily quests and 3 weekly quests, rolled from a pool. Examples: pop 20 bubbles, pop a Legendary, feed 50 times, steal 3 creatures, reach level 5 on any creature, defend your base 5 times, hit the boss 100 times.
 
 |#|Tool|Prompt|
 |---|---|---|
@@ -618,7 +674,7 @@ One free spin per hour of playtime, plus spins from quests. 8 slices, odds shown
 |6.6b|[CC]|Give a one-time free Uncommon creature to players in the group (check with IsInGroup), with a Join Group button that shows the group.|
 |6.6c|[CC]|Add a like reward: a code shown on the loading screen and in the game description, redeemable once.|
 |6.6d|[CC]|Friend boost: +10% cash for each friend in the same server, max +50%. Add an Invite Friends button using SocialService.|
-|6.6e|[CC]|Global leaderboards with OrderedDataStore: highest cash per sec, most steals this week, most rebirths. Show them on the leaderboard wall. Reset the weekly board every Monday with a reward for top 100.|
+|6.6e|[CC]|Global leaderboards with OrderedDataStore: highest cash per sec, most steals this week, most rebirths, most pops, fastest players. Show them on the leaderboard wall. Reset the weekly board every Monday with a reward for top 100.|
 |6.6f|[CC]|Add a Steal Leaderboard title (Master Thief) for the weekly number one, shown above their head.|
 
 ### 6.7 Weekly update rhythm (live ops)
@@ -634,7 +690,7 @@ One free spin per hour of playtime, plus spins from quests. 8 slices, odds shown
 |#|Tool|Prompt|
 |---|---|---|
 |6.7a|[CC]|Add a version number and an Update Log panel that shows new content when a player first joins after an update.|
-|6.7b|[CC]|Add a limited-time flag in Config.Creatures (available from and to dates) so seasonal creatures leave the conveyor automatically.|
+|6.7b|[CC]|Add a limited-time flag in Config.Creatures (available from and to dates) so seasonal creatures leave the bubble pool automatically.|
 
 ## Data, security, performance and testing
 
@@ -657,7 +713,7 @@ What gets saved per player: cash, rebirths, creatures (id, level, xp, mutation, 
 |---|---|---|
 |7.2a|[CC]|Use roblox-security to audit every remote: validate types, distances and ownership, and add per-player rate limits.|
 |7.2b|[CC]|Make sure food XP is only granted for hits the server detects, never for a client message saying it hit.|
-|7.2c|[CC]|Add server checks for teleporting and speed hacks: flag players moving faster than their max speed plus a margin, and cancel their steal.|
+|7.2c|[CC]|Covered by Server Authority (W6): no separate speed or teleport check.|
 |7.2d|[CC]|Add an admin panel (owner and listed admin ids only) with kick, ban by DataStore, give cash, force event.|
 |7.2e|[CC]|Run /roblox-dev:review on the whole project and fix everything it reports as high severity.|
 
@@ -666,8 +722,8 @@ What gets saved per player: cash, rebirths, creatures (id, level, xp, mutation, 
 |#|Tool|Prompt|
 |---|---|---|
 |7.3a|[CC]|Use roblox-performance to check every RunService loop and connection for leaks, and make IncomeService tick once per second, not per frame.|
-|7.3b|[CC]|Turn on StreamingEnabled and set bases outside the player's range to stream out.|
-|7.3c|[CC]|Pool conveyor creature models and food projectiles instead of cloning and destroying each time.|
+|7.3b|[CC]|StreamingEnabled is turned on in W2; check that far plots stream out.|
+|7.3c|[CC]|Pool bubble visuals and food projectiles instead of cloning and destroying each time.|
 |7.3d|[CC]|Add a Low Graphics setting that removes particles and shadows on low-end phones.|
 
 ### 7.4 Testing
@@ -700,7 +756,7 @@ Sound and juice make a simple loop feel good, and the icon and thumbnail decide 
 |---|---|---|
 |8.2a|[CC]|Use roblox-ui to add squash and stretch tweens when creatures eat and level up.|
 |8.2b|[CC]|Add trail particles to thrown food and a splat decal when food misses.|
-|8.2c|[CC]|Add rarity glows around conveyor creatures: Epic purple, Legendary gold, Mythic red, Secret rainbow.|
+|8.2c|[CC]|Add rarity glows around plot creatures: Epic purple, Legendary gold, Mythic red, Secret rainbow.|
 |8.2d|[CC]|Add a loading screen with the logo, a tip line and a progress bar while assets preload with ContentProvider.|
 
 ### 8.3 Store page assets
