@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -225,6 +226,48 @@ function DataService.addCreature(player: Player, record: Types.CreatureRecord): 
 	end
 	table.insert(creatures, record)
 	return true
+end
+
+-- Adds a creature to the stash. False, changing nothing, if the player isn't
+-- loaded, the creature id is unknown or the stash is full.
+function DataService.addToStash(player: Player, record: Types.CreatureRecord): boolean
+	local profile = activeProfile(player)
+	if profile == nil or Config.Creatures[record.id] == nil then
+		return false
+	end
+	local stash = (profile.Data :: PlayerData).stash
+	if #stash >= Config.Collection.StashSize or Collection.find(stash, record.uid) then
+		return false
+	end
+	record.slot = 0
+	table.insert(stash, record)
+	return true
+end
+
+-- Removes an owned creature, from a slot or the stash. Returns it, or nil.
+function DataService.removeCreature(player: Player, uid: string): Types.CreatureRecord?
+	local profile = activeProfile(player)
+	if profile == nil then
+		return nil
+	end
+	local data = profile.Data :: PlayerData
+	for _, list in { data.creatures, data.stash } do
+		local index = Collection.find(list, uid)
+		if index then
+			return table.remove(list, index)
+		end
+	end
+	return nil
+end
+
+-- Moves stashed creatures into free slots. Returns those moved.
+function DataService.refillFromStash(player: Player, slotCount: number): { Types.CreatureRecord }
+	local profile = activeProfile(player)
+	if profile == nil then
+		return {}
+	end
+	local data = profile.Data :: PlayerData
+	return Collection.refill(data.creatures, data.stash, slotCount)
 end
 
 -- Bubbles ---------------------------------------------------------------------

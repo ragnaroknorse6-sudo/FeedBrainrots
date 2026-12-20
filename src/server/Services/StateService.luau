@@ -29,6 +29,12 @@ local ATTR_REBIRTHS = "Rebirths"
 -- How each ClientState key is read from the profile. Only these fields
 -- ever reach the client.
 local BUILDERS: { [ClientStateKey]: (data: PlayerData) -> any } = {
+	creatures = function(data)
+		return data.creatures
+	end,
+	stash = function(data)
+		return data.stash
+	end,
 	foods = function(data)
 		return data.foods
 	end,

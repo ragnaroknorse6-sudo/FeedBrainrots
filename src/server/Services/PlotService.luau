@@ -30,12 +30,15 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
+local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
+local Net = require(ReplicatedStorage.Shared.Net)
 local PlotAllocator = require(ReplicatedStorage.Shared.Math.PlotAllocator)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
+local StateService = require(ServerScriptService.Server.Services.StateService)
 
 type CreatureRecord = Types.CreatureRecord
 type PlayerData = Types.PlayerData
@@ -156,6 +159,11 @@ local function placeCreature(state: PlotState, ownerId: number, record: Creature
 	setRoaming(state, model)
 	model.Parent = state.creatureFolder
 	state.creatureModels[record.uid] = model
+end
+
+local function creaturesChanged(player: Player)
+	StateService.markDirty(player, "creatures")
+	StateService.markDirty(player, "stash")
 end
 
 -- Template ----------------------------------------------------------------------
@@ -298,6 +306,22 @@ local function spawnAtPlot(player: Player, state: PlotState, character: Model)
 	end
 end
 
+-- Moves stashed creatures into any free slots and shows them.
+local function refill(player: Player)
+	local state = plots[player]
+	local data = DataService.getData(player)
+	if state == nil or data == nil then
+		return
+	end
+	local moved = DataService.refillFromStash(player, slotCountFor(data))
+	for _, record in moved do
+		placeCreature(state, player.UserId, record)
+	end
+	if #moved > 0 then
+		creaturesChanged(player)
+	end
+end
+
 local function loadProfile(player: Player, data: PlayerData)
 	local state = plots[player]
 	if state == nil then
@@ -309,6 +333,7 @@ local function loadProfile(player: Player, data: PlayerData)
 			placeCreature(state, player.UserId, record)
 		end
 	end
+	refill(player)
 end
 
 local function addPlayer(player: Player)
@@ -371,43 +396,106 @@ end
 -- The lowest unlocked slot with no creature, or nil if the base is full.
 function PlotService.firstFreeSlot(player: Player): number?
 	local data = DataService.getData(player)
-	if data == nil then
-		return nil
-	end
-	local used: { [number]: true } = {}
-	for _, record in data.creatures do
-		used[record.slot] = true
-	end
-	for slot = 1, slotCountFor(data) do
-		if not used[slot] then
-			return slot
-		end
-	end
-	return nil
+	return if data then Collection.freeSlot(data.creatures, slotCountFor(data)) else nil
+end
+
+local function newRecord(creatureId: string, slot: number, mutation: string?): CreatureRecord
+	return {
+		uid = HttpService:GenerateGUID(false),
+		id = creatureId,
+		level = 1,
+		xp = 0,
+		mutation = mutation,
+		slot = slot,
+	}
 end
 
 -- Gives the player a new level-1 creature on their first free slot and
 -- shows it on their plot. Returns the record, or nil if the player has no
 -- base, no free slot, or the id is unknown. BuyService (2.4b) uses this.
-function PlotService.addCreature(player: Player, creatureId: string): CreatureRecord?
+function PlotService.addCreature(
+	player: Player,
+	creatureId: string,
+	mutation: string?
+): CreatureRecord?
 	local state = plots[player]
 	local slot = PlotService.firstFreeSlot(player)
 	if state == nil or slot == nil then
 		return nil
 	end
-	local record: CreatureRecord = {
-		uid = HttpService:GenerateGUID(false),
-		id = creatureId,
-		level = 1,
-		xp = 0,
-		mutation = nil,
-		slot = slot,
-	}
+	local record = newRecord(creatureId, slot, mutation)
 	if not DataService.addCreature(player, record) then
 		return nil
 	end
 	placeCreature(state, player.UserId, record)
+	creaturesChanged(player)
 	return record
+end
+
+-- Whether a popped creature has somewhere to go.
+function PlotService.hasRoom(player: Player): boolean
+	local data = DataService.getData(player)
+	if data == nil or plots[player] == nil then
+		return false
+	end
+	return PlotService.firstFreeSlot(player) ~= nil or #data.stash < Config.Collection.StashSize
+end
+
+-- A popped creature: onto a free slot, else into the stash. Returns the record
+-- (nil if there was no room) and whether it was stashed.
+function PlotService.receiveCreature(
+	player: Player,
+	creatureId: string,
+	mutation: string?
+): (CreatureRecord?, boolean)
+	local placed = PlotService.addCreature(player, creatureId, mutation)
+	if placed then
+		return placed, false
+	end
+	local record = newRecord(creatureId, 0, mutation)
+	if not DataService.addToStash(player, record) then
+		return nil, false
+	end
+	creaturesChanged(player)
+	return record, true
+end
+
+-- Sells an owned creature for part of its price, then refills from the stash.
+function PlotService.sellCreature(player: Player, uid: string): boolean
+	local data = DataService.getData(player)
+	local state = plots[player]
+	if data == nil or state == nil then
+		return false
+	end
+	local record: CreatureRecord? = nil
+	for _, list in { data.creatures, data.stash } do
+		local index = Collection.find(list, uid)
+		if index then
+			record = list[index]
+		end
+	end
+	local def = if record then Config.Creatures[record.id] else nil
+	local value = if def then Collection.sellValue(def.price, Config.Collection.SellRatio) else nil
+	if value == nil or DataService.removeCreature(player, uid) == nil then
+		return false
+	end
+	DataService.addCash(player, value)
+	local model = state.creatureModels[uid]
+	if model then
+		state.creatureModels[uid] = nil
+		model:Destroy()
+	end
+	creaturesChanged(player)
+	refill(player)
+	return true
+end
+
+local function isCreatureAction(value: unknown): boolean
+	if typeof(value) ~= "table" then
+		return false
+	end
+	local payload = value :: { [any]: any }
+	return payload.action == "Sell" and typeof(payload.uid) == "string" and #payload.uid <= 64
 end
 
 -- Buys the next slot upgrade (+slotsPerLevel slots) at its Config price.
@@ -428,6 +516,7 @@ function PlotService.tryUpgradeSlots(player: Player): (boolean, string?)
 	end
 	DataService.addUpgradeLevel(player, "slots")
 	setSlotCount(state, slotCountFor(data))
+	refill(player)
 	return true, nil
 end
 
@@ -499,6 +588,13 @@ function PlotService.init()
 	plotsFolder.Parent = Workspace
 
 	DataService.ProfileLoaded:Connect(loadProfile)
+	Net.on("CreatureAction", {
+		rate = Config.Collection.ActionRate,
+		burst = Config.Collection.ActionBurst,
+		validate = isCreatureAction,
+	}, function(player: Player, payload: Types.CreatureActionPayload)
+		PlotService.sellCreature(player, payload.uid)
+	end)
 end
 
 function PlotService.start()

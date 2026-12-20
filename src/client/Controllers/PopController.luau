@@ -1,0 +1,326 @@
+--!strict
+-- What a pop looks and sounds like (step C4): a burst for every popped bubble;
+-- for your own, the full-screen reveal, a money popup and a camera punch on
+-- Rare or better. Also the rare-pop banner and short messages.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Types = require(ReplicatedStorage.Shared.Types)
+local BubbleController = require(script.Parent.BubbleController)
+
+local FX = Config.Collection
+
+local PopController = {}
+
+local popped: { [number]: Vector3 } = {} -- where recent bubbles popped
+local burstParts: { BasePart } = {}
+local nextBurst = 0
+local rng = Random.new()
+local players: { [string]: AudioPlayer } = {}
+
+local reveal: Frame
+local viewport: ViewportFrame
+local viewCamera: Camera
+local title: TextLabel
+local subtitle: TextLabel
+local note: TextLabel
+local banner: TextLabel
+local toast: TextLabel
+local revealUse, bannerUse, toastUse = 0, 0, 0
+local baseFov: number? = nil
+
+local function play(name: string)
+	local player = players[name]
+	if player then
+		player.TimePosition = 0
+		player:Play()
+	end
+end
+
+-- A 2D player per sound that has a real asset id.
+local function loadSound(name: string)
+	local id = Config.Sounds[name]
+	if id == nil or id == "rbxassetid://0" then
+		return
+	end
+	local output = SoundService:FindFirstChildOfClass("AudioDeviceOutput")
+	if output == nil then
+		output = Instance.new("AudioDeviceOutput")
+		output.Parent = SoundService
+	end
+	local player = Instance.new("AudioPlayer")
+	player.AssetId = id
+	player.Parent = SoundService
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = player
+	wire.TargetInstance = output
+	wire.Parent = player
+	players[name] = player
+end
+
+local function label(parent: Instance, name: string, position: number, height: number): TextLabel
+	local made = Instance.new("TextLabel")
+	made.Name = name
+	made.AnchorPoint = Vector2.new(0.5, 0)
+	made.Position = UDim2.fromScale(0.5, position)
+	made.Size = UDim2.fromScale(0.8, height)
+	made.BackgroundTransparency = 1
+	made.TextColor3 = Color3.new(1, 1, 1)
+	made.TextStrokeTransparency = 0.3
+	made.Font = Enum.Font.FredokaOne
+	made.TextScaled = true
+	made.Parent = parent
+	return made
+end
+
+local function screen(name: string, order: number): ScreenGui
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = order
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	return gui
+end
+
+-- Nothing here takes input: frames and labels let taps and clicks through.
+local function buildUi()
+	local revealGui = screen("PopReveal", 5)
+	reveal = Instance.new("Frame")
+	reveal.Name = "Glow"
+	reveal.Size = UDim2.fromScale(1, 1)
+	reveal.BorderSizePixel = 0
+	reveal.Visible = false
+	reveal.Parent = revealGui
+	-- The rarity colour glows in from the top and bottom, clear in the middle.
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.25),
+		NumberSequenceKeypoint.new(0.5, 0.92),
+		NumberSequenceKeypoint.new(1, 0.25),
+	})
+	gradient.Parent = reveal
+
+	viewport = Instance.new("ViewportFrame")
+	viewport.AnchorPoint = Vector2.new(0.5, 0.5)
+	viewport.Position = UDim2.fromScale(0.5, 0.42)
+	viewport.Size = UDim2.fromScale(0.45, 0.45)
+	viewport.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	viewport.BackgroundTransparency = 1
+	viewport.Parent = revealGui
+	viewport.Visible = false
+	viewCamera = Instance.new("Camera")
+	viewCamera.FieldOfView = 30
+	viewCamera.Parent = viewport
+	viewport.CurrentCamera = viewCamera
+
+	title = label(revealGui, "Title", 0.66, 0.08)
+	subtitle = label(revealGui, "Subtitle", 0.74, 0.05)
+	note = label(revealGui, "Note", 0.8, 0.04)
+	title.Visible, subtitle.Visible, note.Visible = false, false, false
+
+	local messageGui = screen("PopMessages", 6)
+	banner = label(messageGui, "Banner", 0.12, 0.05)
+	toast = label(messageGui, "Toast", 0.19, 0.045)
+	banner.Visible, toast.Visible = false, false
+end
+
+local function setRevealVisible(visible: boolean)
+	reveal.Visible = visible
+	viewport.Visible = visible
+	title.Visible = visible
+	subtitle.Visible = visible
+	note.Visible = visible
+end
+
+local function showModel(creatureId: string)
+	for _, child in viewport:GetChildren() do
+		if child:IsA("Model") then
+			child:Destroy()
+		end
+	end
+	local folder = ReplicatedStorage:FindFirstChild(Config.Bubbles.CreatureModelsFolder)
+	local def = Config.Creatures[creatureId]
+	local source = if folder and def then folder:FindFirstChild(def.modelName) else nil
+	if source == nil or not source:IsA("Model") then
+		return
+	end
+	local model = source:Clone()
+	CreatureVisuals.applyColours(model, creatureId)
+	model.Parent = viewport
+	local box, size = model:GetBoundingBox()
+	local back = size.Magnitude / 2 / math.tan(math.rad(viewCamera.FieldOfView / 2))
+	-- Creatures face -Z, so look from in front.
+	local eye = box.Position + Vector3.new(0.35, 0.25, -1).Unit * back
+	viewCamera.CFrame = CFrame.lookAt(eye, box.Position)
+end
+
+local function punch()
+	local camera = Workspace.CurrentCamera
+	if camera == nil or baseFov then
+		return
+	end
+	local fov = camera.FieldOfView
+	baseFov = fov
+	local info =
+		TweenInfo.new(FX.PunchSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
+	local tween = TweenService:Create(camera, info, { FieldOfView = fov - FX.PunchDegrees })
+	tween.Completed:Once(function()
+		camera.FieldOfView = fov
+		baseFov = nil
+	end)
+	tween:Play()
+end
+
+-- "+$3/s" rising from where the bubble was.
+local function popup(position: Vector3, text: string, color: Color3)
+	local anchor = Instance.new("Part")
+	anchor.Name = "PopNumber"
+	anchor.Anchored = true
+	anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = false, false, false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.one
+	anchor.Position = position
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(160, 40)
+	gui.AlwaysOnTop = true
+	gui.Parent = anchor
+	local made = label(gui, "Number", 0, 1)
+	made.Size = UDim2.fromScale(1, 1)
+	made.Text = text
+	made.TextColor3 = color
+	anchor.Parent = Workspace
+	TweenService:Create(anchor, TweenInfo.new(FX.PopupSeconds), {
+		Position = position + Vector3.yAxis * FX.PopupRise,
+	}):Play()
+	task.delay(FX.PopupSeconds, anchor.Destroy, anchor)
+end
+
+local function burst(position: Vector3)
+	for _ = 1, FX.BurstParts do
+		nextBurst = nextBurst % #burstParts + 1
+		local part = burstParts[nextBurst]
+		part.Position = position
+		part.Size = Vector3.one * FX.BurstSize
+		part.Transparency = 0.2
+		TweenService:Create(part, TweenInfo.new(FX.BurstSeconds, Enum.EasingStyle.Quad), {
+			Position = position + rng:NextUnitVector() * Config.Bubbles.Look.Diameter,
+			Size = Vector3.zero,
+			Transparency = 1,
+		}):Play()
+	end
+end
+
+local function onPopped(bubbleId: number, position: Vector3)
+	popped[bubbleId] = position
+	task.delay(FX.RevealSeconds, function()
+		popped[bubbleId] = nil
+	end)
+	burst(position)
+	play("BubblePop")
+end
+
+local function onReveal(payload: Types.PopRevealPayload)
+	local def = Config.Creatures[payload.creatureId]
+	local rarity = Config.Rarities[payload.rarity :: Types.RarityId]
+	if def == nil or rarity == nil then
+		return
+	end
+	local mutation = payload.mutation
+	reveal.BackgroundColor3 = rarity.color
+	title.Text = def.displayName
+	title.TextColor3 = rarity.color
+	subtitle.Text = if mutation then `{rarity.displayName} - {mutation}` else rarity.displayName
+	local mutationColor = if mutation then (FX.MutationColors :: any)[mutation] else nil
+	subtitle.TextColor3 = mutationColor or Color3.new(1, 1, 1)
+	note.Text = if payload.stashed
+		then `Base full! Sent to stash ({payload.stashCount}/{FX.StashSize})`
+		else `+${def.baseIncome}/s`
+	showModel(payload.creatureId)
+	setRevealVisible(true)
+
+	revealUse += 1
+	local use = revealUse
+	task.delay(FX.RevealSeconds, function()
+		if use == revealUse then
+			setRevealVisible(false)
+		end
+	end)
+
+	local position = popped[payload.bubbleId]
+	if position then
+		popup(position, `+${def.baseIncome}/s`, rarity.color)
+	end
+	if FX.PunchRarities[payload.rarity] then
+		punch()
+		play("RarePop")
+	end
+end
+
+local function onAnnouncement(payload: Types.AnnouncementPayload)
+	local def = Config.Creatures[payload.creatureId]
+	if def == nil then
+		return
+	end
+	local rarity = Config.Rarities[def.rarity]
+	banner.Text = `{payload.playerName} popped a {rarity.displayName} {def.displayName}!`
+	banner.TextColor3 = rarity.color
+	banner.Visible = true
+	bannerUse += 1
+	local use = bannerUse
+	task.delay(FX.BannerSeconds, function()
+		if use == bannerUse then
+			banner.Visible = false
+		end
+	end)
+end
+
+local function onToast(payload: Types.ToastPayload)
+	toast.Text = payload.text
+	toast.Visible = true
+	toastUse += 1
+	local use = toastUse
+	task.delay(FX.BannerSeconds, function()
+		if use == toastUse then
+			toast.Visible = false
+		end
+	end)
+end
+
+function PopController.init()
+	local folder = Instance.new("Folder")
+	folder.Name = "PopBursts"
+	for i = 1, FX.BurstPool do
+		local part = Instance.new("Part")
+		part.Shape = Enum.PartType.Ball
+		part.Anchored = true
+		part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+		part.CastShadow = false
+		part.Material = Enum.Material.Neon
+		part.Color = FX.BurstColor
+		part.Transparency = 1
+		part.Parent = folder
+		burstParts[i] = part
+	end
+	folder.Parent = Workspace
+	BubbleController.Popped:Connect(onPopped)
+end
+
+function PopController.start()
+	buildUi()
+	loadSound("BubblePop")
+	loadSound("RarePop")
+	Net.listen("PopReveal", onReveal)
+	Net.listen("Announcement", onAnnouncement)
+	Net.listen("Toast", onToast)
+end
+
+return PopController

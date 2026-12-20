@@ -8,6 +8,8 @@ local Sounds: { [string]: string } = {
 	SunMoonKingEat = "rbxassetid://0",
 	SunMoonKingHappy = "rbxassetid://0",
 	SunMoonKingJump = "rbxassetid://0",
+	BubblePop = "rbxassetid://0",
+	RarePop = "rbxassetid://0",
 }
 
 return Sounds

@@ -52,6 +52,7 @@ local DEFAULTS: PlayerData = deepFreeze({
 	cash = Config.Gameplay.StartingCash,
 	rebirths = 0,
 	creatures = {},
+	stash = {},
 	foods = deepCopy(Config.Gameplay.StartingFoods) :: { [string]: number },
 	upgrades = {
 		slots = 0,

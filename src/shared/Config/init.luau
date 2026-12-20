@@ -27,6 +27,7 @@ local Config = {
 	Mutations = require(script.Mutations),
 	Pop = require(script.Pop),
 	Catalog = require(script.Catalog),
+	Collection = require(script.Collection),
 	Weapons = require(script.Weapons),
 	Upgrades = require(script.Upgrades),
 	Prices = require(script.Prices),

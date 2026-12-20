@@ -56,6 +56,7 @@ export type ServerToClient =
 	| "BubblePopped"
 	| "ShotResult"
 	| "ArrowShot"
+	| "PopReveal"
 
 export type RemoteName = ClientToServer | ServerToClient
 export type Direction = "ClientToServer" | "ServerToClient"
@@ -103,6 +104,7 @@ local SERVER_TO_CLIENT: { ServerToClient } = {
 	"BubblePopped",
 	"ShotResult",
 	"ArrowShot",
+	"PopReveal",
 }
 
 local directions: { [string]: Direction } = {}

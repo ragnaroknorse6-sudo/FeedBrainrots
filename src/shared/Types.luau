@@ -122,6 +122,33 @@ export type ArrowShotPayload = {
 	velocity: Vector3,
 }
 
+-- PopReveal (server -> the popper): what was in the bubble.
+export type PopRevealPayload = {
+	bubbleId: number,
+	creatureId: string,
+	rarity: string,
+	mutation: string?,
+	stashed: boolean, -- the base was full
+	stashCount: number,
+}
+
+-- Announcement (server -> everyone): a rare pop.
+export type AnnouncementPayload = {
+	playerName: string,
+	creatureId: string,
+}
+
+-- Toast (server -> one player): a short message.
+export type ToastPayload = {
+	text: string,
+}
+
+-- CreatureAction (client -> server).
+export type CreatureActionPayload = {
+	action: "Sell",
+	uid: string,
+}
+
 -- Keys of PlayerData.upgrades.
 export type UpgradeKey = "slots" | "lockTime" | "walkSpeed" | "carrySpeed"
 
@@ -150,6 +177,7 @@ export type PlayerData = {
 	cash: number,
 	rebirths: number,
 	creatures: { CreatureRecord },
+	stash: { CreatureRecord }, -- popped while the base was full; slot = 0
 	foods: { [string]: number }, -- Config.Foods key -> count
 	upgrades: {
 		slots: number, -- levels bought
@@ -202,6 +230,8 @@ export type PlayerData = {
 -- messages holding only the keys that changed; each key replaces the
 -- client's copy whole.
 export type ClientState = {
+	creatures: { CreatureRecord },
+	stash: { CreatureRecord },
 	foods: { [string]: number },
 	quests: {
 		daily: { QuestProgress },
@@ -225,6 +255,8 @@ export type ClientState = {
 
 export type ClientStateKey =
 	"foods"
+	| "creatures"
+	| "stash"
 	| "quests"
 	| "settings"
 	| "index"

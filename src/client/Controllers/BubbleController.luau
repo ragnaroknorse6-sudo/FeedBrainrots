@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local BubblePath = require(ReplicatedStorage.Shared.Math.BubblePath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BubbleVisual = require(script.Parent.Parent.Bubbles.BubbleVisual)
 local WaveFeed = require(script.Parent.Parent.Bubbles.WaveFeed)
@@ -31,6 +32,9 @@ local PATH = Config.Bubbles.Path
 local LIFETIME = BubblePath.lifetime(PATH)
 
 local BubbleController = {}
+
+-- Fires as a bubble is popped: its id and where it was.
+BubbleController.Popped = Signal.new() :: Signal.Signal<number, Vector3>
 
 local entries: { Entry } = {}
 local byId: { [number]: Entry } = {}
@@ -61,12 +65,14 @@ local function onBubbleSpawned(payload: BubbleSpawnedPayload)
 	byId[payload.id] = entry
 end
 
--- Gone at once; the pop effect and sound come with step C4.
+-- Gone at once; PopController draws the pop.
 local function onBubblePopped(payload: BubblePoppedPayload)
 	local entry = byId[payload.id]
 	if entry == nil then
 		return
 	end
+	local age = Workspace:GetServerTimeNow() - entry.spawnTime
+	BubbleController.Popped:Fire(entry.id, BubblePath.positionAt(entry.launch, PATH, age))
 	BubbleVisual.destroy(entry.visual)
 	byId[payload.id] = nil
 	local index = table.find(entries, entry)

@@ -17,8 +17,10 @@
 -- 4. Plan the next wave.
 --
 -- A pop (pop, popNearest) rolls rarity, creature and mutation then, with the
--- player's pity count, and tells every client with BubblePopped. Giving the
--- creature to the player is step C4.
+-- player's pity count, and tells every client with BubblePopped. The creature
+-- goes to the popper's base or stash (PlotService) and PopReveal tells them;
+-- Legendary and better are announced to everyone. With no room for it, the
+-- bubble doesn't pop.
 --
 -- The server holds no bubble instances: a bubble is its spawn data, and
 -- BubblePath gives its position at any time, so every client draws it in
@@ -51,6 +53,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
+local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local PlaceholderGenerator = require(ServerScriptService.Server.World.PlaceholderGenerator)
 
 type WaveIncomingPayload = Types.WaveIncomingPayload
@@ -94,6 +97,7 @@ local nextGeneratorId = 0
 local live: { LiveBubble } = {}
 local waves: { [Generator]: Wave } = {} -- each generator's coming or firing wave
 local nextBubbleId = 0
+local warnedAt: { [Player]: number } = {} -- last "full" warning
 
 -- Setup ------------------------------------------------------------------------
 
@@ -364,11 +368,25 @@ function BubbleService.raycast(
 	return bestId, bestDistance
 end
 
--- Pops a live bubble for `player` and rolls what was inside. Nil if the bubble
--- is gone or the player's data isn't loaded. Callers check the hit first.
+-- Tells a player their base and stash are full, but not on every shot.
+local function warnFull(player: Player)
+	local now = os.clock()
+	if now - (warnedAt[player] or -math.huge) >= Config.Collection.FullWarningSeconds then
+		warnedAt[player] = now
+		Net.fire(player, "Toast", { text = "Base and stash full! Sell a creature." })
+	end
+end
+
+-- Pops a live bubble for `player`, rolls what was inside and gives it to them.
+-- Nil if the bubble is gone, the player's data isn't loaded or they have no
+-- room. Callers check the hit first.
 function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 	local data = DataService.getData(player)
 	if data == nil then
+		return nil
+	end
+	if not PlotService.hasRoom(player) then
+		warnFull(player)
 		return nil
 	end
 	for index, bubble in live do
@@ -381,6 +399,25 @@ function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 		live[#live] = nil
 		DataService.recordPop(player, result.pity)
 		Net.fireAll("BubblePopped", { id = bubbleId })
+		local record, stashed =
+			PlotService.receiveCreature(player, result.creatureId, result.mutation)
+		local after = DataService.getData(player)
+		if record and after then
+			Net.fire(player, "PopReveal", {
+				bubbleId = bubbleId,
+				creatureId = result.creatureId,
+				rarity = result.rarity,
+				mutation = result.mutation,
+				stashed = stashed,
+				stashCount = #after.stash,
+			})
+			if Config.Collection.AnnounceRarities[result.rarity] then
+				Net.fireAll("Announcement", {
+					playerName = player.DisplayName,
+					creatureId = result.creatureId,
+				})
+			end
+		end
 		return result
 	end
 	return nil
@@ -423,6 +460,9 @@ function BubbleService.start()
 	end
 
 	Players.PlayerAdded:Connect(sendSnapshot)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		warnedAt[player] = nil
+	end)
 	DebugService.PopRequested:Connect(popNearest)
 	RunService.Heartbeat:Connect(step)
 end
