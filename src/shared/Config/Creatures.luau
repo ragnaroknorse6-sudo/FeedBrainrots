@@ -41,7 +41,7 @@ local Creatures: { [string]: CreatureDef } = {
 		rarity = "Common",
 		price = 200,
 		baseIncome = 3,
-		modelName = "MuggloSippito",
+		modelName = "PagodaPanda",
 		favouriteFood = "Taco",
 	},
 	SockitoStinko = {
@@ -50,7 +50,7 @@ local Creatures: { [string]: CreatureDef } = {
 		rarity = "Common",
 		price = 500,
 		baseIncome = 5,
-		modelName = "SockitoStinko",
+		modelName = "CanoeGondolier",
 		favouriteFood = "BreadCrumb",
 	},
 
@@ -61,7 +61,7 @@ local Creatures: { [string]: CreatureDef } = {
 		rarity = "Uncommon",
 		price = 1_000,
 		baseIncome = 15,
-		modelName = "BananitoBallerino",
+		modelName = "RhinoConductor",
 		favouriteFood = "Taco",
 	},
 	CactoniHuggini = {
@@ -70,7 +70,7 @@ local Creatures: { [string]: CreatureDef } = {
 		rarity = "Uncommon",
 		price = 4_000,
 		baseIncome = 30,
-		modelName = "CactoniHuggini",
+		modelName = "QueenBee",
 		favouriteFood = "IceCream",
 	},
 	LampadinoFlickero = {
@@ -79,7 +79,7 @@ local Creatures: { [string]: CreatureDef } = {
 		rarity = "Uncommon",
 		price = 10_000,
 		baseIncome = 60,
-		modelName = "LampadinoFlickero",
+		modelName = "LighthouseSeahorse",
 		favouriteFood = "Taco",
 	},
 
@@ -90,7 +90,7 @@ local Creatures: { [string]: CreatureDef } = {
 		rarity = "Rare",
 		price = 25_000,
 		baseIncome = 200,
-		modelName = "FridgerinoGrumpo",
+		modelName = "BuffaloLocomotive",
 		favouriteFood = "IceCream",
 	},
 	WasherinoSpinnolo = {
@@ -99,7 +99,7 @@ local Creatures: { [string]: CreatureDef } = {
 		rarity = "Rare",
 		price = 150_000,
 		baseIncome = 800,
-		modelName = "WasherinoSpinnolo",
+		modelName = "CarouselHorse",
 		favouriteFood = "HotSauce",
 	},
 
@@ -110,7 +110,7 @@ local Creatures: { [string]: CreatureDef } = {
 		rarity = "Epic",
 		price = 500_000,
 		baseIncome = 3_000,
-		modelName = "CapybaraTurbina",
+		modelName = "StarButterfly",
 		favouriteFood = "HotSauce",
 	},
 	PinguinoTrombonino = {
@@ -119,7 +119,7 @@ local Creatures: { [string]: CreatureDef } = {
 		rarity = "Epic",
 		price = 3_000_000,
 		baseIncome = 12_000,
-		modelName = "PinguinoTrombonino",
+		modelName = "SunMoonKing",
 		favouriteFood = "IceCream",
 	},
 

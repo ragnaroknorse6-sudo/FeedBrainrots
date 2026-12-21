@@ -7,6 +7,7 @@
 -- get them back). The sky (and the water in it) is left alone, and no terrain is
 -- filled.
 
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -377,18 +378,31 @@ local function island(
 	name: string,
 	at: CFrame,
 	scale: number,
-	parent: Instance
+	parent: Instance,
+	keep: boolean? -- full detail however far
 ): Model
 	local copy = source_:Clone()
 	copy.Name = name
 	copy:ScaleTo(copy:GetScale() * scale)
 	copy:PivotTo(at)
-	local far = parent == floaters and at.Position.Magnitude > Scenery.FarDistance
+	local far = not keep and parent == floaters and at.Position.Magnitude > Scenery.FarDistance
 	for _, part in copy:GetDescendants() do
 		if parent == floaters and part:IsA("MeshPart") then
-			part.CanCollide = false
-			part.CanQuery = false
+			local landable = any(part, Scenery.Surfaces.Landable)
+			part.CanCollide = landable
+			part.CanQuery = landable
+			-- Collision that follows the hills, not one hull over the whole top.
+			-- Set on the copy: a clone does not keep the template's setting.
+			if landable then
+				part.CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+			end
 			part.CastShadow = false
+			-- Roblox's automatic detail turns these low-poly at the distances they
+			-- are seen from. The far ones are left alone: they are in haze, and full
+			-- detail on all of them is too much for phones.
+			if not far then
+				part.RenderFidelity = Enum.RenderFidelity.Precise
+			end
 			if far and any(part, Scenery.FarDropParts) then
 				part:Destroy()
 			end
@@ -546,7 +560,7 @@ for arena, bearing in World.ArenaBearingsDegrees do
 	local height = World.ArenaHeights[arena]
 	raise(parent, height)
 	local centre = direction(bearing) * World.ArenaDistance + Vector3.yAxis * height
-	baseIsland(parent, `Arena{arena}`, centre, bearing, 1)
+	baseIsland(parent, `Arena{arena}`, centre, bearing, World.ArenaScale)
 end
 
 local Sea = Mist.Sea
@@ -581,10 +595,65 @@ for x = -steps, steps do
 	end
 end
 
+-- A launch pad and a secret lair marker on a secondary island, both set on its
+-- ground.
+local pads, lairs = model("Pads", root), folder("Lairs", root)
+local lairCount = 0
+local padCount = 0
+local function furnish(copy: Model, position: Vector3, withLair: boolean)
+	local Pad = Scenery.SecondaryPad
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { copy }
+	local function surfaceAt(at: Vector3): Vector3
+		local from = Vector3.new(at.X, position.Y + Pad.RayHeight, at.Z)
+		local hit = workspace:Raycast(from, -Vector3.yAxis * 2 * Pad.RayHeight, params)
+		assert(hit, `no ground on {copy.Name}`)
+		return hit.Position
+	end
+
+	if withLair then
+		lairCount += 1
+		local lair = Instance.new("Part")
+		lair.Name = `SecretLair{lairCount}`
+		lair.Size = World.LairSize
+		lair.Position = surfaceAt(position) + Vector3.yAxis * World.LairSize.Y / 2
+		lair.Transparency = World.MarkerTransparency
+		scenic(lair, lairs)
+		lair:SetAttribute(World.LairIdAttribute, lairCount)
+		CollectionService:AddTag(lair, World.SecretLairTag)
+	end
+
+	local source_ = ServerStorage:FindFirstChild(World.PadTemplateName)
+	assert(source_ and source_:IsA("Model"), "run studio_setup.luau first: no launch pad")
+	padCount += 1
+	local pad = source_:Clone()
+	pad.Name = `LaunchPad{padCount}`
+	pad:ScaleTo(Pad.Scale)
+	local towardsHub = -Vector3.new(position.X, 0, position.Z).Unit
+	local out = copy:GetExtentsSize().X / 2 * Pad.Out
+	local foot = surfaceAt(position + towardsHub * out)
+	pad:PivotTo(CFrame.new(foot - Vector3.yAxis * World.LaunchPadSink * Pad.Scale))
+	pad.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	CollectionService:AddTag(pad, Config.Drop.Launch.PadTag)
+	pad.Parent = pads
+end
+
 for index, entry in Scenery.Floaters do
 	local position = direction(entry.bearing) * entry.distance + Vector3.yAxis * entry.height
 	local at = CFrame.new(position) * CFrame.Angles(0, math.rad(entry.yaw), 0)
-	island(floaterTemplates[entry.island], `Island{entry.island}{index}`, at, entry.scale, floaters)
+	local copy = island(
+		floaterTemplates[entry.island],
+		`Island{entry.island}{index}`,
+		at,
+		entry.scale,
+		floaters,
+		entry.secondary
+	)
+	-- Every big island gets a pad; only the secondary ones also get a lair.
+	if entry.secondary or entry.scale >= Scenery.SecondaryPad.MinScale then
+		furnish(copy, position, entry.secondary == true)
+	end
 	mist(
 		source(
 			`Island{index}Mist`,

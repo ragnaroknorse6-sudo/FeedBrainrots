@@ -17,10 +17,9 @@
 -- 4. Plan the next wave.
 --
 -- A pop (pop, popNearest) rolls rarity, creature and mutation then, with the
--- player's pity count, and tells every client with BubblePopped. The creature
--- goes to the popper's base or stash (PlotService) and PopReveal tells them;
--- Legendary and better are announced to everyone. With no room for it, the
--- bubble doesn't pop.
+-- player's pity count, and tells every client with BubblePopped. The contents
+-- drop as a mystery capsule (CapsuleService). With no room in the popper's
+-- base or stash, the bubble doesn't pop.
 --
 -- The server holds no bubble instances: a bubble is its spawn data, and
 -- BubblePath gives its position at any time, so every client draws it in
@@ -28,8 +27,10 @@
 -- part 2.
 --
 -- Generators: Workspace Models tagged Config.Bubbles.Generator.Tag (see the
--- model contract there). Found by tag only. With none, a placeholder is
--- built. Each gets a GeneratorId attribute clients use to find it.
+-- model contract there). Each is bound to the arena whose GeneratorSpawnPoint
+-- (MapService) is nearest, one generator per arena. An arena with a point but
+-- no generator gets a placeholder on the point. Each generator gets a
+-- GeneratorId attribute clients use to find it, and the arena's RidgeId.
 --
 -- Creature models: ServerStorage.Creatures is copied to ReplicatedStorage
 -- (Config.Bubbles.CreatureModelsFolder) without scripts or attributes, so
@@ -51,8 +52,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local HitScan = require(ReplicatedStorage.Shared.Math.HitScan)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CapsuleService = require(ServerScriptService.Server.Services.CapsuleService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
+local MapService = require(ServerScriptService.Server.Services.MapService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local PlaceholderGenerator = require(ServerScriptService.Server.World.PlaceholderGenerator)
 
@@ -61,6 +64,7 @@ type BubbleSpawnedPayload = Types.BubbleSpawnedPayload
 
 type Generator = {
 	id: number,
+	ridgeId: number, -- the arena it serves; one generator per arena
 	model: Model,
 	nozzle: Attachment,
 }
@@ -82,6 +86,7 @@ type Wave = {
 
 local BUBBLES = Config.Bubbles
 local CONTRACT = BUBBLES.Generator
+local WORLD = Config.World
 local LIFETIME = BubblePath.lifetime(BUBBLES.Path)
 
 local BubbleService = {}
@@ -92,12 +97,12 @@ local skinIds: { string } = {}
 
 local generators: { Generator } = {}
 local generatorByModel: { [Model]: Generator } = {}
+local generatorByRidge: { [number]: Generator } = {}
 local nextGeneratorId = 0
 
 local live: { LiveBubble } = {}
 local waves: { [Generator]: Wave } = {} -- each generator's coming or firing wave
 local nextBubbleId = 0
-local warnedAt: { [Player]: number } = {} -- last "full" warning
 
 -- Setup ------------------------------------------------------------------------
 
@@ -161,6 +166,23 @@ local function shareCreatureModels()
 	folder.Parent = ReplicatedStorage
 end
 
+-- The arena whose GeneratorSpawnPoint is nearest `position` (flat distance).
+local function nearestRidge(position: Vector3): number?
+	local best: number? = nil
+	local bestDistance = math.huge
+	for ridgeId = 1, #WORLD.ArenaBearingsDegrees do
+		local point = MapService.getGeneratorPoint(ridgeId)
+		if point then
+			local offset = point.Position - position
+			local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = ridgeId, distance
+			end
+		end
+	end
+	return best
+end
+
 local function addGenerator(instance: Instance)
 	if not instance:IsA("Model") or not instance:IsDescendantOf(Workspace) then
 		return
@@ -183,10 +205,26 @@ local function addGenerator(instance: Instance)
 		return
 	end
 
+	local ridgeId = nearestRidge(model.PrimaryPart.Position)
+	if ridgeId == nil then
+		warn(`[BubbleService] generator {model:GetFullName()} has no GeneratorSpawnPoint; skipped`)
+		return
+	end
+	if generatorByRidge[ridgeId] then
+		warn(`[BubbleService] arena {ridgeId} already has a generator; {model:GetFullName()} skipped`)
+		return
+	end
+
 	nextGeneratorId += 1
-	local generator: Generator =
-		{ id = nextGeneratorId, model = model, nozzle = nozzle :: Attachment }
+	local generator: Generator = {
+		id = nextGeneratorId,
+		ridgeId = ridgeId,
+		model = model,
+		nozzle = nozzle :: Attachment,
+	}
+	generatorByRidge[ridgeId] = generator
 	model:SetAttribute(CONTRACT.IdAttribute, generator.id)
+	model:SetAttribute(WORLD.RidgeIdAttribute, ridgeId)
 	-- Clients need the generator for the HUD arrow and the animation even
 	-- when it is far away.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -200,6 +238,7 @@ local function removeGenerator(instance: Instance)
 		return
 	end
 	generatorByModel[generator.model] = nil
+	generatorByRidge[generator.ridgeId] = nil
 	waves[generator] = nil
 	local index = table.find(generators, generator)
 	if index then
@@ -368,17 +407,8 @@ function BubbleService.raycast(
 	return bestId, bestDistance
 end
 
--- Tells a player their base and stash are full, but not on every shot.
-local function warnFull(player: Player)
-	local now = os.clock()
-	if now - (warnedAt[player] or -math.huge) >= Config.Collection.FullWarningSeconds then
-		warnedAt[player] = now
-		Net.fire(player, "Toast", { text = "Base and stash full! Sell a creature." })
-	end
-end
-
--- Pops a live bubble for `player`, rolls what was inside and gives it to them.
--- Nil if the bubble is gone, the player's data isn't loaded or they have no
+-- Pops a live bubble for `player`, rolls what was inside and drops it as a
+-- capsule. Nil if the bubble is gone, the player's data isn't loaded or they have no
 -- room. Callers check the hit first.
 function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 	local data = DataService.getData(player)
@@ -386,7 +416,7 @@ function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 		return nil
 	end
 	if not PlotService.hasRoom(player) then
-		warnFull(player)
+		CapsuleService.warnFull(player)
 		return nil
 	end
 	for index, bubble in live do
@@ -399,25 +429,13 @@ function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 		live[#live] = nil
 		DataService.recordPop(player, result.pity)
 		Net.fireAll("BubblePopped", { id = bubbleId })
-		local record, stashed =
-			PlotService.receiveCreature(player, result.creatureId, result.mutation)
-		local after = DataService.getData(player)
-		if record and after then
-			Net.fire(player, "PopReveal", {
-				bubbleId = bubbleId,
-				creatureId = result.creatureId,
-				rarity = result.rarity,
-				mutation = result.mutation,
-				stashed = stashed,
-				stashCount = #after.stash,
-			})
-			if Config.Collection.AnnounceRarities[result.rarity] then
-				Net.fireAll("Announcement", {
-					playerName = player.DisplayName,
-					creatureId = result.creatureId,
-				})
-			end
-		end
+		local age = Workspace:GetServerTimeNow() - bubble.payload.spawnTime
+		CapsuleService.spawn(
+			player,
+			result,
+			BubblePath.positionAt(bubble.launch, BUBBLES.Path, age),
+			bubble.payload.origin.Position
+		)
 		return result
 	end
 	return nil
@@ -455,14 +473,19 @@ function BubbleService.start()
 	for _, instance in CollectionService:GetTagged(CONTRACT.Tag) do
 		addGenerator(instance)
 	end
+	-- An arena with a spawn point but no generator gets a placeholder on it.
+	for ridgeId = 1, #WORLD.ArenaBearingsDegrees do
+		local point = MapService.getGeneratorPoint(ridgeId)
+		if point and generatorByRidge[ridgeId] == nil then
+			local ground = point.Position - Vector3.yAxis * WORLD.GeneratorPointHeight
+			PlaceholderGenerator.build(Workspace, ground) -- picked up by the added signal
+		end
+	end
 	if #generators == 0 then
-		PlaceholderGenerator.build(Workspace) -- picked up by the added signal
+		warn("[BubbleService] no generators: check the GeneratorSpawnPoint markers")
 	end
 
 	Players.PlayerAdded:Connect(sendSnapshot)
-	Players.PlayerRemoving:Connect(function(player: Player)
-		warnedAt[player] = nil
-	end)
 	DebugService.PopRequested:Connect(popNearest)
 	RunService.Heartbeat:Connect(step)
 end

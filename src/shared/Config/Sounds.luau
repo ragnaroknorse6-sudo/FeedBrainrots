@@ -8,8 +8,14 @@ local Sounds: { [string]: string } = {
 	SunMoonKingEat = "rbxassetid://0",
 	SunMoonKingHappy = "rbxassetid://0",
 	SunMoonKingJump = "rbxassetid://0",
+	GillChomp = "rbxassetid://0",
+	GillGurgle = "rbxassetid://0",
+	GillChirp = "rbxassetid://0",
+	GillCheer = "rbxassetid://0",
 	BubblePop = "rbxassetid://0",
 	RarePop = "rbxassetid://0",
+	Collect = "rbxassetid://0",
+	Choke = "rbxassetid://9119522706", -- Pro Sound Effects air hiss, stand-in
 }
 
 return Sounds

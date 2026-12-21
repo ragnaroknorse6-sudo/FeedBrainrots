@@ -7,7 +7,7 @@
 -- recent and the player is outside the hub's safe zone. The server builds the
 -- shot from the character's own position and ShotAccepted announces it.
 --
--- Bubble Blaster (C2): the server holds the fire rate and magazine, tests the
+-- GILL-O-WATT (C2): the server holds the fire rate and tank, tests the
 -- ray against the bubbles, pops the first one hit and sends ShotResult to the
 -- shooter and players nearby.
 --
@@ -21,8 +21,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
+local Charge = require(ReplicatedStorage.Shared.Math.Charge)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Magazine = require(ReplicatedStorage.Shared.Math.Magazine)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ShotCheck = require(ReplicatedStorage.Shared.Math.ShotCheck)
 local RateLimiter = require(ReplicatedStorage.Shared.Util.RateLimiter)
@@ -56,7 +56,7 @@ local WeaponService = {}
 WeaponService.ShotAccepted = Signal.new() :: Signal.Signal<Player, Shot>
 
 local troves: { [Player]: Trove.Trove } = {}
-local magazines: { [Player]: Magazine.State } = {}
+local charges: { [Player]: Charge.State } = {}
 local drawnAt: { [Player]: number } = {} -- server time each draw began
 local fireLimiter: RateLimiter.RateLimiter
 
@@ -70,7 +70,7 @@ end
 
 local function buildTool(id: string): Tool
 	local folder = ServerStorage:FindFirstChild(TEMPLATE_FOLDER)
-	local template = if folder then folder:FindFirstChild(id) else nil
+	local template = if folder then folder:FindFirstChild(WEAPONS.Templates[id] or id) else nil
 	local tool: Tool
 	if template and template:IsA("Tool") then
 		tool = template:Clone()
@@ -132,11 +132,11 @@ local function giveOwned(player: Player, wanted: string?): Tool?
 	return result
 end
 
-local function magazineOf(player: Player): Magazine.State
-	local state = magazines[player]
+local function chargeOf(player: Player): Charge.State
+	local state = charges[player]
 	if state == nil then
-		state = Magazine.new(BLASTER.Magazine)
-		magazines[player] = state
+		state = Charge.new(BLASTER)
+		charges[player] = state
 	end
 	return state
 end
@@ -171,7 +171,7 @@ local function onProfileLoaded(player: Player)
 	local trove = Trove.new()
 	troves[player] = trove
 	trove:Connect(player.CharacterAdded, function(character: Model)
-		magazines[player] = nil -- a new character starts loaded
+		charges[player] = nil -- a new character starts fully charged
 		drawnAt[player] = nil
 		-- The new Backpack is there by the next resume.
 		task.defer(onCharacter, player, character)
@@ -208,7 +208,8 @@ local function sendResult(
 	bubbleId: number?,
 	now: number
 )
-	local state = magazineOf(player)
+	local state = chargeOf(player)
+	Charge.update(state, now, BLASTER)
 	local result: Types.ShotResultPayload = {
 		shooterId = player.UserId,
 		weapon = shot.weapon,
@@ -216,16 +217,16 @@ local function sendResult(
 		origin = shot.origin,
 		hitPoint = hitPoint,
 		bubbleId = bubbleId,
-		ammo = state.ammo,
-		reloadLeft = if state.reloadedAt then math.max(state.reloadedAt - now, 0) else nil,
+		charge = state.charge,
+		refillAt = state.refillAt,
 	}
 	Net.fire(player, "ShotResult", result)
 	if hitPoint == nil then
 		return
 	end
 	local seen = table.clone(result)
-	seen.ammo = nil
-	seen.reloadLeft = nil
+	seen.charge = nil
+	seen.refillAt = nil
 	for _, other in Players:GetPlayers() do
 		local character = other.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
@@ -240,13 +241,7 @@ end
 local function fireBlaster(player: Player, shot: Shot)
 	local now = Workspace:GetServerTimeNow()
 	local loaded = fireLimiter:allow(player)
-		and Magazine.take(
-			magazineOf(player),
-			now,
-			BLASTER.Magazine,
-			BLASTER.ReloadTime,
-			BLASTER.ReloadSlack
-		)
+		and Charge.take(chargeOf(player), now, BLASTER, BLASTER.ChargeSlack)
 	if not loaded then
 		sendResult(player, shot, nil, nil, now)
 		return
@@ -303,17 +298,6 @@ local function onDrawBow(player: Player)
 	end
 end
 
-local function onReload(player: Player)
-	if armedRoot(player, BLASTER_ID) then
-		Magazine.reload(
-			magazineOf(player),
-			Workspace:GetServerTimeNow(),
-			BLASTER.Magazine,
-			BLASTER.ReloadTime
-		)
-	end
-end
-
 local function isEmpty(value: unknown): boolean
 	return typeof(value) == "table" and next(value :: { [any]: any }) == nil
 end
@@ -360,7 +344,7 @@ function WeaponService.init()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		local trove = troves[player]
 		troves[player] = nil
-		magazines[player] = nil
+		charges[player] = nil
 		drawnAt[player] = nil
 		if trove then
 			trove:Destroy()
@@ -371,11 +355,6 @@ function WeaponService.init()
 		burst = WEAPONS.ShotBurst,
 		validate = ShotCheck.isPayload,
 	}, onFireShot)
-	Net.on("Reload", {
-		rate = WEAPONS.ShotRate,
-		burst = WEAPONS.ShotBurst,
-		validate = isEmpty,
-	}, onReload)
 	Net.on("DrawBow", {
 		rate = WEAPONS.ShotRate,
 		burst = WEAPONS.ShotBurst,

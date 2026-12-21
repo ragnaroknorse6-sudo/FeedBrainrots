@@ -6,10 +6,10 @@
 return {
 	Launch = {
 		PadTag = "LaunchPad", -- on each pad Model (assets/world/studio_setup.luau)
-		UpSpeed = 250, -- studs per second
+		UpSpeed = 330, -- studs per second (the climb peaks at about UpSpeed^2 / (2 * Gravity))
 		ForwardSpeed = 90,
 		Cooldown = 1, -- seconds after landing before a pad fires again
-		MinAbovePad = 1, -- the root must be this far above the pad's top
+		MinAbovePad = -3, -- the pad's top is its raised end, above most of the ramp
 		MaxAbovePad = 6,
 		PadMargin = 1, -- studs past the pad's edge that still count
 		ServerMargin = 6, -- extra leeway for the server, which sees the player late
@@ -23,7 +23,22 @@ return {
 		SinkSpeed = 16, -- downwards under the canopy
 		CruiseSpeed = 55, -- across the ground under the canopy
 		Boost = 1.35, -- speed with forward held
-		Brake = 0.45, -- speed with back held
+		Brake = 0.4, -- speed with back held: a slow glide, never stopped or reversed
+		-- Nose dive: forward held tips the player head first and speeds the fall,
+		-- in free fall and under the canopy alike.
+		Dive = {
+			FreeFallExtra = 110, -- studs per second added to the free-fall speed limit
+			OpenExtra = 40, -- studs per second added to the canopy's sink speed
+			Pull = 90, -- extra downward acceleration, studs per second squared
+			PitchDegrees = 55, -- extra nose-down tilt, on top of the belly pitch
+			MinToPlunge = 0.1, -- dive amount from which the climb is cut into a plunge
+			PlungeResponse = 3, -- how fast the vertical speed swings to the dive speed
+			ForwardExtra = 0.9, -- extra speed across the ground at a full dive (1 = double)
+			GlideSinkFactor = 0.55, -- back held: falls at this share of the normal speed
+			ActivateRise = 120, -- the dive can start once still climbing slower than this (studs/s), so higher up
+			Response = 2.5, -- how fast the dive and its tilt build
+			ReleaseResponse = 0.9, -- how fast it recedes after W is let go (lower is slower)
+		},
 		TurnDegrees = 100,
 		SpeedResponse = 1.5, -- how fast the speed settles
 		OpenResponse = 4, -- how fast an opening canopy slows the fall
@@ -31,17 +46,17 @@ return {
 		TumbleSeconds = 1.6, -- from upright to face down after launch
 		ToggleDelay = 0.35, -- seconds after launch before Space counts
 		WallRadius = 2, -- size of the sweep that stops at walls
+		SlideSteps = 4, -- surfaces one frame of flight can slide along
+		SkinStuds = 0.05, -- gap kept from a surface, so the next sweep sees it
 		FloorNormalY = 0.6, -- a surface this flat can be landed on
 		MaxSeconds = 150, -- the server takes the backpack back after this
 	},
 
-	-- The pad's spring jump (client Chute/PadSpring). Heights are in the pad
-	-- model, above its bottom. The player rides the squash before take-off.
+	-- The pad's spring jump (client Chute/PadSpring): the platform swings on its
+	-- hinge and the springs follow. The player rides the squash before take-off.
 	Spring = {
-		FootHeight = 1.6, -- where the coil starts
-		DiscHeight = 5.2, -- where the disc sits on it
-		DiscParts = { "LaunchPad_Orange", "LaunchPad_Yellow" },
-		Squash = 0.45, -- coil length as a multiple of rest
+		SwingDegrees = 12, -- platform swing for a stretch of 2 (rest is 1)
+		Squash = 0.45, -- 1 is rest; below pushes the platform down
 		Stretch = 2.3,
 		SquashSeconds = 0.18,
 		ReleaseSeconds = 0.09,
@@ -116,12 +131,12 @@ return {
 
 	Input = {
 		Priority = 2000, -- above the default movement controls
-		ButtonScale = 0.16, -- of the screen height
+		ButtonScale = 0.2, -- of the screen height
 		ButtonColor = Color3.fromRGB(34, 53, 90),
-		LeftPosition = UDim2.fromScale(0.09, 0.72),
-		RightPosition = UDim2.fromScale(0.22, 0.72),
-		BrakePosition = UDim2.fromScale(0.86, 0.62),
-		ChutePosition = UDim2.fromScale(0.86, 0.42),
+		LeftPosition = UDim2.fromScale(0.1, 0.78),
+		RightPosition = UDim2.fromScale(0.24, 0.78),
+		BrakePosition = UDim2.fromScale(0.9, 0.78),
+		ChutePosition = UDim2.fromScale(0.9, 0.54),
 	},
 
 	Chute = {

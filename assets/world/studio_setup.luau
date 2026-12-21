@@ -126,6 +126,10 @@ if old then
 end
 local world = folder("World", workspace)
 
+-- Built by assets/world/launchpad/studio_setup.luau.
+local padModel = ServerStorage:FindFirstChild("LaunchPadModel") :: Model
+assert(padModel, "run assets/world/launchpad/studio_setup.luau first")
+
 -- Hub
 local hub = Instance.new("Model")
 hub.Name = "Hub"
@@ -143,15 +147,14 @@ for _, entry in World.HubProps do
 end
 for index, bearing in World.ArenaBearingsDegrees do
 	local direction = at(Vector3.zero, bearing).LookVector
-	local pad = place(
-		"LaunchPad",
+	local pad = padModel:Clone()
+	pad:PivotTo(
 		at(
 			direction * World.LaunchPadRadius * World.HubScale - Vector3.yAxis * World.LaunchPadSink,
 			bearing
-		),
-		hub,
-		true
+		)
 	)
+	pad.Parent = hub
 	pad.Name = `LaunchPad{index}`
 	CollectionService:AddTag(pad, Config.Drop.Launch.PadTag)
 end
@@ -191,6 +194,7 @@ for arena, bearing in World.ArenaBearingsDegrees do
 	-- The generator stands in the middle, on the ground.
 	local copy = generator:Clone()
 	copy.Name = "BubbleGenerator"
+	copy:ScaleTo(copy:GetScale() * World.GeneratorScale)
 	local box, size = copy:GetBoundingBox()
 	local bottom = box.Position
 		- Vector3.yAxis
@@ -209,7 +213,8 @@ local oldPad = ServerStorage:FindFirstChild(World.PadTemplateName)
 if oldPad then
 	oldPad:Destroy()
 end
-local basePad = place("LaunchPad", CFrame.identity, ServerStorage, true)
+local basePad = padModel:Clone()
+basePad.Parent = ServerStorage
 basePad.Name = World.PadTemplateName
 basePad.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 

@@ -2,9 +2,10 @@
 -- Firing the held weapon (C1, C2). Sends only weapon id, aim direction and
 -- time; the server decides everything else.
 --
--- The Blaster's magazine and tracer are predicted here so it answers at once;
--- ShotResult corrects the count and shows other players' tracers. R, X or the
--- button reloads.
+-- The Blaster (GILL-O-WATT) holds a tank of shots: emptied, it chokes and
+-- recharges (see Math/Charge). Its tank and tracer are predicted here so it
+-- answers at once; ShotResult corrects the tank and shows other players'
+-- tracers.
 --
 -- The Sky Bow is held to draw and released to shoot: mouse button or R2, or a
 -- finger held still on the world (moving it is a camera drag and cancels).
@@ -21,14 +22,16 @@ local Workspace = game:GetService("Workspace")
 
 local Aim = require(ReplicatedStorage.Shared.Math.Aim)
 local ArrowPath = require(ReplicatedStorage.Shared.Math.ArrowPath)
+local Charge = require(ReplicatedStorage.Shared.Math.Charge)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Magazine = require(ReplicatedStorage.Shared.Math.Magazine)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
-local AmmoHud = require(script.Parent.Parent.Weapons.AmmoHud)
 local Arrows = require(script.Parent.Parent.Weapons.Arrows)
+local ChargeHud = require(script.Parent.Parent.Weapons.ChargeHud)
 local DrawHud = require(script.Parent.Parent.Weapons.DrawHud)
+local EmptyFx = require(script.Parent.Parent.Weapons.EmptyFx)
 local Tracers = require(script.Parent.Parent.Weapons.Tracers)
 local BubbleController = require(script.Parent.BubbleController)
 
@@ -41,6 +44,10 @@ local ID_ATTRIBUTE = "WeaponId"
 
 local WeaponController = {}
 
+-- A Blaster shot seen on this client, with the shooter's UserId: the local
+-- player's as it is sent, others' as the server reports them.
+WeaponController.BlasterFired = Signal.new() :: Signal.Signal<number>
+
 local held: string? = nil -- id of the weapon in hand
 local context: InputContext
 local characterTrove = Trove.new()
@@ -52,44 +59,67 @@ rayParams.FilterType = Enum.RaycastFilterType.Exclude
 local centers: { Vector3 } = {}
 local radii: { number } = {}
 
-local magazine = Magazine.new(BLASTER.Magazine)
-local hud: AmmoHud.AmmoHud
+local charge = Charge.new(BLASTER)
+local refillTimer: thread? = nil
+local hud: ChargeHud.ChargeHud
 local drawHud: DrawHud.DrawHud
 local drawStart: number? = nil -- server time the bow draw began
 local drawTouch: InputObject? = nil -- the finger drawing it
 local drawTouchAt = Vector3.zero
 local lastFired = -math.huge -- server time of the last Blaster shot
 
-local function refreshHud()
-	Magazine.update(magazine, Workspace:GetServerTimeNow(), BLASTER.Magazine)
-	hud:set(magazine.ammo, BLASTER.Magazine, magazine.reloadedAt ~= nil)
+local function cancelRefill()
+	if refillTimer and coroutine.status(refillTimer) == "suspended" then
+		task.cancel(refillTimer)
+	end
+	refillTimer = nil
 end
 
--- Shows the reload now, and the full magazine when it ends.
-local function watchReload()
-	refreshHud()
-	local ends = magazine.reloadedAt
-	if ends then
-		task.delay(math.max(ends - Workspace:GetServerTimeNow(), 0), refreshHud)
+-- Draws the tank and comes back when it is due to refill.
+local function refreshHud()
+	cancelRefill()
+	local now = Workspace:GetServerTimeNow()
+	Charge.update(charge, now, BLASTER)
+	local fraction = charge.charge / BLASTER.MaxCharge
+	local wait = charge.refillAt - now
+	if charge.charge < 1 then
+		hud:refill(fraction, wait)
+	else
+		hud:set(fraction)
+	end
+	if charge.refillAt > 0 then
+		refillTimer = task.delay(wait, refreshHud)
 	end
 end
 
-local function reload()
-	local now = Workspace:GetServerTimeNow()
-	if held ~= BLASTER_ID then
+-- Chokes the held Blaster, if its tank is empty.
+local function playEmpty()
+	local character = Players.LocalPlayer.Character
+	local tool = if character then character:FindFirstChildOfClass("Tool") else nil
+	if character == nil or tool == nil or held ~= BLASTER_ID or charge.charge >= 1 then
 		return
 	end
-	if Magazine.reload(magazine, now, BLASTER.Magazine, BLASTER.ReloadTime) then
-		Net.send("Reload", {})
-		watchReload()
+	local left = charge.refillAt - Workspace:GetServerTimeNow()
+	if left > 0 then
+		EmptyFx.play(tool, character:FindFirstChild("RightHand"), left)
 	end
+end
+
+-- Shots left in the local Blaster's charge right now.
+function WeaponController.blasterShots(): number
+	Charge.update(charge, Workspace:GetServerTimeNow(), BLASTER)
+	return charge.charge
 end
 
 -- Where a shot leaves the character, for its tracer.
 local function muzzle(character: Model?, fallback: Vector3): Vector3
 	local tool = if character then character:FindFirstChildOfClass("Tool") else nil
 	local handle = if tool then tool:FindFirstChild("Handle") else nil
-	return if handle and handle:IsA("BasePart") then handle.Position else fallback
+	if handle == nil or not handle:IsA("BasePart") then
+		return fallback
+	end
+	local tip = handle:FindFirstChild("Muzzle")
+	return if tip and tip:IsA("Attachment") then tip.WorldPosition else handle.Position
 end
 
 local function arrowKey(shooterId: number, time: number): string
@@ -138,14 +168,17 @@ local function fire(ray: Ray, assistDegrees: number, power: number?)
 		if now - lastFired < 1 / BLASTER.FireRate then
 			return
 		end
-		local size, reloadTime = BLASTER.Magazine, BLASTER.ReloadTime
-		if not Magazine.take(magazine, now, size, reloadTime, 0) then
+		if not Charge.take(charge, now, BLASTER, 0) then
 			return
 		end
 		lastFired = now
-		watchReload()
+		refreshHud()
+		if charge.charge < 1 then
+			playEmpty()
+		end
 		local reached = math.min(aim.Magnitude, BLASTER.Range)
 		Tracers.show(muzzle(character, origin), origin + aim.Unit * reached)
+		WeaponController.BlasterFired:Fire(Players.LocalPlayer.UserId)
 	end
 	Net.send("FireShot", {
 		weapon = weapon,
@@ -195,16 +228,20 @@ local function onShotResult(payload: Types.ShotResultPayload)
 		if hitPoint then
 			local character = if shooter then shooter.Character else nil
 			Tracers.show(muzzle(character, payload.origin), hitPoint)
+			WeaponController.BlasterFired:Fire(payload.shooterId)
 		end
 		return
 	end
 	-- Only the reply to the newest shot is up to date.
-	local ammo = payload.ammo
-	if payload.time == lastFired and ammo then
-		magazine.ammo = ammo
-		local left = payload.reloadLeft
-		magazine.reloadedAt = if left then Workspace:GetServerTimeNow() + left else nil
-		watchReload()
+	local left, refillAt = payload.charge, payload.refillAt
+	if payload.time == lastFired and left and refillAt then
+		local wasEmpty = charge.charge < 1
+		charge.charge = left
+		charge.refillAt = refillAt
+		refreshHud()
+		if not wasEmpty and charge.charge < 1 then
+			playEmpty()
+		end
 	end
 end
 
@@ -284,15 +321,19 @@ end
 
 local function setHeld(id: string?)
 	cancelDraw()
+	EmptyFx.stop()
 	held = id
 	context.Enabled = id ~= nil
 	hud:setVisible(id == BLASTER_ID)
 	refreshHud()
+	-- Put away empty and taken out again: still empty. The grip is new, so
+	-- wait for it.
+	task.defer(playEmpty)
 end
 
 local function onCharacter(character: Model)
 	characterTrove:Clean()
-	magazine = Magazine.new(BLASTER.Magazine)
+	charge = Charge.new(BLASTER)
 	setHeld(nil)
 	local function watch(child: Instance)
 		if child:IsA("Tool") then
@@ -314,7 +355,7 @@ local function onCharacter(character: Model)
 end
 
 function WeaponController.init()
-	hud = AmmoHud.new()
+	hud = ChargeHud.new()
 	drawHud = DrawHud.new()
 
 	context = Instance.new("InputContext")
@@ -333,20 +374,6 @@ function WeaponController.init()
 	action.Pressed:Connect(onFirePressed)
 	action.Released:Connect(onFireReleased)
 
-	local reloadAction = Instance.new("InputAction")
-	reloadAction.Name = "Reload"
-	reloadAction.Type = Enum.InputActionType.Bool
-	reloadAction.Parent = context
-	for _, key in { Enum.KeyCode.R, Enum.KeyCode.ButtonX } do
-		local binding = Instance.new("InputBinding")
-		binding.KeyCode = key
-		binding.Parent = reloadAction
-	end
-	-- A binding with a KeyCode ignores its UIButton, so the button has its own.
-	local tap = Instance.new("InputBinding")
-	tap.UIButton = hud.button
-	tap.Parent = reloadAction
-	reloadAction.Pressed:Connect(reload)
 	-- Not PlayerGui: a respawn clears it.
 	context.Parent = ReplicatedStorage
 end

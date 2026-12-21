@@ -1,7 +1,9 @@
 --!strict
 -- Input while flying (Input Action System): WASD or arrows and the left stick
--- steer, Space or A opens and closes the parachute, and touch gets buttons.
+-- steer, Space or A opens and closes the parachute, and touch gets buttons in
+-- place of the thumbstick and jump button.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
@@ -91,6 +93,16 @@ function DropInput.new(): DropInput
 	binding(chute).KeyCode = Enum.KeyCode.Space
 	binding(chute).KeyCode = Enum.KeyCode.ButtonA
 
+	-- Shows the buttons while flying on touch, following input switches.
+	local function refresh()
+		local touch = context.Enabled
+			and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		gui.Enabled = touch
+		GuiService.TouchControlsEnabled = not touch
+	end
+	-- Lives as long as the client: DropInput is made once.
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
+
 	-- Not PlayerGui: a respawn clears it, which would leave the keys dead.
 	context.Parent = ReplicatedStorage
 	gui.Parent = playerGui
@@ -109,7 +121,7 @@ function DropInput.new(): DropInput
 		end,
 		setEnabled = function(_self: DropInput, enabled: boolean)
 			context.Enabled = enabled
-			gui.Enabled = enabled and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			refresh()
 		end,
 	}
 end

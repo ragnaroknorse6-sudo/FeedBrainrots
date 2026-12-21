@@ -32,6 +32,7 @@ export type CreatureColour = {
 -- One row of Config.Mutations.
 export type MutationDef = {
 	chance: number, -- 0..1, per pop
+	incomeMult: number,
 }
 
 -- One row of Config.Catalog.
@@ -101,7 +102,7 @@ export type BubblePoppedPayload = {
 }
 
 -- ShotResult (server -> shooter and nearby players). The shooter's copy also
--- carries the magazine.
+-- carries the charge.
 export type ShotResultPayload = {
 	shooterId: number, -- UserId
 	weapon: string, -- Config.Catalog id
@@ -110,8 +111,8 @@ export type ShotResultPayload = {
 	origin: Vector3,
 	hitPoint: Vector3?, -- where the shot ended; nil = refused, nothing fired
 	bubbleId: number?, -- the bubble it popped
-	ammo: number?, -- shooter only
-	reloadLeft: number?, -- shooter only: seconds, while reloading
+	charge: number?, -- shooter only: shots left
+	refillAt: number?, -- shooter only: server time of the next refill, 0 if full
 }
 
 -- ArrowShot (server -> players near): someone loosed an arrow.
@@ -122,9 +123,8 @@ export type ArrowShotPayload = {
 	velocity: Vector3,
 }
 
--- PopReveal (server -> the popper): what was in the bubble.
+-- PopReveal (server -> whoever registered a capsule): what was in it.
 export type PopRevealPayload = {
-	bubbleId: number,
 	creatureId: string,
 	rarity: string,
 	mutation: string?,
@@ -132,9 +132,26 @@ export type PopRevealPayload = {
 	stashCount: number,
 }
 
+-- CapsuleSpawned (server -> clients): a mystery capsule. Never its contents.
+export type CapsuleSpawnedPayload = {
+	id: number,
+	origin: Vector3, -- where its fall starts
+	landing: Vector3,
+	spawnTime: number, -- server time
+	claimerId: number, -- UserId with first claim
+	claimUntil: number,
+	expiresAt: number,
+	aura: string?, -- Config.Bubbles.Auras key, Legendary and Mythic only
+}
+
+export type CapsuleRemovedPayload = {
+	id: number,
+}
+
 -- Announcement (server -> everyone): a rare pop.
 export type AnnouncementPayload = {
 	playerName: string,
+	userId: number,
 	creatureId: string,
 }
 

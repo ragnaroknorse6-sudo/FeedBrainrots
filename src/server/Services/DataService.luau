@@ -50,6 +50,7 @@ end
 
 local profiles: { [Player]: Profile } = {}
 local loading: { [Player]: true } = {}
+local pending: { [Player]: number } = {} -- uncollected income; banked on the last save
 
 local function isInGame(player: Player): boolean
 	return player.Parent == Players
@@ -109,6 +110,12 @@ local function loadPlayer(player: Player)
 	if data.firstJoin == 0 then
 		data.firstJoin = os.time()
 	end
+
+	-- Uncollected income joins the cash in every final save (leave, shutdown).
+	profile.OnLastSave:Connect(function()
+		data.cash += pending[player] or 0
+		pending[player] = nil
+	end)
 
 	-- Fires on our own release and when another server takes the lock.
 	profile.OnSessionEnd:Connect(function()
@@ -203,6 +210,27 @@ function DataService.addUpgradeLevel(player: Player, key: Types.UpgradeKey): num
 	local upgrades = (profile.Data :: PlayerData).upgrades
 	upgrades[key] += 1
 	return upgrades[key]
+end
+
+-- Income the player hasn't collected yet. Not saved as such: it is added to
+-- cash by collectPendingCash or by the final save.
+function DataService.addPendingCash(player: Player, amount: number): number
+	if activeProfile(player) == nil or not isValidAmount(amount) then
+		return 0
+	end
+	local total = (pending[player] or 0) + amount
+	pending[player] = total
+	return total
+end
+
+-- Moves pending income into cash. Returns how much.
+function DataService.collectPendingCash(player: Player): number
+	local amount = pending[player] or 0
+	if amount <= 0 or not DataService.addCash(player, amount) then
+		return 0
+	end
+	pending[player] = nil
+	return amount
 end
 
 -- Creatures -------------------------------------------------------------------

@@ -1,6 +1,6 @@
 --!strict
 -- Weapon base (step C1). Items, prices and names are in Config.Catalog. Fire
--- rate, magazine and draw numbers come with C2 and C3.
+-- rate, charge and draw numbers come with C2 and C3.
 
 return {
 	Default = "BubbleBlaster", -- held by a new player
@@ -14,14 +14,15 @@ return {
 	SafeRadius = 220, -- no shots from within this distance of the hub's centre
 	LogShotsInStudio = true,
 
-	-- Bubble Blaster (step C2). Upgrades come with E1.
+	-- GILL-O-WATT (step C2). Upgrades come with E1.
 	Blaster = {
 		FireRate = 4, -- shots per second
 		Burst = 2, -- shots that may arrive together after network jitter
 		Range = 150,
-		Magazine = 12,
-		ReloadTime = 1.2,
-		ReloadSlack = 0.1, -- the server takes a shot this early
+		MaxCharge = 10, -- shots in a full tank
+		ReloadWindow = 10, -- seconds from the first shot to a free refill
+		RechargeTime = 4, -- seconds an emptied tank takes to fill
+		ChargeSlack = 0.1, -- the server takes a shot this many seconds early
 		Forgiveness = 0.15, -- seconds a bubble's past position still counts
 		HitPadding = 0.5, -- studs added to a bubble's radius
 		ResultRadius = 300, -- players this near see the tracer
@@ -62,22 +63,48 @@ return {
 		Corner = UDim.new(0, 8),
 	},
 
-	-- Ammo counter and reload button, above the hotbar.
-	AmmoHud = {
+	-- Charge bar, above the hotbar.
+	ChargeHud = {
 		Position = UDim2.new(0.5, 0, 1, -90),
-		Gap = 8,
-		LabelSize = UDim2.fromOffset(130, 40),
-		ButtonSize = UDim2.fromOffset(110, 40),
-		Color = Color3.fromRGB(60, 40, 90),
-		Corner = UDim.new(0, 12),
+		Size = UDim2.fromOffset(200, 16),
+		Back = Color3.fromRGB(60, 40, 90),
+		Fill = Color3.fromRGB(80, 245, 100),
+		Refill = Color3.fromRGB(255, 120, 90), -- while recharging an empty tank
+		Corner = UDim.new(0, 8),
+	},
+
+	-- The GILL-O-WATT running dry (seen by its holder only).
+	EmptyFx = {
+		GlowParts = {
+			"Barrel",
+			"GlowCore",
+			"EnergyRing1",
+			"EnergyRing2",
+			"AntennaTip_L",
+			"AntennaTip_R",
+		},
+		DimColor = Color3.fromRGB(35, 50, 40),
+		SacParts = { "SideOrgan", "OrganShell" },
+		SacScale = 0.65, -- size of a drained sac
+		DeflateTime = 0.35,
+		Droop = 25, -- degrees the gun sags
+		ShakeDegrees = 0, -- off: it read as extra recoils after the last shot
+		ShakeTime = 0.06, -- seconds per swing
+		Shakes = 5,
+		ChokeVolume = 0.8,
 	},
 
 	-- Aiming (client only).
 	AimRange = 400, -- studs the aim ray reaches
 	TouchAssistDegrees = 5, -- a tap this close to a bubble aims at it
 
-	-- Placeholder Tools, built when ServerStorage.Weapons has no Tool named
-	-- after the id.
+	-- Tool names in ServerStorage.Weapons, where they differ from the id. The
+	-- GILL-O-WATT keeps the id "BubbleBlaster", which saved profiles hold.
+	Templates = {
+		BubbleBlaster = "GillOWatt",
+	} :: { [string]: string },
+
+	-- Placeholder Tools, built when ServerStorage.Weapons has no template.
 	Looks = {
 		BubbleBlaster = {
 			size = Vector3.new(0.6, 0.8, 2),

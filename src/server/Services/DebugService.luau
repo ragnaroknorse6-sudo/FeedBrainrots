@@ -14,7 +14,7 @@
 --   BubbleWaveNow {}                 the coming bubble wave fires after its windup
 --   BubbleStorm {}                   toggles the Bubble Storm event (EventId attribute)
 --   FillPlots   { "ridge" | "all" }  dummy plots on the free sockets of your arena or all
---   ClearPlots  {}                   dissolves the dummy plots
+--   ClearPlots  {}                   empties the dummy plots
 --   PopNearest  {}                   pops the bubble nearest the player
 --   GiveWeapon  { weaponId }         gives a catalog weapon for free
 

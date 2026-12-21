@@ -21,12 +21,16 @@ return {
 
 	-- Arenas: 24 players on three arenas of 8 plots.
 	ArenaBearingsDegrees = { 0, 120, 240 },
-	ArenaDistance = 900, -- hub centre to arena centre
+	ArenaDistance = 1200, -- hub centre to arena centre
 	-- Studs above the hub, in the order of ArenaBearingsDegrees. Applied by
 	-- assets/world/scenery_setup.luau.
 	ArenaHeights = { 35, -35, 15 },
 	PlotsPerArena = 8,
-	PlotRadius = 380, -- arena centre to plot centre
+	-- Size of each arena's island and floor (the hub keeps HubIslandScale).
+	ArenaScale = 1.5,
+	-- Size of each arena's bubble generator, in step with the island.
+	GeneratorScale = 1.5,
+	PlotRadius = 500, -- arena centre to plot centre
 	PlotHeight = 0.1,
 	SocketSize = Vector3.new(90, 1, 90),
 	GeneratorPointsPerArena = 1, -- the fixed generator, at the arena's centre
@@ -54,14 +58,21 @@ return {
 	} :: { Prop },
 	LaunchPadRadius = 103, -- one pad on the hub edge facing each arena
 
-	LaunchPadSink = 3, -- studs into the ground, so a jump gets on top
+	LaunchPadSink = 0.8, -- studs into the ground, so it can be walked onto
 
 	-- A smaller launch pad inside every player base, against the +X side where
 	-- nobody walks into it by accident. Offset is in studs from the base's pivot;
 	-- its front gate is -Z. Config.Plot.Roam keeps creatures clear of it.
 	BasePadScale = 0.65,
-	BasePadOffset = Vector3.new(33, -0.6, 8),
+	BasePadOffset = Vector3.new(33, 1.2, 8), -- Y puts it on top of the floor tiles
 	PadTemplateName = "LaunchPadTemplate", -- in ServerStorage
+
+	-- Where a Secret creature can appear: an invisible marker in the middle of
+	-- each secondary island (Config.Scenery floaters marked secondary). Huge
+	-- creatures go here; LairSize is the clear space meant for one.
+	SecretLairTag = "SecretLair",
+	LairIdAttribute = "LairId",
+	LairSize = Vector3.new(120, 1, 120),
 
 	-- Floating decoration between the islands.
 	SkyProps = {
@@ -83,6 +94,112 @@ return {
 	CloudSeaHeight = -235,
 	CloudSeaSpacing = 430,
 	CloudSeaRadius = 1600,
+
+	-- The camera is kept this many studs above the island floors, which it would
+	-- otherwise pass through (they are invisible). Client only.
+	CameraFloorMargin = 0.6,
+	FloorModelName = "Ground", -- built by assets/world/scenery_setup.luau
+
+	-- Brick paths, plaza and ponds in each arena (assets/world/paths_setup.luau).
+	-- Studs. The meshes are assets/world/paths/PathKit.fbx.
+	Paths = {
+		KitName = "PathKit", -- in ServerStorage
+		Width = 22,
+		Rows = 4, -- bricks across
+		BrickLength = 5,
+		BrickHeight = 1.4,
+		BrickTop = 0.55, -- above the ground
+		Gap = 0.35,
+		GateGap = 2, -- between the plots' front edge and the road
+		PlazaInner = 40, -- under the generator
+		PlazaOuter = 92,
+		StarLength = 46,
+		StarWidth = 13,
+		EdgeSpacing = 9, -- between leaf nodes along each side
+		BloomChance = 0.3, -- of a leaf node also carrying flowers
+		Seed = 7,
+		BedColor = Color3.fromRGB(92, 76, 62),
+		BrickMaterial = Enum.Material.Sandstone,
+		-- Deep colours: pale ones wash out to white in the daylight.
+		BrickColors = {
+			Color3.fromRGB(196, 92, 72), -- terracotta
+			Color3.fromRGB(214, 128, 52), -- orange
+			Color3.fromRGB(204, 164, 58), -- gold
+			Color3.fromRGB(110, 154, 72), -- moss
+			Color3.fromRGB(52, 148, 140), -- teal
+			Color3.fromRGB(70, 122, 180), -- blue
+			Color3.fromRGB(128, 98, 170), -- violet
+			Color3.fromRGB(188, 86, 128), -- rose
+			Color3.fromRGB(176, 144, 112), -- tan
+			Color3.fromRGB(130, 134, 148), -- slate
+		},
+		StarColor = Color3.fromRGB(255, 196, 70),
+		LeafColors = {
+			Color3.fromRGB(74, 160, 46),
+			Color3.fromRGB(108, 188, 52),
+			Color3.fromRGB(52, 134, 58),
+		},
+		FlowerColors = {
+			Color3.fromRGB(255, 252, 244),
+			Color3.fromRGB(255, 130, 190),
+			Color3.fromRGB(178, 120, 255),
+			Color3.fromRGB(255, 214, 40),
+		},
+	},
+
+	-- Bridge and planting for each arena's edge ponds (Config.Scenery.Pool).
+	Ponds = {
+		LilyPads = 16,
+		Plants = 48, -- leaf nodes, mushrooms and logs round the bank
+		BridgeWidth = 15,
+		BridgeOverhang = 9, -- past the water at each end
+		BridgeRise = 7,
+		Planks = 34,
+		WoodColor = Color3.fromRGB(150, 98, 58),
+		PaintColor = Color3.fromRGB(104, 182, 164),
+		RopeColor = Color3.fromRGB(226, 198, 140),
+
+		PebbleColor = Color3.fromRGB(150, 146, 140),
+		Pebbles = 26, -- on the bed, seen through the water
+
+		-- Fish, moved by the client (PondController). Times in seconds.
+		Fish = {
+			Tag = "PondFish",
+			CentreAttribute = "PondCentre", -- at swimming height
+			RadiusAttribute = "PondRadius",
+			SurfaceAttribute = "PondSurface", -- height of the water
+			TemplateName = "Fish", -- in ServerStorage, from assets/world/paths/Fish.fbx
+			PerPond = 9,
+			Length = Vector2.new(4.5, 7),
+			Colors = {
+				Color3.fromRGB(240, 92, 20),
+				Color3.fromRGB(226, 222, 212),
+				Color3.fromRGB(236, 170, 16),
+				Color3.fromRGB(206, 36, 28),
+			},
+			Orbit = Vector2.new(0.2, 0.65), -- of the pond radius
+			Speed = Vector2.new(4, 8), -- studs per second
+			Wag = 0.22, -- radians
+			WagRate = 9,
+			JumpEvery = Vector2.new(7, 18),
+			JumpSeconds = 1,
+			JumpHeight = 6,
+			UpdateRange = 450, -- studs from the camera
+		},
+
+		Splash = {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = Color3.fromRGB(235, 252, 255),
+			Pool = 8, -- splashes that can show at once
+			Drops = 24,
+			DropSize = 0.8,
+			DropSpeed = Vector2.new(9, 17),
+			DropLifetime = 0.6,
+			Gravity = 45,
+			RingSize = 9,
+			RingLifetime = 0.9,
+		},
+	},
 
 	-- World-kit mesh colours, by the "<Piece>_<Colour>" suffix.
 	KitColors = {

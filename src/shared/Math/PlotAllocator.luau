@@ -1,7 +1,8 @@
 --!strict
 -- Chooses which plot socket a joining player gets (step W3): a random free
--- socket on the ridge with the fewest players. Ridges tied for fewest are
--- chosen between at random. A full ridge is never chosen.
+-- socket on the fullest ridge that still has room, so one arena fills before
+-- the next starts. Ridges tied for fullest (an empty server) go to the lowest
+-- ridge id. A full ridge is never chosen.
 --
 -- Pure: the caller owns the socket list and which entries are taken. claim()
 -- picks and marks in one call with no yield, so two players joining in the same
@@ -30,23 +31,19 @@ function PlotAllocator.pick(sockets: { Socket }, taken: { [number]: boolean }, r
 		end
 	end
 
-	local fewest = math.huge
-	local emptiest: { number } = {}
+	local best: number? = nil
+	local most = -1
 	for _, ridge in ridges do
 		local count = players[ridge] or 0
-		if count < fewest then
-			fewest = count
-			table.clear(emptiest)
-		end
-		if count == fewest then
-			table.insert(emptiest, ridge)
+		if count > most or (count == most and ridge < (best :: number)) then
+			best, most = ridge, count
 		end
 	end
-	if #emptiest == 0 then
+	if best == nil then
 		return nil
 	end
 
-	local choices = free[emptiest[rng:NextInteger(1, #emptiest)]]
+	local choices = free[best]
 	return choices[rng:NextInteger(1, #choices)]
 end
 

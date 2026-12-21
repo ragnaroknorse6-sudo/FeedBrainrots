@@ -3,7 +3,7 @@
 # then exports one FBX each and saves SkyIslands.blend next to this file.
 # Run inside Blender with DIR set to this folder.
 
-import bpy, math, os, random
+import bmesh, bpy, math, os, random
 import numpy as np
 from mathutils import Vector, noise
 
@@ -188,8 +188,18 @@ class Builder:
                 else:
                     p = me.vertices[me.loops[li].vertex_index].co
                     layer.data[li].uv = (p[u_i] / tile, p[v_i] / tile)
-            poly.use_smooth = smooth
+            poly.use_smooth = smooth is True
         me.materials.append(mats[kind])
+        if smooth == "weld":
+            # Faces were added with their own corners; shared ones shade smoothly.
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.01)
+            bm.to_mesh(me)
+            bm.free()
+            for poly in me.polygons:
+                poly.use_smooth = True
+            me.set_sharp_from_angle(angle=math.radians(65))
         ob = bpy.data.objects.new(name, me)
         coll.objects.link(ob)
         return ob
@@ -340,10 +350,14 @@ def build(name, spec, mats):
     coll = bpy.data.collections.new(name)
     bpy.context.scene.collection.children.link(coll)
     seg, rows = spec["segments"], spec["rows"]
+    soft = "weld" if spec["hill"] else False
     angle = [i / seg * 2 * math.pi for i in range(seg)]
 
     # Ground: rings from the centre to the rim.
     fr = [0.12, 0.24, 0.36, 0.47, 0.57, 0.66, 0.74, 0.81, 0.87, 0.92, 0.96, 1.0]
+    if spec["hill"]:
+        # Hills need rings close together, or they show as long facets.
+        fr = [(k + 1) / 28 for k in range(28)]
     ground, dirt = Builder(), Builder()
     verts = [Vector((0, 0, isl.height(0, 0, 0)))]
     for f in fr:
@@ -360,8 +374,8 @@ def build(name, spec, mats):
         c = sum((verts[k] for k in face), Vector()) / len(face)
         bare = noise.fractal(Vector((c.x / spec["dirt_scale"], c.y / spec["dirt_scale"], 8.0 + spec["seed"])), 1, 2, 4)
         (dirt if bare > 0.62 else ground).add([verts[k] for k in face], [tuple(range(len(face)))])
-    ground.make(name + "_Grass", "Grass", coll, mats, True)
-    dirt.make(name + "_Dirt", "Dirt", coll, mats, True)
+    ground.make(name + "_Grass", "Grass", coll, mats, soft or True)
+    dirt.make(name + "_Dirt", "Dirt", coll, mats, soft or True)
 
     # Cliff and underside, in four sectors so each mesh stays under the limit.
     grid = [[isl.cliff_point(a, (k / rows) ** 1.05) for a in angle] for k in range(rows + 1)]
@@ -378,7 +392,7 @@ def build(name, spec, mats):
                 reps = max(1, round(2 * math.pi * spec["radius"] / TILE["Rock"]))
                 uv = lambda u, p: (u * reps, p.z / TILE["Rock"])
                 rock.add([a, b, c, d], [(0, 1, 2, 3)], [[uv(ua, a), uv(ua, b), uv(ub, c), uv(ub, d)]])
-        rock.make(f"{name}_Cliff{q + 1}", "Rock", coll, mats)
+        rock.make(f"{name}_Cliff{q + 1}", "Rock", coll, mats, soft)
 
     # The underside closes in rough steps, not a smooth cone.
     spikes = Builder()
@@ -408,7 +422,7 @@ def build(name, spec, mats):
         if length > 8:
             spike(spikes, rng, p + Vector((0, 0, 4)), length * rng.uniform(0.2, 0.34), length)
     spike(spikes, rng, (0, 0, -spec["depth"] * 0.72), spec["radius"] * 0.2, spec["floor"] - spec["depth"] * 0.72)
-    spikes.make(name + "_Spikes", "Rock", coll, mats)
+    spikes.make(name + "_Spikes", "Rock", coll, mats, soft)
 
     # Turf hanging over the edge, with blade tufts.
     lip = Builder()
@@ -425,7 +439,7 @@ def build(name, spec, mats):
         lip.add([top[i], mid[i], mid[j], top[j]], [(0, 1, 2, 3)])
         lip.add([mid[i], low[i], mid[j]], [(0, 1, 2)])
         lip.add([mid[j], low[i], low[j]], [(0, 1, 2)])
-    lip.make(name + "_Lip", "Grass", coll, mats)
+    lip.make(name + "_Lip", "Grass", coll, mats, soft)
     tufts = Builder()
     for _ in range(spec["tufts"]):
         a = rng.random() * 6.283
@@ -467,18 +481,18 @@ def build(name, spec, mats):
             off = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.35, 0.8))) * h * 0.24 if c else Vector((0, 0, h * 0.14))
             s = h * rng.uniform(0.16, 0.25)
             blob(leaves, rng, crown + off, (s, s, s * 0.75), 1, 0.3)
-    trunks.make(name + "_Trunks", "Bark", coll, mats)
-    leaves.make(name + "_Leaves", "Leaf", coll, mats)
+    trunks.make(name + "_Trunks", "Bark", coll, mats, soft)
+    leaves.make(name + "_Leaves", "Leaf", coll, mats, soft)
     for _ in range(spec["bushes"]):
         p = spot((2, spec["rim_band"]))
         s = rng.uniform(1.6, 4.0)
         blob(bushes, rng, p + Vector((0, 0, s * 0.4)), (s, s, s * 0.75), 1, 0.35)
-    bushes.make(name + "_Bushes", "Leaf", coll, mats)
+    bushes.make(name + "_Bushes", "Leaf", coll, mats, soft)
     for _ in range(spec["stones"]):
         p = spot((1.5, spec["rim_band"]))
         s = rng.uniform(1.2, 4.5)
         blob(stones, rng, p + Vector((0, 0, s * 0.2)), (s, s * rng.uniform(0.6, 1), s * 0.7), 1, 0.3)
-    stones.make(name + "_Stones", "Rock", coll, mats)
+    stones.make(name + "_Stones", "Rock", coll, mats, soft)
 
     # Vines and roots down the upper cliff; moss tufts on ledges.
     vines, roots, moss = Builder(), Builder(), Builder()
@@ -525,7 +539,7 @@ def build(name, spec, mats):
         p = isl.cliff_point(a, t)
         s = rng.uniform(0.5, 1.0) * spec["moss_size"]
         blob(moss, rng, p, (s, s, s * 0.35), 1, 0.45)
-    moss.make(name + "_Moss", "Leaf", coll, mats)
+    moss.make(name + "_Moss", "Leaf", coll, mats, soft)
 
     # Waterfalls: a shallow stream to the edge, then a ribbon falling clear of the rock.
     for index, (a, width) in enumerate(spec["falls"], 1):
@@ -568,8 +582,8 @@ def build(name, spec, mats):
         spike(rock, rng, c - Vector((0, 0, size * 0.2)), size * 0.8, size * rng.uniform(1.1, 1.8))
         if index % 3:
             blob(cap, rng, c + Vector((0, 0, size * 0.36)), (size * 0.92, size * 0.8, size * 0.18), 2, 0.24)
-        rock.make(f"{name}_FloatRock{index}", "Rock", coll, mats)
-        cap.make(f"{name}_FloatRock{index}_Turf", "Grass", coll, mats)
+        rock.make(f"{name}_FloatRock{index}", "Rock", coll, mats, soft)
+        cap.make(f"{name}_FloatRock{index}_Turf", "Grass", coll, mats, soft)
 
     # Low-poly stand-in for collision.
     col = Builder()
@@ -654,13 +668,15 @@ for name, spec in SPECS.items():
                     "over": {k: v for k, v in tris.items() if v > 20000}, "biggest": max(tris.values())}
 
 
-def export():
+def export(names=None):
     # Bump maps triple the file size, past what the upload finishes in time.
     for m in MATS.values():
         nt = m.node_tree
         for link in list(nt.nodes["Principled BSDF"].inputs["Normal"].links):
             nt.links.remove(link)
     for coll in scene.collection.children:
+        if names and coll.name not in names:
+            continue
         for o in scene.objects:
             o.select_set(False)
         objs = list(coll.objects)

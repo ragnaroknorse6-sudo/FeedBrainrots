@@ -1,7 +1,7 @@
 --!strict
 -- What a pop looks and sounds like (step C4): a burst for every popped bubble;
--- for your own, the full-screen reveal, a money popup and a camera punch on
--- Rare or better. Also the rare-pop banner and short messages.
+-- for a capsule you registered, the full-screen reveal, a money popup and a
+-- camera punch on Rare or better. Also the rare-pop banner and short messages.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
+local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BubbleController = require(script.Parent.BubbleController)
@@ -19,7 +20,6 @@ local FX = Config.Collection
 
 local PopController = {}
 
-local popped: { [number]: Vector3 } = {} -- where recent bubbles popped
 local burstParts: { BasePart } = {}
 local nextBurst = 0
 local rng = Random.new()
@@ -180,7 +180,7 @@ local function punch()
 	tween:Play()
 end
 
--- "+$3/s" rising from where the bubble was.
+-- "+$3/s" rising from the player.
 local function popup(position: Vector3, text: string, color: Color3)
 	local anchor = Instance.new("Part")
 	anchor.Name = "PopNumber"
@@ -219,11 +219,7 @@ local function burst(position: Vector3)
 	end
 end
 
-local function onPopped(bubbleId: number, position: Vector3)
-	popped[bubbleId] = position
-	task.delay(FX.RevealSeconds, function()
-		popped[bubbleId] = nil
-	end)
+local function onPopped(_: number, position: Vector3)
 	burst(position)
 	play("BubblePop")
 end
@@ -235,6 +231,9 @@ local function onReveal(payload: Types.PopRevealPayload)
 		return
 	end
 	local mutation = payload.mutation
+	local boost = if mutation then (Config.Mutations :: any)[mutation] else nil
+	local income =
+		`+${Format.abbreviate(def.baseIncome * (if boost then boost.incomeMult else 1))}/s`
 	reveal.BackgroundColor3 = rarity.color
 	title.Text = def.displayName
 	title.TextColor3 = rarity.color
@@ -243,7 +242,7 @@ local function onReveal(payload: Types.PopRevealPayload)
 	subtitle.TextColor3 = mutationColor or Color3.new(1, 1, 1)
 	note.Text = if payload.stashed
 		then `Base full! Sent to stash ({payload.stashCount}/{FX.StashSize})`
-		else `+${def.baseIncome}/s`
+		else income
 	showModel(payload.creatureId)
 	setRevealVisible(true)
 
@@ -255,9 +254,9 @@ local function onReveal(payload: Types.PopRevealPayload)
 		end
 	end)
 
-	local position = popped[payload.bubbleId]
-	if position then
-		popup(position, `+${def.baseIncome}/s`, rarity.color)
+	local character = Players.LocalPlayer.Character
+	if character then
+		popup(character:GetPivot().Position, income, rarity.color)
 	end
 	if FX.PunchRarities[payload.rarity] then
 		punch()
@@ -271,7 +270,7 @@ local function onAnnouncement(payload: Types.AnnouncementPayload)
 		return
 	end
 	local rarity = Config.Rarities[def.rarity]
-	banner.Text = `{payload.playerName} popped a {rarity.displayName} {def.displayName}!`
+	banner.Text = `{payload.playerName} caught a {rarity.displayName} {def.displayName}!`
 	banner.TextColor3 = rarity.color
 	banner.Visible = true
 	bannerUse += 1

@@ -37,54 +37,48 @@ return function(t: any)
 		end
 	end)
 
-	t.test("picks the ridge with the fewest players", function()
+	t.test("picks the fullest ridge that has room", function()
 		local rng = Random.new(3)
 		-- Ridge 1 has 2 players, ridge 2 has 1, ridge 3 has 3.
 		local taken = { true, true, false, false, true, false, false, false, true, true, true }
 		for _ = 1, ROLLS do
-			local index = PlotAllocator.pick(map(3, 4), taken, rng) :: number
-			expect.truthy(index >= 6 and index <= 8)
+			expect.equal(PlotAllocator.pick(map(3, 4), taken, rng), 12)
 		end
 	end)
 
-	t.test("a full ridge is skipped even if the others are busier", function()
+	t.test("a full ridge is skipped", function()
 		local rng = Random.new(4)
-		-- Ridge 1 is full with 1 socket; ridge 2 has 2 players and 1 free.
-		local sockets = { { ridgeId = 1 }, { ridgeId = 2 }, { ridgeId = 2 }, { ridgeId = 2 } }
-		expect.equal(PlotAllocator.pick(sockets, { true, true, true, false }, rng), 4)
+		local sockets = { { ridgeId = 1 }, { ridgeId = 2 }, { ridgeId = 2 } }
+		local index = PlotAllocator.pick(sockets, { true }, rng) :: number
+		expect.equal(sockets[index].ridgeId, 2)
 	end)
 
-	t.test("every free socket of tied ridges can be picked", function()
+	t.test("every socket of the first ridge can be picked, and no other", function()
 		local rng = Random.new(5)
 		local seen: { [number]: boolean } = {}
 		for _ = 1, ROLLS do
 			seen[PlotAllocator.pick(map(3, 4), {}, rng) :: number] = true
 		end
 		for index = 1, 12 do
-			expect.truthy(seen[index])
+			expect.equal(seen[index] == true, index <= 4)
 		end
 	end)
 
-	t.test("24 joins fill three ridges evenly", function()
+	t.test("24 joins fill one ridge at a time", function()
 		local rng = Random.new(6)
 		local sockets = map(3, 8)
 		rng:Shuffle(sockets)
 		local taken: { [number]: boolean } = {}
-		local players = { 0, 0, 0 }
-		for _ = 1, #sockets do
-			local index = PlotAllocator.pick(sockets, taken, rng) :: number
-			expect.falsy(taken[index])
-			taken[index] = true
-			players[sockets[index].ridgeId] += 1
-			local most = math.max(players[1], players[2], players[3])
-			expect.truthy(most - math.min(players[1], players[2], players[3]) <= 1)
+		for join = 1, #sockets do
+			local index = PlotAllocator.claim(sockets, taken, rng) :: number
+			expect.equal(sockets[index].ridgeId, math.ceil(join / 8))
 		end
 		expect.equal(PlotAllocator.pick(sockets, taken, rng), nil)
 	end)
 
 	t.test("the order of the socket list does not matter", function()
 		local sockets = { { ridgeId = 2 }, { ridgeId = 1 }, { ridgeId = 2 }, { ridgeId = 1 } }
-		local index = PlotAllocator.pick(sockets, { [1] = true }, Random.new(7)) :: number
+		local index = PlotAllocator.pick(sockets, {}, Random.new(7)) :: number
 		expect.equal(sockets[index].ridgeId, 1)
 	end)
 

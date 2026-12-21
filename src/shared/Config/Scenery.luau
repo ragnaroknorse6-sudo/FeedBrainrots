@@ -12,7 +12,14 @@ export type Floater = {
 	height: number, -- of its grass
 	scale: number,
 	yaw: number,
+	-- A big island players visit: full detail, a launch pad and a secret lair.
+	secondary: boolean?,
 }
+
+local function secondary(entry: Floater): Floater
+	entry.secondary = true
+	return entry
+end
 
 local function floater(
 	island: string,
@@ -40,8 +47,8 @@ return {
 	-- The uploaded models, for re-inserting.
 	AssetIds = {
 		Main_World_Base_Island = "rbxassetid://126310082137313",
-		Floating_Island_A = "rbxassetid://117547097564862",
-		Floating_Island_B = "rbxassetid://71104228244036",
+		Floating_Island_A = "rbxassetid://111821605180667",
+		Floating_Island_B = "rbxassetid://119234325055954",
 	},
 	-- Written by assets/world/islands/build_islands.py.
 	Layout = require(script.Parent.IslandLayout),
@@ -49,9 +56,9 @@ return {
 
 	-- Islands A and B drifting between the arenas, then far off.
 	Floaters = {
-		floater("A", 60, 880, 120, 1.3, 20),
-		floater("B", 180, 960, 90, 1.2, 140),
-		floater("A", 300, 860, 170, 1.1, 260),
+		secondary(floater("A", 60, 1200, 120, 2.8, 20)),
+		secondary(floater("B", 180, 1200, 90, 2.0, 140)),
+		secondary(floater("A", 300, 1200, 170, 2.8, 260)),
 		floater("B", 48, 420, -60, 0.3, 75),
 		floater("A", 196, 470, 100, 0.3, 190),
 		floater("B", 288, 390, 20, 0.28, 310),
@@ -73,39 +80,56 @@ return {
 		floater("B", 43, 776, 104, 0.21, 168),
 		floater("A", 182, 390, 99, 0.27, 322),
 		floater("B", 164, 468, -11, 0.28, 49),
-		floater("A", 294, 1260, 13, 0.70, 250),
-		floater("B", 271, 1321, 175, 0.54, 200),
-		floater("A", 80, 970, 220, 0.50, 358),
+		floater("A", 294, 1510, 13, 0.70, 250),
+		floater("B", 271, 1621, 175, 0.54, 200),
+		floater("A", 80, 1170, 220, 0.50, 358),
 		floater("B", 316, 1468, 17, 0.41, 220),
-		floater("A", 66, 1477, 89, 0.59, 6),
+		floater("A", 66, 1502, 89, 0.59, 6),
 		floater("B", 162, 1317, 204, 0.48, 267),
 		floater("A", 319, 1199, 24, 0.42, 4),
-		floater("B", 308, 1169, 130, 0.50, 202),
+		floater("B", 308, 1494, 130, 0.50, 202),
 		floater("A", 51, 1483, 109, 0.49, 147),
 		floater("B", 282, 1321, 26, 0.48, 271),
 		floater("A", 71, 1806, 266, 1.15, 357),
 		floater("B", 141, 1934, 459, 1.05, 146),
-		floater("A", 301, 1522, 266, 1.20, 205),
+		floater("A", 301, 1572, 266, 1.20, 205),
 		floater("B", 360, 2439, 315, 1.17, 336),
 		floater("A", 258, 2417, 220, 1.22, 232),
 		floater("B", 304, 1976, 302, 1.21, 305),
 		floater("A", 124, 2439, 188, 1.69, 28),
-		floater("B", 354, 1982, 412, 0.95, 66),
+		floater("B", 354, 2082, 412, 0.95, 66),
 		floater("A", 180, 2648, 249, 1.14, 32),
 		floater("B", 38, 2410, 196, 0.98, 143),
 		floater("A", 231, 2329, 247, 0.94, 283),
-		floater("B", 126, 1877, 357, 0.82, 222),
+		floater("B", 126, 2077, 357, 0.82, 222),
 		floater("A", 138, 2465, 142, 1.31, 193),
 		floater("B", 250, 2170, 134, 1.04, 61),
 	} :: { Floater },
+
+	-- On each secondary island, and on every floater at or above MinScale (the
+	-- big, mountain-like ones): a launch pad this far from the middle (a share
+	-- of the island's radius), towards the hub.
+	SecondaryPad = { Out = 0.55, Scale = 1, RayHeight = 400, MinScale = 0.9 },
 
 	-- Collision under each base island: a flat disc, then strips out to the rim.
 	Ground = { DiscRadius = 420, Thickness = 6, RimInset = 2 },
 	Surfaces = { -- imported mesh name part -> how it behaves
 		Solid = { "_FloatRock" }, -- can be stood on
+		-- The same for the floating islands, which have no invisible floor:
+		-- players can land on their tops and bump into their sides.
+		Landable = { "_Grass", "_Dirt", "_Cliff", "_FloatRock" },
 		Water = "_Water",
-		-- "_Dirt" lies flat in the grass and shadows itself dark.
-		NoShadow = { "_Leaves", "_Moss", "_Tufts", "_Vines", "_Water", "_Bushes", "_Dirt" },
+		-- "_Grass" and "_Dirt" are flat and would shadow themselves dark.
+		NoShadow = {
+			"_Leaves",
+			"_Moss",
+			"_Tufts",
+			"_Vines",
+			"_Water",
+			"_Bushes",
+			"_Dirt",
+			"_Grass",
+		},
 	},
 	-- The grass texture repeats visibly across so wide a top, so grass meshes
 	-- use the engine's material instead. The dirt patches are too: their few,
@@ -152,7 +176,7 @@ return {
 	-- over. Studs are at island scale 1.
 	Pool = {
 		Radius = {
-			Main_World_Base_Island = 20,
+			Main_World_Base_Island = 34,
 			Floating_Island_A = 13,
 			Floating_Island_B = 15,
 		},
@@ -161,12 +185,12 @@ return {
 		Overhang = 1.5, -- past the edge
 		Height = 1.2, -- of the surface over the grass
 		BedHeight = 0.3,
-		Color = Color3.fromRGB(56, 128, 170),
-		BedColor = Color3.fromRGB(22, 74, 106),
-		Transparency = 0.3,
+		Color = Color3.fromRGB(96, 196, 224),
+		BedColor = Color3.fromRGB(46, 104, 112),
+		Transparency = 0.72,
 		Tongue = Vector2.new(9, 14), -- how far out and down the water bends
 		Rock = "_FloatRock2", -- base island mesh the bank is built from
-		Rocks = 18,
+		Rocks = 28,
 		RockSize = 6,
 		FoamSize = 3,
 		FoamRate = 10,
@@ -191,7 +215,7 @@ return {
 		-- every base island so none of them is hidden.
 		Sea = {
 			Spacing = 240,
-			Radius = 1700,
+			Radius = 2600,
 			Jitter = 90, -- sideways, from the grid
 			Height = Vector2.new(-240, -175),
 			Size = Vector2.new(420, 620),

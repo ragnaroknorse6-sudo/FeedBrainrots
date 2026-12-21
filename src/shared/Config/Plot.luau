@@ -1,6 +1,6 @@
 --!strict
--- Player plots (steps W4, W5): the plot's size, where creatures roam and the
--- dissolve. The template's front (gate, sign) is -Z. Positions marked
+-- Player plots (steps W4, W5): the plot's size, where creatures roam and
+-- the vacant sign. The template's front (gate, sign) is -Z. Positions marked
 -- "template studs" are relative to the template's pivot, before Scale.
 
 return {
@@ -39,7 +39,7 @@ return {
 	SpawnHeight = 3.5, -- HumanoidRootPart above the SpawnPoint
 	StreamTimeoutSeconds = 5, -- wait for a plot to stream in before spawning there
 
-	DissolveSeconds = 1.2,
+	VacantSignText = "Empty Base", -- sign on a plot nobody owns
 
 	DebugDummyName = "Test Player", -- Studio fill commands
 }

@@ -95,7 +95,7 @@ return {
 		},
 	},
 	Floating_Island_A = {
-		GrassCentre = Vector3.new(2.11, 4.34, 2.35),
+		GrassCentre = Vector3.new(2.11, 4.4, 2.35),
 		GrassWidth = 162.85,
 		RockCentre = Vector3.new(-1.08, -85.67, -108.36),
 		-- Rim radius every 5 degrees, from +X towards -Z.
@@ -177,7 +177,7 @@ return {
 		FallBottoms = { Vector3.new(-15.6, -235, 95.23), Vector3.new(35.48, -235, -91.27) },
 	},
 	Floating_Island_B = {
-		GrassCentre = Vector3.new(7.95, 6.62, -3.44),
+		GrassCentre = Vector3.new(7.95, 6.61, -3.44),
 		GrassWidth = 262.5,
 		RockCentre = Vector3.new(114.04, -45.29, -124.68),
 		-- Rim radius every 5 degrees, from +X towards -Z.

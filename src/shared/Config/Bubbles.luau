@@ -19,7 +19,7 @@ return {
 	BurstMin = 3, -- bubbles per wave
 	BurstMax = 6,
 	BurstSpacing = 0.4, -- seconds between bubbles in a wave
-	MaxLive = 20, -- bubbles out at once, shared by every generator on the server
+	MaxLive = 24, -- bubbles out at once, shared by every generator on the server
 
 	-- Events change only these multipliers. The key is the event id in the
 	-- ReplicatedStorage attribute EventId (set by EventService, step 3.4).
@@ -45,10 +45,10 @@ return {
 		IdAttribute = "GeneratorId", -- set by the server, read by clients
 	},
 
-	-- Built by the server only when no tagged generator is in Workspace.
-	-- Plain parts, about 20 studs tall, following the contract above.
+	-- Built by the server only for an arena whose GeneratorSpawnPoint has no
+	-- tagged generator, standing on that point. Plain parts, about 20 studs
+	-- tall, following the contract above.
 	PlaceholderGenerator = {
-		Position = Vector3.new(0, 0, -30), -- ground point under its centre
 		BaseSize = Vector3.new(3, 14, 14), -- cylinder (X is its height)
 		BodySize = Vector3.new(11, 9, 9), -- cylinder (X is its height)
 		DomeDiameter = 9,
@@ -70,9 +70,9 @@ return {
 	Path = {
 		RiseTime = 18, -- seconds from the nozzle to the top
 		RiseHeight = 120, -- studs above the nozzle
-		HoverTime = 6, -- seconds at the top
+		HoverTime = 30, -- seconds at the top
 		FadeTime = 1.5, -- seconds fading out, then it is gone
-		Distance = 40, -- studs travelled out on the way up
+		Distance = 80, -- studs travelled out on the way up
 		DistanceJitter = 0.25, -- +/- fraction of Distance per bubble
 		SpreadDegrees = 180, -- +/- turn from the nozzle's aim (180 = any way)
 		BobAmplitude = 0.75, -- studs up and down
@@ -84,7 +84,7 @@ return {
 	-- Bubble look, the same for every bubble (skins add only colour and
 	-- pattern). Sizes marked "x d" are fractions of the shell diameter.
 	Look = {
-		Diameter = 6, -- studs
+		Diameter = 14, -- studs
 		DiameterJitter = 0.1, -- +/- fraction, rolled from the bubble's seed
 		ShellMaterial = Enum.Material.SmoothPlastic,
 		ShellTransparency = 0.6,

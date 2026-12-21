@@ -1,9 +1,9 @@
 --!strict
--- Player plots (steps W4, W5, 2.5c). A joining player claims a free socket
--- (PlotAllocator: emptiest arena first) and gets a copy of
--- ServerStorage.BaseTemplate on it, with their name on the sign; they spawn at
--- its SpawnPoint. Their saved creatures appear once the profile loads. When
--- they leave, the profile is saved, the plot dissolves and the socket is free.
+-- Player plots (steps W4, W5, 2.5c). Every socket has a copy of
+-- ServerStorage.BaseTemplate from server start. A joining player claims a free
+-- one (PlotAllocator: one arena fills first), gets their name on the sign and
+-- spawns at its SpawnPoint. Their saved creatures appear once the profile
+-- loads. When they leave, the profile is saved and the plot is emptied.
 -- With no free socket the player is kicked with Config.World.ServerFullMessage.
 --
 -- Template (step 2.5a, saved in the place and in assets/bases/
@@ -25,7 +25,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -35,6 +34,7 @@ local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotAllocator = require(ReplicatedStorage.Shared.Math.PlotAllocator)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
@@ -46,6 +46,7 @@ type PlayerData = Types.PlayerData
 local WORLD = Config.World
 local PLOT = Config.Plot
 local ROAM = PLOT.Roam
+local INCOME = Config.Income
 local SLOTS = Config.Upgrades.Slots
 
 local CREATURE_MODELS_FOLDER = "Creatures" -- in ServerStorage
@@ -61,10 +62,13 @@ type PlotState = {
 
 local PlotService = {}
 
+-- Fires when a player's plot is built, with its model.
+PlotService.PlotAdded = Signal.new() :: Signal.Signal<Player, Model>
+
 local plots: { [Player]: PlotState } = {}
 local dummies: { PlotState } = {} -- Studio fill commands, owned by nobody
-local dissolving: { [number]: Model } = {} -- socket index -> plot fading out
-local taken: { [number]: boolean } = {} -- socket index -> has a plot
+local vacant: { [number]: PlotState } = {} -- socket index -> unowned plot
+local taken: { [number]: boolean } = {} -- socket index -> has an owner
 local rng = Random.new()
 local template: Model
 local plotsFolder: Folder
@@ -123,14 +127,31 @@ local function buildCreatureModel(record: CreatureRecord, ownerId: number): Mode
 	return model
 end
 
+-- The model's pivot relative to the ground point under it, measured along
+-- world axes. Imported models can have a tipped PrimaryPart, so
+-- GetBoundingBox (which follows that part) would lay them on their belly.
+local function groundOffset(model: Model): CFrame
+	local low = Vector3.one * math.huge
+	local high = -low
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local cf, half = part.CFrame, part.Size / 2
+			local reach = cf.RightVector:Abs() * half.X
+				+ cf.UpVector:Abs() * half.Y
+				+ cf.LookVector:Abs() * half.Z
+			low = low:Min(cf.Position - reach)
+			high = high:Max(cf.Position + reach)
+		end
+	end
+	local ground = Vector3.new((low.X + high.X) / 2, low.Y, (low.Z + high.Z) / 2)
+	return CFrame.new(ground):ToObjectSpace(model:GetPivot())
+end
+
 -- Puts the creature where its walk is now and gives clients what they need to
 -- carry it on.
 local function setRoaming(state: PlotState, model: Model)
 	local floor = state.model:GetPivot() * CFrame.new(0, PLOT.FloorHeight * PLOT.Scale, 0)
-	-- Ground point to pivot: the bounding box's bottom sits on the floor. The
-	-- pivot (PrimaryPart) need not be the box centre, so carry its offset.
-	local boxCFrame, size = model:GetBoundingBox()
-	local offset = CFrame.new(0, size.Y / 2, 0) * boxCFrame:ToObjectSpace(model:GetPivot())
+	local offset = groundOffset(model)
 	local seed = rng:NextInteger(1, 2 ^ 30)
 
 	local x, z, dx, dz = RoamPath.sample(CreatureRoam.params, seed, Workspace:GetServerTimeNow())
@@ -214,76 +235,57 @@ local function addLaunchPad(plot: Model)
 	pad.Parent = plot
 end
 
--- Claims a socket and builds a plot on it, or nil if every socket has one.
-local function createPlot(name: string, ownerId: number, signText: string): PlotState?
-	local sockets = MapService.getSockets()
-	local index = PlotAllocator.claim(sockets, taken, rng)
-	if index == nil then
-		-- A plot still fading out gives up its socket at once.
-		local freed, fading = next(dissolving)
-		if freed == nil or fading == nil then
-			return nil
-		end
-		fading:Destroy()
-		dissolving[freed] = nil
-		taken[freed] = nil
-		index = PlotAllocator.claim(sockets, taken, rng)
-	end
-	if index == nil then
-		return nil
-	end
-
-	local socket = sockets[index]
+-- An empty base on a socket. Every socket has one from server start and keeps
+-- it: a player moves in (claimPlot) and out (vacate).
+local function buildPlot(index: number): PlotState
+	local socket = MapService.getSockets()[index]
 	local model = template:Clone()
-	model.Name = name
 	model:SetAttribute("PlotIndex", index)
-	model:SetAttribute("OwnerUserId", ownerId)
 	model:SetAttribute(WORLD.RidgeIdAttribute, socket.ridgeId)
 	local lift = WORLD.BasePivotHeight - WORLD.PlotHeight
 	model:PivotTo(socket.part.CFrame + Vector3.yAxis * lift)
-	setSign(model, signText)
 	addLaunchPad(model)
 
 	local creatureFolder = Instance.new("Folder")
 	creatureFolder.Name = "Creatures"
 	creatureFolder.Parent = model
 
-	local state: PlotState = {
+	return {
 		model = model,
 		socket = index,
 		creatureFolder = creatureFolder,
 		creatureModels = {},
 		connections = {},
 	}
+end
+
+local function setOwner(state: PlotState, name: string, ownerId: number, signText: string)
+	state.model.Name = name
+	state.model:SetAttribute("OwnerUserId", ownerId)
+	setSign(state.model, signText)
 	setSlotCount(state, SLOTS.startSlots)
-	model.Parent = plotsFolder
+end
+
+-- Claims a free socket's plot, or nil if every one has an owner.
+local function claimPlot(name: string, ownerId: number, signText: string): PlotState?
+	local index = PlotAllocator.claim(MapService.getSockets(), taken, rng)
+	if index == nil then
+		return nil
+	end
+	local state = vacant[index]
+	vacant[index] = nil
+	setOwner(state, name, ownerId, signText)
 	return state
 end
 
--- Fades the plot out, then destroys it and frees its socket.
-local function dissolve(state: PlotState)
-	local model, socket = state.model, state.socket
-	dissolving[socket] = model
-	local info = TweenInfo.new(PLOT.DissolveSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			descendant.CanQuery = false
-			TweenService:Create(descendant, info, { Transparency = 1 }):Play()
-		elseif descendant:IsA("SurfaceGui") or descendant:IsA("BillboardGui") then
-			descendant.Enabled = false
-		elseif descendant:IsA("Model") then
-			-- No launching from a plot that is going away.
-			CollectionService:RemoveTag(descendant, Config.Drop.Launch.PadTag)
-		end
-	end
-	task.delay(PLOT.DissolveSeconds, function()
-		-- createPlot may have taken the socket early.
-		if dissolving[socket] == model then
-			dissolving[socket] = nil
-			taken[socket] = nil
-			model:Destroy()
-		end
-	end)
+-- Clears the owner's things off the plot and frees it for the next player.
+local function vacate(state: PlotState)
+	state.creatureFolder:ClearAllChildren()
+	table.clear(state.creatureModels)
+	state.model:SetAttribute(INCOME.PendingAttribute, 0)
+	setOwner(state, `Plot_Empty_{state.socket}`, 0, PLOT.VacantSignText)
+	vacant[state.socket] = state
+	taken[state.socket] = nil
 end
 
 local function spawnAtPlot(player: Player, state: PlotState, character: Model)
@@ -341,13 +343,14 @@ local function addPlayer(player: Player)
 		return
 	end
 	-- No yield up to plots[player]: same-frame joins get different sockets.
-	local state = createPlot(`Plot_{player.UserId}`, player.UserId, `{player.DisplayName}'s Base`)
+	local state = claimPlot(`Plot_{player.UserId}`, player.UserId, `{player.DisplayName}'s Base`)
 	if state == nil then
 		warn(`[PlotService] no free plot for {player.UserId}`)
 		player:Kick(WORLD.ServerFullMessage)
 		return
 	end
 	plots[player] = state
+	PlotService.PlotAdded:Fire(player, state.model)
 
 	table.insert(
 		state.connections,
@@ -377,7 +380,7 @@ local function removePlayer(player: Player)
 		connection:Disconnect()
 	end
 	table.clear(state.connections)
-	dissolve(state)
+	vacate(state)
 end
 
 -- API -------------------------------------------------------------------------
@@ -528,11 +531,11 @@ function PlotService.getRidge(player: Player): number?
 	return if state then MapService.getSockets()[state.socket].ridgeId else nil
 end
 
--- Fills the free sockets of one arena (nil: every arena) with full-size
--- ownerless plots, so a full ridge or server can be tested alone. Returns how
+-- Gives the free plots of one arena (nil: every arena) full-size dummy
+-- owners, so a full ridge or server can be tested alone. Returns how
 -- many were built.
 function PlotService.fillWithDummies(ridgeId: number?): number
-	-- Mark the other arenas taken while filling, so createPlot skips them.
+	-- Mark the other arenas taken while filling, so claimPlot skips them.
 	local hidden: { number } = {}
 	for index, socket in MapService.getSockets() do
 		if ridgeId ~= nil and socket.ridgeId ~= ridgeId and not taken[index] then
@@ -544,7 +547,7 @@ function PlotService.fillWithDummies(ridgeId: number?): number
 	local built = 0
 	while true do
 		local number = #dummies + 1
-		local state = createPlot(`Dummy_{number}`, 0, `{PLOT.DebugDummyName} {number}`)
+		local state = claimPlot(`Dummy_{number}`, 0, `{PLOT.DebugDummyName} {number}`)
 		if state == nil then
 			break
 		end
@@ -559,11 +562,11 @@ function PlotService.fillWithDummies(ridgeId: number?): number
 	return built
 end
 
--- Dissolves every dummy plot. Returns how many there were.
+-- Empties every dummy plot. Returns how many there were.
 function PlotService.clearDummies(): number
 	local count = #dummies
 	for _, state in dummies do
-		dissolve(state)
+		vacate(state)
 	end
 	table.clear(dummies)
 	return count
@@ -602,6 +605,11 @@ function PlotService.start()
 	if #MapService.getSockets() == 0 then
 		warn("[PlotService] no plot sockets: build the world with assets/world/studio_setup.luau")
 		return
+	end
+	for index in MapService.getSockets() do
+		local state = buildPlot(index)
+		vacate(state)
+		state.model.Parent = plotsFolder
 	end
 	Players.PlayerAdded:Connect(addPlayer)
 	Players.PlayerRemoving:Connect(removePlayer)

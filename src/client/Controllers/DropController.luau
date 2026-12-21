@@ -21,6 +21,7 @@ local PadSpring = require(script.Parent.Parent.Chute.PadSpring)
 local Toggles = require(script.Parent.Parent.Chute.Toggles)
 
 local DROP = Config.Drop
+local CARRY = Config.Carry
 local CHUTE = DROP.Chute
 local STEER = DROP.Steer
 local POSE = DROP.Pose
@@ -98,6 +99,34 @@ local function jerk(since: number): number
 	return math.sin(since * JERK.Frequency) * math.exp(-since * JERK.Damping) * fade * 2
 end
 
+-- How far a flight can really move from `from` when it wants to move `step`,
+-- sliding along whatever it meets. Every slide is swept again: a slide off one
+-- rock face can lead straight into the next, and a sweep that starts inside a
+-- surface no longer sees it, so the flight would sink into the island.
+-- The second value is true if it met a ceiling.
+local function sweep(from: Vector3, step: Vector3, params: RaycastParams): (Vector3, boolean)
+	local moved = Vector3.zero
+	local ceiling = false
+	for _ = 1, FLIGHT.SlideSteps do
+		local length = step.Magnitude
+		if length < 1e-4 then
+			break
+		end
+		local hit = Workspace:Spherecast(from + moved, FLIGHT.WallRadius, step, params)
+		if hit == nil then
+			moved += step
+			break
+		end
+		-- Up to just short of the surface, then what is left, along it.
+		local travel = step.Unit * math.max(hit.Distance - FLIGHT.SkinStuds, 0)
+		moved += travel
+		step -= travel
+		step -= hit.Normal * math.min(step:Dot(hit.Normal), 0)
+		ceiling = ceiling or hit.Normal.Y < 0
+	end
+	return moved, ceiling
+end
+
 -- Moves `value` towards `target`, `response` per second.
 local function ease(value: number, target: number, response: number, dt: number): number
 	return value + (target - value) * math.min(dt * response, 1)
@@ -125,6 +154,7 @@ local function fly(player: Player, character: Model, pad: Model?)
 	local hang = 0
 	local jolt = 0 -- see jerk()
 	local turnInput, throttle = 0, 0
+	local dive = 0 -- 0 to 1, how far into a nose dive (forward held)
 	local pullLeft, pullRight, bank = 0, 0, 0
 	local lastYaw: number? = nil
 
@@ -246,24 +276,47 @@ local function fly(player: Player, character: Model, pad: Model?)
 		heading += turned
 		turnCamera(turned)
 
+		-- A carried item slows the flight and drags the canopy down.
+		local carrying = character:GetAttribute(CARRY.Attribute) ~= nil
 		local base = if open then FLIGHT.CruiseSpeed else FLIGHT.FreeFallSpeed
+		if carrying then
+			base *= CARRY.SpeedFactor
+		end
+		local sink = FLIGHT.SinkSpeed * (if carrying then CARRY.SinkFactor else 1)
+		-- Forward held: nose dive, faster down with the canopy open or shut.
+		local DIVE = FLIGHT.Dive
+		-- Only once the climb is over: players run onto the pad holding forward,
+		-- and that must not cut the launch short.
+		local wantsDive = if throttle > 0 and rise <= DIVE.ActivateRise then throttle else 0
+		dive = ease(dive, wantsDive, if wantsDive > dive then DIVE.Response else DIVE.ReleaseResponse, dt)
+		-- Back held: a slow glide, still going forward, sinking less.
+		local glide = math.max(-throttle, 0)
 		local change = if throttle > 0 then FLIGHT.Boost - 1 else 1 - FLIGHT.Brake
-		speed = ease(speed, base * (1 + throttle * change), FLIGHT.SpeedResponse, dt)
-		if open and rise < -FLIGHT.SinkSpeed then
-			rise = ease(rise, -FLIGHT.SinkSpeed, FLIGHT.OpenResponse, dt)
+		speed = ease(
+			speed,
+			base * (1 + throttle * change) * (1 + DIVE.ForwardExtra * dive),
+			FLIGHT.SpeedResponse,
+			dt
+		)
+		local sinkScale = 1 - glide * (1 - DIVE.GlideSinkFactor)
+		local fastest = if open
+			then sink * sinkScale + DIVE.OpenExtra * dive
+			else FLIGHT.FreeFallMaxFall * sinkScale + DIVE.FreeFallExtra * dive
+		if dive > DIVE.MinToPlunge then
+			-- A dive turns the climb into a plunge, whatever the speed now.
+			rise = ease(rise, -fastest, DIVE.PlungeResponse * dive, dt)
+		elseif rise < -fastest then
+			-- Over the limit (opening the canopy, or easing out of a dive).
+			rise = ease(rise, -fastest, if open then FLIGHT.OpenResponse else DIVE.Response, dt)
 		else
-			local fastest = if open then FLIGHT.SinkSpeed else FLIGHT.FreeFallMaxFall
-			rise = math.max(rise - FLIGHT.Gravity * dt, -fastest)
+			rise = math.max(rise - (FLIGHT.Gravity + DIVE.Pull * dive) * dt, -fastest)
 		end
 
-		local step = Vector3.new(-math.sin(heading) * speed, rise, -math.cos(heading) * speed) * dt
-		local hit = Workspace:Spherecast(position, FLIGHT.WallRadius, step, params)
-		if hit and hit.Normal.Y < FLIGHT.FloorNormalY then
-			-- A wall or ceiling: slide along it.
-			step -= hit.Normal * math.min(step:Dot(hit.Normal), 0)
-			if hit.Normal.Y < 0 then
-				rise = math.min(rise, 0)
-			end
+		local wanted = Vector3.new(-math.sin(heading) * speed, rise, -math.cos(heading) * speed)
+			* dt
+		local step, blocked = sweep(position, wanted, params)
+		if blocked then
+			rise = math.min(rise, 0)
 		end
 
 		if rise <= 0 then
@@ -282,6 +335,7 @@ local function fly(player: Player, character: Model, pad: Model?)
 		position += step
 		local tumble = math.clamp((elapsed - windup) / FLIGHT.TumbleSeconds, 0, 1)
 		local pitch = -math.rad(FLIGHT.BellyPitchDegrees) * tumble * (1 - hang)
+			- math.rad(FLIGHT.Dive.PitchDegrees) * dive
 		-- The tug is only drawn: landing still uses `position`.
 		local tug = Vector3.yAxis * (math.max(jolt, 0) * JERK.BobStuds)
 		root.CFrame = CFrame.new(position + tug)

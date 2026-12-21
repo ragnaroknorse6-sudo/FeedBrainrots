@@ -87,10 +87,10 @@ Feed a Brainrot is a catch, feed, grow and steal game. Build it block by block i
 ### Decisions (Dec 20, 2026; these override anything below that differs)
 
 - **Generators:** one fixed generator per arena (ridge), at a GeneratorSpawnPoint with attribute `RidgeId`, one centre point per arena. No relocation.
-- **Bubbles:** never pop on their own. At max height (120 studs above launch) a bubble hovers 6 s, then fades and despawns with no pop effect, sound, reward or roll. Only a player's hit pops it. 20 live bubbles are shared by the whole server; a generator skips a wave at the cap.
+- **Bubbles:** never pop on their own. At max height (120 studs above launch) a bubble hovers 12 s, then fades and despawns with no pop effect, sound, reward or roll. Only a player's hit pops it. 24 live bubbles are shared by the whole server; a generator skips a wave at the cap.
 - **Contents:** at spawn the server decides only whether a bubble is Legendary or Mythic (aura). Those two tiers can't roll from other bubbles, and if 2 aura bubbles are alive the new one is normal. Creature, rarity and mutation are rolled at the pop. All four mutations roll at the 2.11 table's rates (Rainbow 1 in 500).
 - **Movement:** launch pads go up, the parachute glides down. The jetpack is a separate paid catalog item (step J1). Server Authority stays off; S2's speed check allows for launch and parachute flight.
-- **Weapons:** the Bubble Blaster is free and the Sky Bow costs Cash.
+- **Weapons:** the GILL-O-WATT (gun) is free and the Sky Bow costs Cash.
 - **Pop result:** next free slot, else a 10-creature stash. Stashed creatures move into free slots automatically, and creatures can be sold (in C4).
 - **Stealing:** a carried creature returns on the owner's touch, a Foam Hammer hit, a fall or the thief leaving. No carry timer. The Foam Hammer is free; Tear Tokens buy traps and decoys.
 - **Server:** 24 players, the hub is a safe zone, Gems are the cosmetic currency, mobile gets light aim assist.
@@ -191,14 +191,14 @@ Each arena has one bubble generator that fires timed waves. A bubble rises to a 
 
 - **Generator:** fixed at its arena's GeneratorSpawnPoint. A wave comes 20 to 35 s after the last one: 2 s windup, then 3 to 6 bubbles 0.4 s apart. The HUD shows a countdown and an arrow to the nearest generator.
 - **Model contract:** PrimaryPart `Base`, Attachment `Nozzle`, optional `Dome`, `Lid`, `Gauge`.
-- **Flight:** out horizontally, then up to 120 studs above launch with a sideways wobble, hover 6 s, then fade out. Position is a pure function of origin, spawn time, seed and now. At most 20 live on the server.
+- **Flight:** out horizontally, then up to 120 studs above launch with a sideways wobble, hover 12 s, then fade out. Position is a pure function of origin, spawn time, seed and now. At most 24 live on the server.
 - **Contents:** rarity, creature and mutation are rolled on the server **at the pop**, with a pity timer (30 pops for Rare or better). The client never gets them earlier. Skins are random from one shared pool; size, speed, height and lifetime share one range.
 - **Aura:** at spawn the server decides whether a bubble holds a Legendary or Mythic and sends only an aura style (gold pulse, or swirling multicolour with sparkles). At most 2 aura bubbles.
 - **Events:** Bubble Storm changes only Config values.
 
 |#|Tool|Prompt|
 |---|---|---|
-|B1|[CC]|One fixed generator per arena at its GeneratorSpawnPoint (RidgeId); 20 live bubbles shared by the server.|
+|B1|[CC]|One fixed generator per arena at its GeneratorSpawnPoint (RidgeId); 24 live bubbles shared by the server.|
 |B2|[CC]|Horizontal exit, rise to max height, hover, fade out with no pop.|
 |B3|[CC]|Roll contents at pop with the pity timer, shared random skins, server-decided aura (max 2).|
 
@@ -206,22 +206,28 @@ Each arena has one bubble generator that fires timed waves. A bubble rises to a 
 
 Two weapons that only pop bubbles and never damage players. A player holds one at a time and switches from the hotbar. The hub is a safe zone.
 
-| | Bubble Blaster (gun) | Sky Bow |
+| | GILL-O-WATT (gun) | Sky Bow |
 |---|---|---|
 |Style|Rapid single shots, tracer|Hold to draw, arrow arcs|
-|Starter|4 shots/s, 150 studs, 12 magazine, 1.2 s reload|1 s draw, 250 studs, pierce 1, arrow gravity|
-|Upgrades|Range, fire rate, magazine, reload|Range, draw speed, pierce (1 to 4), arrow speed|
+|Starter|4 shots/s, 150 studs, 12-shot charge, recharges 3 shots/s|1 s draw, 250 studs, pierce 1, arrow gravity|
+|Upgrades|Range, fire rate, charge size, recharge speed|Range, draw speed, pierce (1 to 4), arrow speed|
 
-**Hit validation:** the client sends only weapon id, aim direction and timestamp. The server checks fire rate and magazine or draw state, builds the shot from the character's server position, tests it against each live bubble's computed position (0.15 s lag forgiveness), and the first valid hit wins. Mobile gets light aim assist on the client only.
+**Hit validation:** the client sends only weapon id, aim direction and timestamp. The server checks fire rate and charge or draw state, builds the shot from the character's server position, tests it against each live bubble's computed position (0.15 s lag forgiveness), and the first valid hit wins. Mobile gets light aim assist on the client only.
 
-**Pop result:** the creature goes to the popper's next free slot with a reveal screen; if full, to a 10-slot stash with a HUD warning. With the stash also full, shots do not pop bubbles.
+**Pop result:** the bubble drops a mystery capsule under a small parachute. Its contents are rolled at the pop but never sent; only Legendary and Mythic show an aura.
+
+- The popper has first claim for 5 s, then anyone can pick it up by touching it. One carried item at a time.
+- Carrying slows movement to 85% and makes the parachute fall faster.
+- Unclaimed for 45 s, it despawns. A carrier who falls into the cloud sea (or dies) drops it at their last safe ground spot with a fresh 5 s claim. A carrier who leaves loses it.
+- Walking onto your own collect pad registers it: next free slot, else the 10-creature stash, then the reveal. With both full you keep carrying it, and your own shots do not pop bubbles.
+- X1 stealing uses the same carry system (CarryService).
 
 |#|Tool|Prompt|
 |---|---|---|
 |C1|[CC]|Weapon base: hotbar Tools, saved owned and equipped weapons, shot intents, mobile aim assist.|
-|C2|[CC]|Bubble Blaster: fire rate, magazine, reload, tracer, server hit test.|
+|C2|[CC]|GILL-O-WATT: fire rate, self-recharge, tracer, server hit test.|
 |C3|[CC]|Sky Bow: draw, arrow arc, pierce, server hit test.|
-|C4|[CC]|Pop reveal; creature to a free slot or the stash; selling; Legendary and Mythic toast.|
+|C4|[CC]|Mystery capsule, carry and register at the collect pad; reveal; free slot or stash; selling; Legendary and Mythic toast.|
 
 ### 2.5 Plot slots
 
@@ -353,7 +359,7 @@ At a cash goal, players can rebirth. They lose cash, creatures and upgrades but 
 
 A fixed map of floating islands above a cloud sea in the Brainrot Toon style, built from modular Blender pieces. One world per server, up to 24 players. Plots are the only part created and removed at run time.
 
-**Arena layout (approved with W1, Dec 20, 2026; replaces floating ridge strips):** three arenas of 8 plots around the hub, 900 studs from it, each a floating island with its generator in the middle and its plots (90x90) on a 380-stud-radius circle facing it, with a cloud sea below. One arena is one ridge (`RidgeId`). Every number is in Config.World and Config.Scenery.
+**Arena layout (approved with W1, Dec 20, 2026; replaces floating ridge strips):** three arenas of 8 plots around the hub, 1200 studs from it (joiners fill one arena before the next), each a floating island with its generator in the middle and its plots (90x90) on a 500-stud-radius circle facing it, with a cloud sea below. One arena is one ridge (`RidgeId`). Every number is in Config.World and Config.Scenery.
 
 **Server size:** 24 players. The player cap equals the 24 plots; set it in the Creator Hub.
 
@@ -366,7 +372,7 @@ A fixed map of floating islands above a cloud sea in the Brainrot Toon style, bu
 |Plot|The player's base: slots, collect pad, name sign, spawn point|
 |Generator spawn point|Part tagged GeneratorSpawnPoint with a RidgeId attribute|
 
-**Plot lifecycle:** on join, a random free socket on the emptiest ridge; on leave, save, dissolve, free the socket; on rejoin, a new random socket. The player cap equals the sockets in use (24), with at least one spare ridge.
+**Plot lifecycle:** on join, a random free socket on the fullest ridge with room (one arena fills before the next); every socket has an empty base from server start, which the player claims and their creatures load onto; on leave, save, empty the base, free the socket; on rejoin, a new random socket. The player cap equals the sockets in use (24), with at least one spare ridge.
 
 **Travel:** jumping on a launch pad throws a player into the sky; Space opens and closes the parachute. Falling into the cloud sea respawns the player at their plot and returns any carried creature. The jetpack is a paid catalog item (J1). StreamingEnabled is on.
 
