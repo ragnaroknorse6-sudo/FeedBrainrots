@@ -23,6 +23,7 @@ type Walker = {
 	offset: CFrame,
 	rigged: boolean,
 	yaw: number?,
+	offsetWatch: RBXScriptConnection,
 }
 
 local RoamController = {}
@@ -80,6 +81,10 @@ local function step(deltaTime: number)
 end
 
 local function remove(instance: Instance)
+	local walker = walkers[instance :: Model]
+	if walker then
+		walker.offsetWatch:Disconnect()
+	end
 	walkers[instance :: Model] = nil
 	if next(walkers) == nil and connection then
 		connection:Disconnect()
@@ -98,14 +103,22 @@ local function add(instance: Instance)
 		warn(`[RoamController] {instance:GetFullName()} is missing its roam attributes`)
 		return
 	end
-	walkers[instance] = {
+	local walker: Walker = {
 		model = instance,
 		seed = seed,
 		origin = origin,
 		offset = offset,
 		rigged = instance:GetAttribute(ANIMATIONS.SetAttribute) ~= nil,
 		yaw = nil,
+		offsetWatch = instance:GetAttributeChangedSignal(ROAM.OffsetAttribute):Connect(function()
+			-- The server rescales it while a creature grows (step 2.7b).
+			local changed = instance:GetAttribute(ROAM.OffsetAttribute)
+			if typeof(changed) == "CFrame" then
+				walkers[instance].offset = changed
+			end
+		end),
 	}
+	walkers[instance] = walker
 	if connection == nil then
 		connection = RunService.PreRender:Connect(step)
 	end

@@ -16,6 +16,24 @@ return function(t: any)
 		expect.equal(Feed.position(Vector3.zero, Vector3.new(10, 0, 0), 100, 1).Y, -50)
 	end)
 
+	t.test("launch direction lands on a reachable target", function()
+		local origin, target = Vector3.new(0, 1.5, 0), Vector3.new(30, 0, 40)
+		local speed, gravity = 70, 120
+		local dir = Feed.launchDirection(origin, target, speed, gravity)
+		expect.truthy(math.abs(dir.Magnitude - 1) < 1e-6)
+		-- flight time to the target's horizontal distance, then compare height
+		local flat = Vector3.new(dir.X, 0, dir.Z).Magnitude * speed
+		local time = 50 / flat
+		local landed = Feed.position(origin, dir * speed, gravity, time)
+		expect.truthy((landed - target).Magnitude < 0.01)
+	end)
+
+	t.test("launch direction falls back to 45 degrees out of range", function()
+		local dir = Feed.launchDirection(Vector3.zero, Vector3.new(0, 0, 5000), 70, 120)
+		expect.truthy(math.abs(dir.Y - math.sin(math.pi / 4)) < 1e-6)
+		expect.truthy(Feed.launchDirection(Vector3.zero, Vector3.new(0, 9, 0), 70, 120).Y > 0.99)
+	end)
+
 	t.test("segment hit test", function()
 		local a, b = Vector3.zero, Vector3.new(10, 0, 0)
 		expect.truthy(Feed.segmentHits(a, b, Vector3.new(5, 3, 0), 4))

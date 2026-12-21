@@ -7,6 +7,8 @@
 -- model so every client plays the Eat clip, and destroys the food. Levels,
 -- scale and mutations are later steps (2.7, 2.11a): this only adds XP.
 -- Food comes from giveFood, called by the stand (2.6e) and the shop.
+-- The Food tool (2.6c): each food held shows as a Tool in the Backpack whose
+-- Count attribute mirrors the held amount; a throw needs that tool equipped.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +23,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local GrowthService = require(ServerScriptService.Server.Services.GrowthService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
 local FEED = Config.Feed
@@ -43,6 +46,86 @@ local flights: { Flight } = {}
 local flightCount: { [Player]: number } = {}
 local accumulator = 0
 
+-- Food tools ---------------------------------------------------------------------
+
+-- The food Tool for `foodId` in the player's Backpack or hands, if any.
+local function findTool(player: Player, foodId: Types.FoodId): Tool?
+	local places: { Instance? } = { player:FindFirstChildOfClass("Backpack"), player.Character }
+	for _, place in places do
+		if place == nil then
+			continue
+		end
+		for _, child in place:GetChildren() do
+			if child:IsA("Tool") and child:GetAttribute(FEED.ToolFoodAttribute) == foodId then
+				return child
+			end
+		end
+	end
+	return nil
+end
+
+local function buildTool(foodId: Types.FoodId): Tool
+	local tool = Instance.new("Tool")
+	tool.Name = Config.Foods[foodId].displayName
+	tool.CanBeDropped = false
+	tool.RequiresHandle = true
+	tool:SetAttribute(FEED.ToolFoodAttribute, foodId)
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Shape = Enum.PartType.Ball
+	handle.Size = FEED.HandleSize
+	handle.Color = FEED.HandleColors[foodId] or FEED.DefaultHandleColor
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.CanCollide = false
+	handle.Parent = tool
+	return tool
+end
+
+-- Makes the tool match what the player holds: made when they have some,
+-- removed when they have none.
+local function syncTool(player: Player, foodId: Types.FoodId)
+	local bag = held[player]
+	local count = if bag then bag[foodId] or 0 else 0
+	local tool = findTool(player, foodId)
+	if count <= 0 then
+		if tool then
+			tool:Destroy()
+		end
+		return
+	end
+	if tool == nil then
+		local backpack = player:FindFirstChildOfClass("Backpack")
+		if backpack == nil then
+			return -- onCharacter gives it when the new Backpack is there
+		end
+		tool = buildTool(foodId)
+		tool.Parent = backpack
+	end
+	if tool then
+		tool:SetAttribute(FEED.ToolCountAttribute, count)
+	end
+end
+
+local function syncAllTools(player: Player)
+	for foodId in Config.Foods do
+		syncTool(player, foodId)
+	end
+end
+
+-- True if the player's character holds the food's Tool.
+local function holdsTool(player: Player, foodId: Types.FoodId): boolean
+	local character = player.Character
+	if character == nil then
+		return false
+	end
+	for _, child in character:GetChildren() do
+		if child:IsA("Tool") and child:GetAttribute(FEED.ToolFoodAttribute) == foodId then
+			return true
+		end
+	end
+	return false
+end
+
 -- Food in hand ------------------------------------------------------------------
 
 -- Gives `count` of a food, up to Config.Feed.MaxHeld. Returns how many were
@@ -58,6 +141,7 @@ function FeedService.giveFood(player: Player, foodId: Types.FoodId, count: numbe
 		return 0
 	end
 	bag[foodId] = have + added
+	syncTool(player, foodId)
 	return added
 end
 
@@ -98,9 +182,10 @@ local function applyFeed(
 	if total == nil then
 		return
 	end
-	model:SetAttribute("Xp", total)
+	model:SetAttribute(Config.XpBar.XpAttribute, total)
 	model:SetAttribute(FEED.EatAttribute, Workspace:GetServerTimeNow())
 	Net.fire(owner, "Fx", { kind = FEED.EatEffect, uid = record.uid, foodId = foodId, xp = xp })
+	GrowthService.check(owner, record, model)
 end
 
 -- The thrower's creature this segment hits, if any.
@@ -184,13 +269,14 @@ local function onThrow(player: Player, payload: any)
 	local foodId: Types.FoodId = payload.foodId
 	local bag = held[player]
 	local root = rootOf(player)
-	if bag == nil or root == nil or (bag[foodId] or 0) < 1 then
+	if bag == nil or root == nil or (bag[foodId] or 0) < 1 or not holdsTool(player, foodId) then
 		return
 	end
 	if (flightCount[player] or 0) >= FEED.MaxInFlight then
 		return
 	end
 	bag[foodId] -= 1
+	syncTool(player, foodId)
 	flightCount[player] = (flightCount[player] or 0) + 1
 	local origin = root.Position + FEED.HandOffset
 	table.insert(flights, {
@@ -217,11 +303,16 @@ local function onPlayerRemoving(player: Player)
 end
 
 function FeedService.init()
-	Players.PlayerAdded:Connect(function(player: Player)
+	local function watch(player: Player)
 		held[player] = {}
-	end)
+		-- A respawn brings a new, empty Backpack; the new one exists by the next resume.
+		player.CharacterAdded:Connect(function()
+			task.defer(syncAllTools, player)
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do
-		held[player] = {}
+		watch(player)
 	end
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	Net.on("ThrowFood", {

@@ -463,6 +463,27 @@ function DataService.addCreatureXp(player: Player, uid: string, amount: number):
 	return record.xp
 end
 
+-- Raises a base creature's saved level (step 2.7b). Levels only go up here.
+-- Returns false if the profile isn't active, the creature isn't in a slot, or
+-- `level` is not a higher whole level the Config.Growth table has.
+function DataService.setCreatureLevel(player: Player, uid: string, level: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or level ~= level or level % 1 ~= 0 or level > #Config.Growth then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	local index = Collection.find(data.creatures, uid)
+	if index == nil then
+		return false
+	end
+	local record = data.creatures[index]
+	if level <= record.level then
+		return false
+	end
+	record.level = level
+	return true
+end
+
 -- Moves stashed creatures into free slots. Returns those moved.
 function DataService.refillFromStash(player: Player, slotCount: number): { Types.CreatureRecord }
 	local profile = activeProfile(player)

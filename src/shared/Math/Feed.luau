@@ -22,6 +22,29 @@ function Feed.position(origin: Vector3, velocity: Vector3, gravity: number, t: n
 	return origin + velocity * t - Vector3.new(0, 0.5 * gravity * t * t, 0)
 end
 
+-- The launch direction (unit) that lands a food thrown at `speed` on `target`
+-- from `origin` under `gravity`, using the flatter of the two arcs. When the
+-- target is out of range it throws at 45 degrees, the farthest reach.
+function Feed.launchDirection(
+	origin: Vector3,
+	target: Vector3,
+	speed: number,
+	gravity: number
+): Vector3
+	local delta = target - origin
+	local flat = Vector3.new(delta.X, 0, delta.Z)
+	local distance = flat.Magnitude
+	if distance < 1e-3 then
+		return if delta.Y >= 0 then Vector3.yAxis else -Vector3.yAxis
+	end
+	local speed2 = speed * speed
+	local root = speed2 * speed2 - gravity * (gravity * distance * distance + 2 * delta.Y * speed2)
+	local angle = if root >= 0
+		then math.atan2(speed2 - math.sqrt(root), gravity * distance)
+		else math.pi / 4
+	return flat.Unit * math.cos(angle) + Vector3.yAxis * math.sin(angle)
+end
+
 -- True if the segment a->b passes within `radius` of `centre`.
 function Feed.segmentHits(a: Vector3, b: Vector3, centre: Vector3, radius: number): boolean
 	local ab = b - a

@@ -17,6 +17,7 @@
 --   ClearPlots  {}                   empties the dummy plots
 --   PopNearest  {}                   pops the bubble nearest the player
 --   GiveWeapon  { weaponId }         gives a catalog weapon for free
+--   GiveFood    { foodId }           gives Config.Feed.DebugGiveCount of a food
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +29,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local FeedService = require(ServerScriptService.Server.Services.FeedService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
 type RarityId = Types.RarityId
@@ -98,6 +100,10 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	PopNearest = function(args)
 		return next(args) == nil
 	end,
+	GiveFood = function(args)
+		local foodId = args[1]
+		return #args == 1 and typeof(foodId) == "string" and Config.Foods[foodId :: any] ~= nil
+	end,
 	GiveCreature = function(args)
 		local creatureId = args[1]
 		return #args == 1 and typeof(creatureId) == "string" and Config.Creatures[creatureId] ~= nil
@@ -141,6 +147,10 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		else
 			print(`[DebugService] {player.Name} GiveCreature refused (base full or not loaded)`)
 		end
+	elseif cmd == "GiveFood" then
+		local added =
+			FeedService.giveFood(player, args[1] :: Types.FoodId, Config.Feed.DebugGiveCount)
+		print(`[DebugService] {player.Name} got {added} {args[1]}`)
 	elseif cmd == "FillPlots" then
 		local ridge = if args[1] == "ridge" then PlotService.getRidge(player) else nil
 		if args[1] == "ridge" and ridge == nil then

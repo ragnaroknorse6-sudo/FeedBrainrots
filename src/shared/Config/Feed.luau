@@ -15,4 +15,31 @@ return {
 	HandOffset = Vector3.new(0, 1.5, 0), -- from the root part, flight start
 	EatEffect = "Eat", -- Fx kind; the client plays the creature's Eat clip
 	EatAttribute = "EatingAt", -- on the creature model, server time of the last bite
+
+	-- The Food tool (step 2.6c). One Tool per food the player holds, in the
+	-- Backpack; the server keeps its Count attribute equal to the held amount.
+	ToolFoodAttribute = "FoodId",
+	ToolCountAttribute = "Count",
+	-- PLACEHOLDER hand models until the food meshes (2.6a, [FG]) have asset ids.
+	HandleSize = Vector3.new(0.9, 0.9, 0.9),
+	HandleColors = {
+		BreadCrumb = Color3.fromRGB(222, 184, 120),
+		Taco = Color3.fromRGB(240, 200, 80),
+		IceCream = Color3.fromRGB(255, 190, 220),
+		HotSauce = Color3.fromRGB(220, 50, 40),
+		GoldenBurger = Color3.fromRGB(255, 205, 60),
+	} :: { [string]: Color3 },
+	DefaultHandleColor = Color3.fromRGB(230, 230, 230),
+
+	-- Client throw input.
+	ThrowCooldown = 0.25, -- seconds between client throws (the server rate limit still rules)
+	AimRange = 400, -- studs; a ray this far finds the point the player aims at
+	Hud = {
+		Bottom = 150, -- px above the screen bottom
+		Size = UDim2.fromOffset(260, 36),
+		TextSize = 22,
+		TextColor = Color3.fromRGB(255, 244, 214),
+		StrokeColor = Color3.fromRGB(60, 40, 20),
+	},
+	DebugGiveCount = 20, -- Studio-only GiveFood command
 }

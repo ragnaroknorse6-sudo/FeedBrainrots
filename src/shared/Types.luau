@@ -34,6 +34,13 @@ export type FoodDef = {
 	speedBoost: number?, -- walk speed factor while carried (Taco, 2.6c)
 }
 
+-- One row of Config.Growth, by level (step 2.7a).
+export type GrowthLevel = {
+	xpNeeded: number, -- XP from this level to the next; 0 at the last level
+	scale: number, -- model size at this level
+	incomeMult: number,
+}
+
 -- ThrowFood (client -> server): where the player aims; the server flies the food.
 export type ThrowFoodPayload = {
 	foodId: string,

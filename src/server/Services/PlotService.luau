@@ -119,11 +119,18 @@ local function buildCreatureModel(record: CreatureRecord, ownerId: number): Mode
 		end
 	end
 
+	-- Grown creatures (a saved level, a stolen one) arrive at their size.
+	local growth = Config.Growth[record.level]
+	if growth then
+		model:ScaleTo(growth.scale)
+	end
+
 	model.Name = record.id
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("Uid", record.uid)
 	model:SetAttribute("CreatureId", record.id)
 	model:SetAttribute("Level", record.level)
+	model:SetAttribute(Config.XpBar.XpAttribute, record.xp)
 	model:SetAttribute("Mutation", record.mutation)
 	model:SetAttribute("OwnerUserId", ownerId)
 	return model
