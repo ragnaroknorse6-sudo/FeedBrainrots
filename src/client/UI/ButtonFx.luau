@@ -36,7 +36,13 @@ local function getScale(gui: GuiObject): UIScale
 	return s
 end
 
-local function tween(inst: Instance, time: number, style: Enum.EasingStyle, dir: Enum.EasingDirection, props: { [string]: any }): Tween
+local function tween(
+	inst: Instance,
+	time: number,
+	style: Enum.EasingStyle,
+	dir: Enum.EasingDirection,
+	props: { [string]: any }
+): Tween
 	local info = TweenInfo.new(time, style, dir)
 	local t = TweenService:Create(inst, info, props)
 	t:Play()
@@ -69,55 +75,123 @@ function ButtonFx.bind(button: GuiButton, options: BindOptions?): () -> ()
 
 	local function toRest()
 		local target = if hovering then FX.Hover.Scale else 1
-		play(tween(scale, FX.Release.Time, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = target }))
-		tween(button, FX.Release.Time, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Rotation = if hovering then FX.Hover.Tilt else 0 })
+		play(
+			tween(
+				scale,
+				FX.Release.Time,
+				Enum.EasingStyle.Back,
+				Enum.EasingDirection.Out,
+				{ Scale = target }
+			)
+		)
+		tween(
+			button,
+			FX.Release.Time,
+			Enum.EasingStyle.Back,
+			Enum.EasingDirection.Out,
+			{ Rotation = if hovering then FX.Hover.Tilt else 0 }
+		)
 		setImage(button, if hovering then "ImageHover" else "ImageDefault")
 	end
 
-	table.insert(conns, button.MouseEnter:Connect(function()
-		hovering = true
-		idleOn = false
-		play(tween(scale, FX.Hover.Time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Scale = FX.Hover.Scale }))
-		tween(button, FX.Hover.Time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Rotation = FX.Hover.Tilt })
-		setImage(button, "ImageHover")
-	end))
-	table.insert(conns, button.MouseLeave:Connect(function()
-		hovering = false
-		idleOn = opts.Idle == true
-		toRest()
-	end))
-	table.insert(conns, button.MouseButton1Down:Connect(function()
-		idleOn = false
-		play(tween(scale, FX.Press.Time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Scale = FX.Press.Scale }))
-		tween(button, FX.Press.Time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Rotation = 0 })
-		setImage(button, "ImagePressed")
-	end))
-	table.insert(conns, button.MouseButton1Up:Connect(function()
-		idleOn = opts.Idle == true and not hovering
-		-- Release springs past 1 then settles (the "tap" bounce).
-		scale.Scale = FX.Press.Scale
-		play(tween(scale, FX.Release.Time, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out, { Scale = if hovering then FX.Hover.Scale else 1 }))
-		setImage(button, if hovering then "ImageHover" else "ImageDefault")
-	end))
-	table.insert(conns, button.Activated:Connect(function()
-		local now = os.clock()
-		if now - lastTap < FX.Cooldown.Debounce then
-			return
-		end
-		lastTap = now
-		if opts.OnTap then
-			opts.OnTap()
-		end
-	end))
-
-	if opts.Idle then
-		table.insert(conns, RunService.RenderStepped:Connect(function(dt: number)
-			if not idleOn then
+	table.insert(
+		conns,
+		button.MouseEnter:Connect(function()
+			hovering = true
+			idleOn = false
+			play(
+				tween(
+					scale,
+					FX.Hover.Time,
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.Out,
+					{ Scale = FX.Hover.Scale }
+				)
+			)
+			tween(
+				button,
+				FX.Hover.Time,
+				Enum.EasingStyle.Quad,
+				Enum.EasingDirection.Out,
+				{ Rotation = FX.Hover.Tilt }
+			)
+			setImage(button, "ImageHover")
+		end)
+	)
+	table.insert(
+		conns,
+		button.MouseLeave:Connect(function()
+			hovering = false
+			idleOn = opts.Idle == true
+			toRest()
+		end)
+	)
+	table.insert(
+		conns,
+		button.MouseButton1Down:Connect(function()
+			idleOn = false
+			play(
+				tween(
+					scale,
+					FX.Press.Time,
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.Out,
+					{ Scale = FX.Press.Scale }
+				)
+			)
+			tween(
+				button,
+				FX.Press.Time,
+				Enum.EasingStyle.Quad,
+				Enum.EasingDirection.Out,
+				{ Rotation = 0 }
+			)
+			setImage(button, "ImagePressed")
+		end)
+	)
+	table.insert(
+		conns,
+		button.MouseButton1Up:Connect(function()
+			idleOn = opts.Idle == true and not hovering
+			-- Release springs past 1 then settles (the "tap" bounce).
+			scale.Scale = FX.Press.Scale
+			play(
+				tween(
+					scale,
+					FX.Release.Time,
+					Enum.EasingStyle.Elastic,
+					Enum.EasingDirection.Out,
+					{ Scale = if hovering then FX.Hover.Scale else 1 }
+				)
+			)
+			setImage(button, if hovering then "ImageHover" else "ImageDefault")
+		end)
+	)
+	table.insert(
+		conns,
+		button.Activated:Connect(function()
+			local now = os.clock()
+			if now - lastTap < FX.Cooldown.Debounce then
 				return
 			end
-			idleT += dt
-			scale.Scale = 1 + math.sin(idleT / FX.Idle.Period * math.pi * 2) * FX.Idle.Scale
-		end))
+			lastTap = now
+			if opts.OnTap then
+				opts.OnTap()
+			end
+		end)
+	)
+
+	if opts.Idle then
+		table.insert(
+			conns,
+			RunService.RenderStepped:Connect(function(dt: number)
+				if not idleOn then
+					return
+				end
+				idleT += dt
+				scale.Scale = 1 + math.sin(idleT / FX.Idle.Period * math.pi * 2) * FX.Idle.Scale
+			end)
+		)
 	end
 
 	setImage(button, "ImageDefault")
@@ -148,7 +222,13 @@ function ButtonFx.shake(gui: GuiObject)
 		for i = 1, steps do
 			local sign = if i % 2 == 0 then -1 else 1
 			local amp = FX.Shake.Angle * (1 - (i - 1) / steps)
-			local t = tween(gui, per, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, { Rotation = sign * amp })
+			local t = tween(
+				gui,
+				per,
+				Enum.EasingStyle.Sine,
+				Enum.EasingDirection.InOut,
+				{ Rotation = sign * amp }
+			)
 			t.Completed:Wait()
 		end
 		tween(gui, per, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, { Rotation = 0 })
@@ -164,7 +244,13 @@ end
 
 function ButtonFx.closePanel(frame: GuiObject)
 	local scale = getScale(frame)
-	local t = tween(scale, FX.Panel.CloseTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Scale = FX.Panel.OpenFrom })
+	local t = tween(
+		scale,
+		FX.Panel.CloseTime,
+		Enum.EasingStyle.Quad,
+		Enum.EasingDirection.In,
+		{ Scale = FX.Panel.OpenFrom }
+	)
 	t.Completed:Once(function()
 		frame.Visible = false
 		scale.Scale = 1

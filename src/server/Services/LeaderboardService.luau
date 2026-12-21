@@ -61,7 +61,9 @@ local function nameOf(userId: number): string
 	local resolved = if player
 		then player.DisplayName
 		else select(2, pcall(Players.GetNameFromUserIdAsync, Players, userId))
-	local text = if typeof(resolved) == "string" and resolved ~= "" then resolved else BOARD.FallbackName
+	local text = if typeof(resolved) == "string" and resolved ~= ""
+		then resolved
+		else BOARD.FallbackName
 	names[userId] = text
 	return text
 end
@@ -71,7 +73,8 @@ local function thumbOf(userId: number): string
 	if cached then
 		return cached
 	end
-	local ok, image = pcall(Players.GetUserThumbnailAsync, Players, userId, BOARD.Thumbnail, BOARD.ThumbnailSize)
+	local ok, image =
+		pcall(Players.GetUserThumbnailAsync, Players, userId, BOARD.Thumbnail, BOARD.ThumbnailSize)
 	local content = if ok and typeof(image) == "string" then image else ""
 	thumbs[userId] = content
 	return content
@@ -81,7 +84,9 @@ local function localScores(): { Entry }
 	local list: { Entry } = {}
 	for _, player in Players:GetPlayers() do
 		local value = player:GetAttribute(BOARD.StatAttribute)
-		local score = if typeof(value) == "number" then LeaderboardMath.toScore(value, BOARD.MaxScore) else nil
+		local score = if typeof(value) == "number"
+			then LeaderboardMath.toScore(value, BOARD.MaxScore)
+			else nil
 		if score then
 			table.insert(list, { userId = player.UserId, score = score })
 		end
@@ -95,7 +100,9 @@ local function publish(player: Player)
 		return
 	end
 	local value = player:GetAttribute(BOARD.StatAttribute)
-	local score = if typeof(value) == "number" then LeaderboardMath.toScore(value, BOARD.MaxScore) else nil
+	local score = if typeof(value) == "number"
+		then LeaderboardMath.toScore(value, BOARD.MaxScore)
+		else nil
 	if score == nil then
 		return
 	end
@@ -135,7 +142,9 @@ local function draw(rows: { [number]: Row }, ranked: { Entry })
 		if entry then
 			row.rank.Text = tostring(place)
 			row.name.Text = nameOf(entry.userId)
-			row.score.Text = BOARD.ScorePrefix .. Format.abbreviate(entry.score) .. BOARD.ScoreSuffix
+			row.score.Text = BOARD.ScorePrefix
+				.. Format.abbreviate(entry.score)
+				.. BOARD.ScoreSuffix
 			row.avatar.Image = thumbOf(entry.userId)
 		else
 			row.rank.Text = ""
@@ -164,8 +173,16 @@ local function readRows(board: Model): { [number]: Row }?
 		local avatar = gui:FindFirstChild("Avatar")
 		local name = gui:FindFirstChild("PlayerName")
 		local score = gui:FindFirstChild("Score")
-		if rank and avatar and name and score and rank:IsA("TextLabel") and avatar:IsA("ImageLabel")
-			and name:IsA("TextLabel") and score:IsA("TextLabel") then
+		if
+			rank
+			and avatar
+			and name
+			and score
+			and rank:IsA("TextLabel")
+			and avatar:IsA("ImageLabel")
+			and name:IsA("TextLabel")
+			and score:IsA("TextLabel")
+		then
 			rows[place] = { rank = rank, avatar = avatar, name = name, score = score }
 		end
 	end

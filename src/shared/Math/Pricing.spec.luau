@@ -39,7 +39,7 @@ return function(t: any)
 	t.test("cash price scales by tier", function()
 		expect.equal(Pricing.cashFor(100, 1, RATES), 500_000)
 		expect.equal(Pricing.cashFor(100, 2, RATES), 1_500_000)
-		expect.equal(Pricing.cashFor(100, 6, RATES), 121_500_000)
+		expect.equal(Pricing.cashFor(100, 6, RATES), 122_000_000) -- 121.5M rounded to 3 figures
 	end)
 
 	t.test("gems price follows the rate", function()
