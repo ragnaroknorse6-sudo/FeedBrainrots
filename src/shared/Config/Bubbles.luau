@@ -16,10 +16,10 @@ return {
 	-- Waves ------------------------------------------------------------------
 	WaveIntervalMin = 20, -- seconds from one wave's end to the next wave firing
 	WaveIntervalMax = 35,
-	BurstMin = 3, -- bubbles per wave
-	BurstMax = 6,
+	BurstMin = 24, -- bubbles per wave
+	BurstMax = 24,
 	BurstSpacing = 0.4, -- seconds between bubbles in a wave
-	MaxLive = 24, -- bubbles out at once, shared by every generator on the server
+	MaxLive = 144, -- bubbles out at once, shared by every generator on the server
 
 	-- Events change only these multipliers. The key is the event id in the
 	-- ReplicatedStorage attribute EventId (set by EventService, step 3.4).
@@ -45,10 +45,10 @@ return {
 		IdAttribute = "GeneratorId", -- set by the server, read by clients
 	},
 
-	-- Built by the server only for an arena whose GeneratorSpawnPoint has no
-	-- tagged generator, standing on that point. Plain parts, about 20 studs
-	-- tall, following the contract above.
+	-- Built by the server only when no tagged generator is in Workspace.
+	-- Plain parts, about 20 studs tall, following the contract above.
 	PlaceholderGenerator = {
+		Position = Vector3.new(0, 0, -30), -- ground point under its centre
 		BaseSize = Vector3.new(3, 14, 14), -- cylinder (X is its height)
 		BodySize = Vector3.new(11, 9, 9), -- cylinder (X is its height)
 		DomeDiameter = 9,

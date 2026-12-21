@@ -3,8 +3,8 @@
 -- tall), following the generator model contract in Config.Bubbles.Generator:
 -- PrimaryPart Base, Attachment Nozzle (pointing up out of the Lid), and the
 -- optional animated parts Dome, Lid and Gauge. BubbleService builds one only
--- for an arena that has a GeneratorSpawnPoint but no tagged generator; a real
--- model replaces it with no code change.
+-- when Workspace has no tagged generator; a real model replaces it with no
+-- code change.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -39,10 +39,10 @@ local function part(
 	return p
 end
 
--- `ground` is the point on the ground under the generator's centre.
-function PlaceholderGenerator.build(parent: Instance, ground: Vector3): Model
+function PlaceholderGenerator.build(parent: Instance): Model
 	local model = Instance.new("Model")
 	model.Name = "BubbleGenerator_Placeholder"
+	local ground = LOOK.Position
 
 	local baseHeight = LOOK.BaseSize.X
 	local base = part(
