@@ -33,7 +33,7 @@ Every build step waits until you name it.
 | W1-W5 | World kit, arenas, MapService, PlotAllocator, PlotService | Committed |
 | W6 (changed) | Launch pads and parachute instead of a jetpack | Committed |
 | W7-W8 | Island scenery, 90x90 plots (now 108x108), roaming creatures | Scenery and roaming committed (02b6829); 108 plots, plot ring 615, HD path kit and ponds uncommitted |
-| B1 | One generator per arena, server-wide cap | **Not done.** Built in ee4f1f5, reverted in aa097df (startup crash). HEAD is the old tagged-generator code: bursts 24, `MaxLive` 144, not 20 |
+| B1 | One generator per arena, server-wide cap | Redone, uncommitted, **untested in Studio**: each tagged generator binds to its arena's `GeneratorSpawnPoint` (`RidgeId` attribute), a placeholder is built on a point with none. Cap is `MaxLive` 144 and bursts 24 (tuned), not the 20 in the plan |
 | B2 | Rise, hover, fade | Committed (4e69974). Uncommitted tuning: `RiseHeight` 40, `Distance` 150, `HoverTime` 30 (spec still expects 120 and 6 s) |
 | B3 | Shared skins, roll at pop, pity | Committed (1321462) |
 | C1-C3 | Weapon base, Blaster, Sky Bow | Committed. Uncommitted: Blaster moved to `Weapons/Blaster.luau`, `Range` 5000 |

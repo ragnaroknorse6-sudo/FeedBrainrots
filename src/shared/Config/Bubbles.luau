@@ -50,10 +50,10 @@ return {
 		IdAttribute = "GeneratorId", -- set by the server, read by clients
 	},
 
-	-- Built by the server only when no tagged generator is in Workspace.
+	-- Built by the server only for an arena whose GeneratorSpawnPoint has no
+	-- tagged generator, standing on that point.
 	-- Plain parts, about 20 studs tall, following the contract above.
 	PlaceholderGenerator = {
-		Position = Vector3.new(0, 0, -30), -- ground point under its centre
 		BaseSize = Vector3.new(3, 14, 14), -- cylinder (X is its height)
 		BodySize = Vector3.new(11, 9, 9), -- cylinder (X is its height)
 		DomeDiameter = 9,

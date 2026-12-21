@@ -27,8 +27,10 @@
 -- part 2.
 --
 -- Generators: Workspace Models tagged Config.Bubbles.Generator.Tag (see the
--- model contract there). Found by tag only. With none, a placeholder is
--- built. Each gets a GeneratorId attribute clients use to find it.
+-- model contract there). Each is bound to the arena whose GeneratorSpawnPoint
+-- (MapService) is nearest, one generator per arena. An arena with a point but
+-- no generator gets a placeholder on the point. Each generator gets a
+-- GeneratorId attribute clients use to find it, and the arena's RidgeId.
 --
 -- Creature models: ServerStorage.Creatures is copied to ReplicatedStorage
 -- (Config.Bubbles.CreatureModelsFolder) without scripts or attributes, so
@@ -53,6 +55,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local CapsuleService = require(ServerScriptService.Server.Services.CapsuleService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
+local MapService = require(ServerScriptService.Server.Services.MapService)
 local PlaceholderGenerator = require(ServerScriptService.Server.World.PlaceholderGenerator)
 
 type WaveIncomingPayload = Types.WaveIncomingPayload
@@ -60,6 +63,7 @@ type BubbleSpawnedPayload = Types.BubbleSpawnedPayload
 
 type Generator = {
 	id: number,
+	ridgeId: number, -- the arena it serves; one generator per arena
 	model: Model,
 	nozzle: Attachment,
 }
@@ -81,6 +85,7 @@ type Wave = {
 
 local BUBBLES = Config.Bubbles
 local CONTRACT = BUBBLES.Generator
+local WORLD = Config.World
 local LIFETIME = BubblePath.lifetime(BUBBLES.Path)
 
 local BubbleService = {}
@@ -91,6 +96,7 @@ local skinIds: { string } = {}
 
 local generators: { Generator } = {}
 local generatorByModel: { [Model]: Generator } = {}
+local generatorByRidge: { [number]: Generator } = {}
 local nextGeneratorId = 0
 
 local live: { LiveBubble } = {}
@@ -159,6 +165,23 @@ local function shareCreatureModels()
 	folder.Parent = ReplicatedStorage
 end
 
+-- The arena whose GeneratorSpawnPoint is nearest `position` (flat distance).
+local function nearestRidge(position: Vector3): number?
+	local best: number? = nil
+	local bestDistance = math.huge
+	for ridgeId = 1, #WORLD.ArenaBearingsDegrees do
+		local point = MapService.getGeneratorPoint(ridgeId)
+		if point then
+			local offset = point.Position - position
+			local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = ridgeId, distance
+			end
+		end
+	end
+	return best
+end
+
 local function addGenerator(instance: Instance)
 	if not instance:IsA("Model") or not instance:IsDescendantOf(Workspace) then
 		return
@@ -181,10 +204,28 @@ local function addGenerator(instance: Instance)
 		return
 	end
 
+	local ridgeId = nearestRidge(model.PrimaryPart.Position)
+	if ridgeId == nil then
+		warn(`[BubbleService] generator {model:GetFullName()} has no GeneratorSpawnPoint; skipped`)
+		return
+	end
+	if generatorByRidge[ridgeId] then
+		warn(
+			`[BubbleService] arena {ridgeId} already has a generator; {model:GetFullName()} skipped`
+		)
+		return
+	end
+
 	nextGeneratorId += 1
-	local generator: Generator =
-		{ id = nextGeneratorId, model = model, nozzle = nozzle :: Attachment }
+	local generator: Generator = {
+		id = nextGeneratorId,
+		ridgeId = ridgeId,
+		model = model,
+		nozzle = nozzle :: Attachment,
+	}
+	generatorByRidge[ridgeId] = generator
 	model:SetAttribute(CONTRACT.IdAttribute, generator.id)
+	model:SetAttribute(WORLD.RidgeIdAttribute, ridgeId)
 	-- Clients need the generator for the HUD arrow and the animation even
 	-- when it is far away.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -198,6 +239,7 @@ local function removeGenerator(instance: Instance)
 		return
 	end
 	generatorByModel[generator.model] = nil
+	generatorByRidge[generator.ridgeId] = nil
 	waves[generator] = nil
 	local index = table.find(generators, generator)
 	if index then
@@ -433,8 +475,16 @@ function BubbleService.start()
 	for _, instance in CollectionService:GetTagged(CONTRACT.Tag) do
 		addGenerator(instance)
 	end
+	-- An arena with a spawn point but no generator gets a placeholder on it.
+	for ridgeId = 1, #WORLD.ArenaBearingsDegrees do
+		local point = MapService.getGeneratorPoint(ridgeId)
+		if point and generatorByRidge[ridgeId] == nil then
+			local ground = point.Position - Vector3.yAxis * WORLD.GeneratorPointHeight
+			PlaceholderGenerator.build(Workspace, ground) -- picked up by the added signal
+		end
+	end
 	if #generators == 0 then
-		PlaceholderGenerator.build(Workspace) -- picked up by the added signal
+		warn("[BubbleService] no generators: check the GeneratorSpawnPoint markers")
 	end
 
 	Players.PlayerAdded:Connect(sendSnapshot)
