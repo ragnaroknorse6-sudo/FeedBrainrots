@@ -21,6 +21,23 @@ export type RarityDef = {
 	buyable: boolean, -- false = can't be bought (a later step uses this)
 	priceRange: Range?, -- nil when not buyable
 	incomeRange: Range, -- base income per second
+	feedXpMult: number, -- multiplies the XP of every food fed to this rarity (2.6d)
+}
+
+-- One row of Config.Foods (step 2.6b).
+export type FoodDef = {
+	displayName: string,
+	cost: number, -- cash at the shop; 0 = free
+	xp: number, -- growth XP per hit, before multipliers
+	mutationChance: number, -- extra mutation chance per hit, 0..1 (rolled by 2.11a)
+	mutation: string?, -- Config.Mutations key
+	speedBoost: number?, -- walk speed factor while carried (Taco, 2.6c)
+}
+
+-- ThrowFood (client -> server): where the player aims; the server flies the food.
+export type ThrowFoodPayload = {
+	foodId: string,
+	direction: Vector3, -- aim direction, any length
 }
 
 -- How to colour the parts of a creature model whose name starts with a prefix.
@@ -38,12 +55,82 @@ export type MutationDef = {
 -- One row of Config.Catalog.
 export type CatalogItem = {
 	id: string, -- same as its key
-	category: "Weapon",
+	category: string, -- "Weapon", "Trail", "Treadmill", "Egg" ... one shop tab each
 	name: string,
-	rarity: RarityId, -- display only
+	rarity: RarityId, -- display, and the price tier of the E1 formula
 	currency: "Cash" | "Gems" | "TearTokens",
 	price: number, -- 0 = everyone owns it
 	limited: boolean,
+	-- E1 economy (all optional, so older items are unchanged):
+	robux: number?, -- the Robux price; Cash and Gems prices derive from it
+	access: ItemAccess?, -- nil = "Standard"
+	weapon: string?, -- a Skin: the weapon it dresses (a Config.Catalog id)
+	look: SkinLook?, -- a Skin: how it looks
+}
+
+-- A weapon skin's look (Config.Cosmetics.SkinLooks).
+export type SkinLook = {
+	color: Color3,
+	material: Enum.Material,
+}
+
+-- A movement trail's look (Config.Cosmetics.Trails). Static, no animation.
+export type TrailDef = {
+	name: string,
+	rarity: RarityId,
+	from: Color3, -- at the character
+	to: Color3, -- at the tail
+	width: number, -- studs
+	lifetime: number, -- seconds
+	transparency: number,
+}
+
+-- What a player has equipped. "" = nothing.
+export type Cosmetics = {
+	trail: string, -- a Config.Catalog id
+	skins: { [string]: string }, -- weapon id -> skin id
+}
+
+-- Standard: bought with Robux, Gems or Cash. Free: everyone owns it.
+-- RobuxOnly: sold for Robux alone.
+export type ItemAccess = "Standard" | "Free" | "RobuxOnly"
+
+-- The catalog item a player chose before the Robux prompt opened. The
+-- receipt grants it. id "" = none.
+export type RobuxIntent = {
+	id: string,
+	productId: number,
+	at: number, -- unix seconds
+}
+
+-- One Robux price tier: every item at this Robux price is sold through this
+-- developer product.
+export type ItemTier = {
+	robux: number,
+	productId: number, -- 0 = not created yet
+}
+
+-- StealAlert (server -> the owner): a thief took one of their creatures.
+export type StealAlertPayload = {
+	thiefId: number,
+	thiefName: string,
+	creatureName: string,
+}
+
+-- One Robux Gem pack (Config.Monetization.GemPacks).
+export type GemPack = {
+	id: string,
+	productId: number, -- developer product id; 0 = not created yet
+	robux: number,
+	gems: number,
+}
+
+-- What one item costs in each currency; nil = not sold for that currency.
+export type PriceQuote = {
+	free: boolean,
+	cash: number?,
+	gems: number?,
+	robux: number?,
 }
 
 -- One row of Config.Creatures.
@@ -178,6 +265,7 @@ export type CreatureRecord = {
 	xp: number,
 	mutation: string?, -- Config.Mutations key, nil = none
 	slot: number, -- 1..slotCount
+	acquiredAt: number?, -- unix seconds the owner got it (X1: new Secrets are safe)
 }
 
 -- An unopened mystery capsule in the base's bag. Contents were rolled at the
@@ -223,6 +311,9 @@ export type QuestProgress = {
 export type PlayerData = {
 	version: number,
 	cash: number,
+	speedPoints: number, -- earned on treadmills, spent on speed tiers (S2)
+	speedTier: number, -- permanent speed level; treadmills need a minimum
+	gems: number, -- premium currency: bought with Robux, a slow free drip in play
 	rebirths: number,
 	creatures: { CreatureRecord },
 	stash: { CreatureRecord }, -- popped while the base was full; slot = 0
@@ -241,7 +332,7 @@ export type PlayerData = {
 	indexRewards: { [string]: boolean }, -- rarity rows claimed
 	login: { lastDay: number, streak: number, claimedDay: number },
 	lastOnline: number, -- unix seconds
-	playtime: { spinBankSeconds: number, spins: number },
+	playtime: { spinBankSeconds: number, spins: number, totalSeconds: number },
 	quests: {
 		daily: { rolledDay: number, list: { QuestProgress } },
 		weekly: { rolledWeek: number, list: { QuestProgress } },
@@ -256,6 +347,7 @@ export type PlayerData = {
 	},
 	pity: number, -- pops in a row without Config.Pop.PityRarity or better
 	owned: { [string]: boolean }, -- Config.Catalog ids bought or granted
+	cosmetics: Cosmetics, -- equipped trail and skins (E3)
 	weapon: string, -- Config.Catalog id of the weapon last held
 	settings: {
 		music: boolean,
@@ -265,6 +357,7 @@ export type PlayerData = {
 	},
 	redeemedCodes: { [string]: boolean },
 	processedPurchases: { string }, -- last N receipt ids, capped
+	robuxIntent: RobuxIntent, -- the item last sent to a Robux prompt (E2)
 	flags: {
 		starterPackShownAt: number,
 		groupRewardClaimed: boolean,
@@ -298,6 +391,8 @@ export type ClientState = {
 		discovered: { [string]: { [string]: boolean } },
 		rewards: { [string]: boolean },
 	},
+	owned: { [string]: boolean }, -- Config.Catalog ids bought or granted
+	cosmetics: Cosmetics,
 	spins: number,
 	boosts: { [string]: number },
 	login: { streak: number, claimedDay: number },
@@ -316,6 +411,8 @@ export type ClientStateKey =
 	| "boosts"
 	| "login"
 	| "tutorialStep"
+	| "owned"
+	| "cosmetics"
 
 -- StateDelta payload: any subset of ClientState.
 export type StateDelta = { [ClientStateKey]: any }

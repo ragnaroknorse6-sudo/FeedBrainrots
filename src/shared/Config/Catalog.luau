@@ -5,6 +5,9 @@
 -- price 0 = everyone owns it, nothing is saved for it.
 
 local Types = require(script.Parent.Parent.Types)
+local Cosmetics = require(script.Parent.Cosmetics)
+local Jetpack = require(script.Parent.Jetpack)
+local Speed = require(script.Parent.Speed)
 
 local Catalog: { [string]: Types.CatalogItem } = {
 	BubbleBlaster = {
@@ -26,5 +29,69 @@ local Catalog: { [string]: Types.CatalogItem } = {
 		limited = false,
 	},
 }
+
+-- Trails and skins (step E3), built from Config.Cosmetics. All are paid; their
+-- Cash and Gems prices follow from the Robux price.
+for id, trail in Cosmetics.Trails do
+	Catalog[id] = {
+		id = id,
+		category = Cosmetics.TrailCategory,
+		name = trail.name,
+		rarity = trail.rarity,
+		currency = "Cash",
+		price = 0,
+		limited = false,
+		robux = Cosmetics.TierRobux[trail.rarity],
+	}
+end
+for _, weaponId in Cosmetics.SkinWeapons do
+	local weapon = Catalog[weaponId]
+	for _, look in Cosmetics.SkinLooks do
+		local id = `Skin{weaponId}{look.label}`
+		Catalog[id] = {
+			id = id,
+			category = Cosmetics.SkinCategory,
+			name = `{look.label} {weapon.name}`,
+			rarity = look.rarity,
+			currency = "Cash",
+			price = 0,
+			limited = false,
+			robux = Cosmetics.TierRobux[look.rarity],
+			weapon = weaponId,
+			look = { color = look.color, material = look.material },
+		}
+	end
+end
+
+-- Jetpacks (step J1): paid, one per rarity tier.
+for _, def in Jetpack.Items do
+	Catalog[def.id] = {
+		id = def.id,
+		category = Jetpack.Category,
+		name = def.name,
+		rarity = def.rarity,
+		currency = "Cash",
+		price = 0,
+		limited = false,
+		robux = Cosmetics.TierRobux[def.rarity],
+	}
+end
+
+-- Speed tiers (step S2): sold for Robux only here. Buying one jumps the player
+-- to that tier. With Speed Points and Cash they are bought in the Speed panel.
+for tier = 1, Speed.Ladder.Count do
+	local id = `{Speed.Ladder.ItemPrefix}{tier}`
+	Catalog[id] = {
+		id = id,
+		category = Speed.Ladder.ItemCategory,
+		name = `Speed Tier {tier}`,
+		rarity = Speed.Ladder.RarityByTier[tier],
+		currency = "Cash",
+		price = 0,
+		limited = false,
+		access = "RobuxOnly",
+		robux = Speed.Ladder.RobuxByTier[tier],
+	}
+end
 
 return Catalog

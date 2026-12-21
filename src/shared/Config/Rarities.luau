@@ -1,7 +1,8 @@
 --!strict
 -- Rarity tiers (design doc 2.1, glows from 8.2c). Spawn weights are the
 -- bubble chances in percent and sum to 100. Prices and incomes are the
--- ranges every creature of that rarity must fall in.
+-- ranges every creature of that rarity must fall in. feedXpMult scales the XP
+-- of every food fed to it (design doc 2.6d).
 
 local Types = require(script.Parent.Parent.Types)
 
@@ -15,6 +16,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		buyable = true,
 		priceRange = { min = 50, max = 500 },
 		incomeRange = { min = 1, max = 5 },
+		feedXpMult = 1, -- rarer creatures earn more, so food grows them slower
 	},
 	Uncommon = {
 		order = 2,
@@ -25,6 +27,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		buyable = true,
 		priceRange = { min = 1_000, max = 10_000 },
 		incomeRange = { min = 15, max = 60 },
+		feedXpMult = 0.8, -- rarer creatures earn more, so food grows them slower
 	},
 	Rare = {
 		order = 3,
@@ -35,6 +38,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		buyable = true,
 		priceRange = { min = 25_000, max = 150_000 },
 		incomeRange = { min = 200, max = 800 },
+		feedXpMult = 0.6, -- rarer creatures earn more, so food grows them slower
 	},
 	Epic = {
 		order = 4,
@@ -46,6 +50,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		buyable = true,
 		priceRange = { min = 500_000, max = 3_000_000 },
 		incomeRange = { min = 3_000, max = 12_000 },
+		feedXpMult = 0.4, -- rarer creatures earn more, so food grows them slower
 	},
 	Legendary = {
 		order = 5,
@@ -57,6 +62,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		buyable = true,
 		priceRange = { min = 10_000_000, max = 80_000_000 },
 		incomeRange = { min = 50_000, max = 200_000 },
+		feedXpMult = 0.25, -- rarer creatures earn more, so food grows them slower
 	},
 	Mythic = {
 		order = 6,
@@ -68,6 +74,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		buyable = true,
 		priceRange = { min = 300_000_000, max = 2_000_000_000 },
 		incomeRange = { min = 1_000_000, max = 5_000_000 },
+		feedXpMult = 0.1, -- rarer creatures earn more, so food grows them slower
 	},
 	Secret = {
 		order = 7,
@@ -77,6 +84,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		glow = "Rainbow",
 		buyable = false, -- "Not sold"; mainly unlocked by food combos (2.12)
 		incomeRange = { min = 20_000_000, max = 100_000_000 },
+		feedXpMult = 0.05, -- rarer creatures earn more, so food grows them slower
 	},
 }
 

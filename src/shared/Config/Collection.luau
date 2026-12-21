@@ -32,5 +32,7 @@ return {
 	PanelColor = Color3.fromRGB(60, 40, 90),
 	SellColor = Color3.fromRGB(70, 160, 90),
 	ConfirmColor = Color3.fromRGB(200, 80, 80),
+	NotSoldColor = Color3.fromRGB(110, 100, 125), -- greyed: these can't be sold
+	CloseSize = 36, -- pixels, the panel's close button
 	Corner = UDim.new(0, 12),
 }

@@ -37,6 +37,7 @@ local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local GemService = require(ServerScriptService.Server.Services.GemService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
 local StateService = require(ServerScriptService.Server.Services.StateService)
 
@@ -69,6 +70,7 @@ local plots: { [Player]: PlotState } = {}
 local dummies: { PlotState } = {} -- Studio fill commands, owned by nobody
 local vacant: { [number]: PlotState } = {} -- socket index -> unowned plot
 local taken: { [number]: boolean } = {} -- socket index -> has an owner
+local locked: { [string]: true } = {} -- creature uid -> being stolen (X1)
 local rng = Random.new()
 local template: Model
 local plotsFolder: Folder
@@ -230,7 +232,9 @@ local function addLaunchPad(plot: Model)
 	local pad = source:Clone()
 	pad.Name = "LaunchPad"
 	pad:ScaleTo(WORLD.BasePadScale)
-	pad:PivotTo(plot:GetPivot() * CFrame.new(WORLD.BasePadOffset))
+	local grow = PLOT.Scale / WORLD.BasePadReferenceScale
+	local offset = WORLD.BasePadOffset
+	pad:PivotTo(plot:GetPivot() * CFrame.new(offset.X * grow, offset.Y, offset.Z * grow))
 	CollectionService:AddTag(pad, Config.Drop.Launch.PadTag)
 	pad.Parent = plot
 end
@@ -410,6 +414,7 @@ local function newRecord(creatureId: string, slot: number, mutation: string?): C
 		xp = 0,
 		mutation = mutation,
 		slot = slot,
+		acquiredAt = os.time(),
 	}
 end
 
@@ -463,11 +468,92 @@ function PlotService.receiveCreature(
 	return record, true
 end
 
+-- Raids (step X1) ----------------------------------------------------------------
+
+-- Marks a creature as being stolen: it cannot be sold or moved until unlocked.
+function PlotService.lockCreature(uid: string, on: boolean)
+	locked[uid] = if on then true else nil
+end
+
+function PlotService.isLocked(uid: string): boolean
+	return locked[uid] == true
+end
+
+-- The model of one of the player's base creatures, or nil.
+function PlotService.getCreatureModel(player: Player, uid: string): Model?
+	local state = plots[player]
+	return if state then state.creatureModels[uid] else nil
+end
+
+-- Stops the creature roaming so a thief can carry it. It stays the owner's.
+function PlotService.detachCreature(owner: Player, uid: string): Model?
+	local model = PlotService.getCreatureModel(owner, uid)
+	if model then
+		CollectionService:RemoveTag(model, ROAM.Tag)
+	end
+	return model
+end
+
+-- Puts a detached creature back on its owner's plot, roaming again.
+function PlotService.reattachCreature(owner: Player, uid: string)
+	local state = plots[owner]
+	local model = if state then state.creatureModels[uid] else nil
+	if state == nil or model == nil then
+		return
+	end
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.Massless = false
+		end
+	end
+	setRoaming(state, model)
+	model.Parent = state.creatureFolder
+end
+
+-- Moves a creature from one player to another, keeping its level, growth and
+-- mutation. It lands on the new owner's first free slot; false, changing
+-- nothing, if they have none or either side is not ready. Ownership changes
+-- only here, on the server.
+function PlotService.transferCreature(from: Player, to: Player, uid: string): boolean
+	local fromState, toState = plots[from], plots[to]
+	local fromData, toData = DataService.getData(from), DataService.getData(to)
+	if fromState == nil or toState == nil or fromData == nil or toData == nil or from == to then
+		return false
+	end
+	local slot = PlotService.firstFreeSlot(to)
+	if slot == nil or Collection.find(fromData.creatures, uid) == nil then
+		return false
+	end
+	local record = DataService.removeCreature(from, uid)
+	if record == nil then
+		return false
+	end
+	local original = record.slot
+	record.slot = slot
+	record.acquiredAt = os.time()
+	if not DataService.addCreature(to, record) then
+		record.slot = original
+		DataService.addCreature(from, record)
+		return false
+	end
+	local old = fromState.creatureModels[uid]
+	fromState.creatureModels[uid] = nil
+	if old then
+		old:Destroy()
+	end
+	placeCreature(toState, to.UserId, record)
+	creaturesChanged(from)
+	creaturesChanged(to)
+	refill(from)
+	return true
+end
+
 -- Sells an owned creature for part of its price, then refills from the stash.
 function PlotService.sellCreature(player: Player, uid: string): boolean
 	local data = DataService.getData(player)
 	local state = plots[player]
-	if data == nil or state == nil then
+	if data == nil or state == nil or locked[uid] then
 		return false
 	end
 	local record: CreatureRecord? = nil
@@ -483,6 +569,10 @@ function PlotService.sellCreature(player: Player, uid: string): boolean
 		return false
 	end
 	DataService.addCash(player, value)
+	local rarity = if def then Config.Rarities[def.rarity] else nil
+	if rarity then
+		GemService.grant(player, rarity.order * Config.Gems.SellPerTier, "selling", true)
+	end
 	local model = state.creatureModels[uid]
 	if model then
 		state.creatureModels[uid] = nil

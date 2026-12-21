@@ -24,6 +24,10 @@ type ClientStateKey = Types.ClientStateKey
 type StateDelta = Types.StateDelta
 
 local ATTR_CASH = "Cash"
+local ATTR_GEMS = "Gems"
+local ATTR_TRAIL = "Trail"
+local ATTR_POINTS = Config.Speed.PointsAttribute
+local ATTR_TIER = Config.Speed.TierAttribute
 local ATTR_CASH_PER_SEC = "CashPerSec"
 local ATTR_REBIRTHS = "Rebirths"
 
@@ -69,6 +73,12 @@ local BUILDERS: { [ClientStateKey]: (data: PlayerData) -> any } = {
 	end,
 	tutorialStep = function(data)
 		return data.flags.tutorialStep
+	end,
+	owned = function(data)
+		return data.owned
+	end,
+	cosmetics = function(data)
+		return data.cosmetics
 	end,
 }
 
@@ -128,6 +138,10 @@ end
 
 local function onProfileLoaded(player: Player, data: PlayerData)
 	player:SetAttribute(ATTR_CASH, data.cash)
+	player:SetAttribute(ATTR_GEMS, data.gems)
+	player:SetAttribute(ATTR_POINTS, data.speedPoints)
+	player:SetAttribute(ATTR_TIER, data.speedTier)
+	player:SetAttribute(ATTR_TRAIL, data.cosmetics.trail) -- every client draws it
 	player:SetAttribute(ATTR_CASH_PER_SEC, 0)
 	player:SetAttribute(ATTR_REBIRTHS, data.rebirths)
 
@@ -144,10 +158,34 @@ local function onCashChanged(player: Player, cash: number)
 	player:SetAttribute(ATTR_CASH, cash)
 end
 
+local function onGemsChanged(player: Player, gems: number)
+	player:SetAttribute(ATTR_GEMS, gems)
+end
+
 function StateService.init()
 	-- Connected in init so no profile load can be missed.
 	DataService.ProfileLoaded:Connect(onProfileLoaded)
 	DataService.CashChanged:Connect(onCashChanged)
+	DataService.GemsChanged:Connect(onGemsChanged)
+	DataService.BoostsChanged:Connect(function(player: Player)
+		StateService.markDirty(player, "boosts")
+	end)
+	DataService.SpeedChanged:Connect(function(player: Player)
+		local data = DataService.getData(player)
+		if data then
+			player:SetAttribute(ATTR_POINTS, data.speedPoints)
+			player:SetAttribute(ATTR_TIER, data.speedTier)
+		end
+	end)
+	DataService.CosmeticChanged:Connect(function(player: Player, slot: string, id: string)
+		if slot == Config.Cosmetics.TrailSlot then
+			player:SetAttribute(ATTR_TRAIL, id)
+		end
+		StateService.markDirty(player, "cosmetics")
+	end)
+	DataService.ItemGranted:Connect(function(player: Player)
+		StateService.markDirty(player, "owned")
+	end)
 end
 
 function StateService.start()

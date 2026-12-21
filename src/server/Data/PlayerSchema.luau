@@ -19,12 +19,38 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 2
+PlayerSchema.VERSION = 7
 
 -- MIGRATIONS[v] upgrades a profile from version v to v + 1.
 PlayerSchema.MIGRATIONS = {
-	-- v1 -> v2: the capsule bag and incubators.
+	-- v1 -> v2 (E1): the Gems balance.
 	[1] = function(data: any)
+		data.gems = data.gems or 0
+		return data
+	end,
+	-- v2 -> v3 (E1): total play time, for the free-Gems curve.
+	[2] = function(data: any)
+		data.playtime.totalSeconds = data.playtime.totalSeconds or 0
+		return data
+	end,
+	-- v6 -> v7 (S1): Speed Points and the speed tier.
+	[6] = function(data: any)
+		data.speedPoints = data.speedPoints or 0
+		data.speedTier = data.speedTier or 0
+		return data
+	end,
+	-- v5 -> v6 (E2): the item chosen before a Robux prompt.
+	[5] = function(data: any)
+		data.robuxIntent = data.robuxIntent or { id = "", productId = 0, at = 0 }
+		return data
+	end,
+	-- v4 -> v5 (E3): equipped trail and weapon skins.
+	[4] = function(data: any)
+		data.cosmetics = data.cosmetics or { trail = "", skins = {} }
+		return data
+	end,
+	-- v3 -> v4: the capsule bag and incubators.
+	[3] = function(data: any)
 		data.capsules = data.capsules or {}
 		data.incubators = data.incubators or {}
 		return data
@@ -56,6 +82,9 @@ end
 local DEFAULTS: PlayerData = deepFreeze({
 	version = PlayerSchema.VERSION,
 	cash = Config.Gameplay.StartingCash,
+	gems = 0,
+	speedPoints = 0,
+	speedTier = 0,
 	rebirths = 0,
 	creatures = {},
 	stash = {},
@@ -74,7 +103,7 @@ local DEFAULTS: PlayerData = deepFreeze({
 	indexRewards = {},
 	login = { lastDay = 0, streak = 0, claimedDay = 0 },
 	lastOnline = 0,
-	playtime = { spinBankSeconds = 0, spins = 0 },
+	playtime = { spinBankSeconds = 0, spins = 0, totalSeconds = 0 },
 	quests = {
 		daily = { rolledDay = 0, list = {} },
 		weekly = { rolledWeek = 0, list = {} },
@@ -82,10 +111,12 @@ local DEFAULTS: PlayerData = deepFreeze({
 	stats = { steals = 0, weeklySteals = 0, weekId = 0, defends = 0, bossHits = 0, pops = 0 },
 	pity = 0,
 	owned = {},
+	cosmetics = { trail = "", skins = {} },
 	weapon = Config.Weapons.Default,
 	settings = { music = true, sfx = true, lowGraphics = false, hideAnnouncements = false },
 	redeemedCodes = {},
 	processedPurchases = {},
+	robuxIntent = { id = "", productId = 0, at = 0 },
 	flags = {
 		starterPackShownAt = 0,
 		groupRewardClaimed = false,

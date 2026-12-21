@@ -30,7 +30,8 @@ local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Arrows = require(ServerScriptService.Server.Weapons.Arrows)
-local BubbleService = require(ServerScriptService.Server.Services.BubbleService)
+local Blaster = require(ServerScriptService.Server.Weapons.Blaster)
+local CosmeticService = require(ServerScriptService.Server.Services.CosmeticService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 
 type PlayerData = Types.PlayerData
@@ -68,7 +69,7 @@ local function weaponIdOf(instance: Instance): string?
 	return if typeof(id) == "string" then id else nil
 end
 
-local function buildTool(id: string): Tool
+local function buildTool(id: string, player: Player): Tool
 	local folder = ServerStorage:FindFirstChild(TEMPLATE_FOLDER)
 	local template = if folder then folder:FindFirstChild(WEAPONS.Templates[id] or id) else nil
 	local tool: Tool
@@ -89,6 +90,11 @@ local function buildTool(id: string): Tool
 	tool.Name = Config.Catalog[id].name
 	tool.CanBeDropped = false
 	tool:SetAttribute(ID_ATTRIBUTE, id)
+	-- Skinning is cosmetic: it must never stop the weapon being given.
+	local ok, err = pcall(CosmeticService.skinTool, player, tool, id)
+	if not ok then
+		warn(`[WeaponService] skin failed for {id}: {err}`)
+	end
 	return tool
 end
 
@@ -122,7 +128,7 @@ local function giveOwned(player: Player, wanted: string?): Tool?
 	local result: Tool? = nil
 	for _, id in ids do
 		if not hasTool(player, id) then
-			local tool = buildTool(id)
+			local tool = buildTool(id, player)
 			tool.Parent = backpack
 			if id == wanted then
 				result = tool
@@ -162,6 +168,34 @@ local function onCharacter(player: Player, character: Model)
 			DataService.setWeapon(player, id)
 		end
 	end)
+end
+
+-- A new skin: rebuild that weapon's Tool so every client (and its rig) sees
+-- the new colours from the start, and hold it again if it was in hand.
+local function onCosmeticChanged(player: Player, slot: string)
+	if slot == Config.Cosmetics.TrailSlot then
+		return
+	end
+	local held = false
+	local places: { Instance? } = { player:FindFirstChildOfClass("Backpack"), player.Character }
+	for _, place in places do
+		if place == nil then
+			continue
+		end
+		for _, child in place:GetChildren() do
+			if weaponIdOf(child) == slot then
+				held = held or child.Parent == player.Character
+				child:Destroy()
+			end
+		end
+	end
+	local tool = giveOwned(player, if held then slot else nil)
+	local humanoid = if player.Character
+		then player.Character:FindFirstChildOfClass("Humanoid")
+		else nil
+	if tool and humanoid then
+		humanoid:EquipTool(tool)
+	end
 end
 
 local function onProfileLoaded(player: Player)
@@ -247,23 +281,9 @@ local function fireBlaster(player: Player, shot: Shot)
 		return
 	end
 
-	local bubbleId, distance = BubbleService.raycast(
-		shot.origin,
-		shot.direction,
-		BLASTER.Range,
-		math.min(shot.time, now),
-		BLASTER.Forgiveness,
-		BLASTER.HitPadding
-	)
-	local pop = if bubbleId then BubbleService.pop(player, bubbleId) else nil
-	local reach = if pop then distance :: number else BLASTER.Range
-	sendResult(
-		player,
-		shot,
-		shot.origin + shot.direction * reach,
-		if pop then bubbleId else nil,
-		now
-	)
+	local outcome = Blaster.resolve(player, shot, now)
+	sendResult(player, shot, outcome.hitPoint, outcome.bubbleId, now)
+	local pop = outcome.pop
 
 	if pop and RunService:IsStudio() and WEAPONS.LogShotsInStudio then
 		local mutation = pop.mutation or "none"
@@ -338,6 +358,7 @@ end
 function WeaponService.init()
 	fireLimiter = RateLimiter.new(BLASTER.FireRate, BLASTER.Burst)
 	DataService.ProfileLoaded:Connect(onProfileLoaded)
+	DataService.CosmeticChanged:Connect(onCosmeticChanged)
 	DataService.ItemGranted:Connect(function(player: Player)
 		giveOwned(player, nil)
 	end)

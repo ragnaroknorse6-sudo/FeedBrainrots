@@ -6,8 +6,8 @@
 return {
 	TemplateName = "BaseTemplate", -- in ServerStorage
 
-	-- The 60x60 template scaled to 90x90.
-	Scale = 1.5,
+	-- The 60x60 template scaled to 108x108 (Config.World.SocketSize matches).
+	Scale = 1.8,
 	FloorHeight = 0.8, -- template studs: top of the floor tiles
 
 	-- Creatures wander freely inside this rectangle. It stops short of the gate
@@ -18,7 +18,7 @@ return {
 		SeedAttribute = "RoamSeed",
 		OriginAttribute = "RoamOrigin", -- the plot's floor centre
 		OffsetAttribute = "RoamOffset", -- ground point to model pivot
-		MinX = -25, -- template studs
+		MinX = -17, -- template studs; the incubator corner is left of this
 		MaxX = 14,
 		MinZ = -15,
 		MaxZ = 25,

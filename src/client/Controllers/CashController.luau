@@ -65,6 +65,9 @@ local function buildCounter()
 	amountLabel = label(frame, 0.02, 0.62)
 	rateLabel = label(frame, 0.64, 0.34)
 	rateLabel.TextColor3 = INCOME.RateColor
+	-- Shown until the profile loads (otherwise the default "Label" shows).
+	amountLabel.Text = "$0"
+	rateLabel.Text = "$0/s"
 
 	shown = Instance.new("NumberValue")
 	shown.Changed:Connect(function(value: number)

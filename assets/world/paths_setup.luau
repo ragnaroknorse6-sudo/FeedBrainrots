@@ -18,8 +18,11 @@ local World = Config.World
 local Paths, Ponds = World.Paths, World.Ponds
 
 local kit = assert(
-	workspace:FindFirstChild(Paths.KitName) or ServerStorage:FindFirstChild(Paths.KitName),
-	"import assets/world/paths/PathKit.fbx first"
+	workspace:FindFirstChild(Paths.KitName)
+		or ServerStorage:FindFirstChild(Paths.KitName)
+		or workspace:FindFirstChild("PathKit")
+		or ServerStorage:FindFirstChild("PathKit"),
+	"import assets/world/paths/PathKitHD.fbx first"
 )
 kit.Parent = ServerStorage
 
@@ -34,15 +37,20 @@ local function finish(part: BasePart, parent: Instance, color: Color3)
 	part.Color = color
 	part.Material = Enum.Material.SmoothPlastic
 	part.Anchored = true
-	part.CanCollide = false
+	-- Solid, so feet stand on the bricks instead of sinking through them.
+	-- Thin foliage stays walk-through (see piece()).
+	part.CanCollide = true
 	part.CanTouch = false
-	part.CanQuery = false
+	part.CanQuery = true
 	part.CastShadow = false
 	part.Parent = parent
 end
 
 -- A kit piece `size` studs along the axes of `at`, however the importer turned
 -- the mesh.
+-- Used when the older PathKit (without the HD pieces) is what is imported.
+local FALLBACK = { Kerb = "Brick", NeonArrow = "StarRay", NeonStar = "StarRay", StepStone = "Rock" }
+
 local function piece(
 	parent: Instance,
 	name: string,
@@ -50,14 +58,32 @@ local function piece(
 	at: CFrame,
 	color: Color3
 ): MeshPart
-	local source = assert(kit:FindFirstChild(name, true), `PathKit has no {name}`) :: MeshPart
+	local source: any = (
+		kit:FindFirstChild(name, true) or kit:FindFirstChild(FALLBACK[name] or name, true)
+	)
+	assert(source, `kit has no {name}`)
+
 	local turn = source.CFrame.Rotation
 	local own = turn:Inverse():VectorToWorldSpace(size)
 	local part = source:Clone()
 	part.Size = Vector3.new(math.abs(own.X), math.abs(own.Y), math.abs(own.Z))
 	part.CFrame = at * turn
 	part.TextureID = ""
+	if
+		name == "GrassTuft"
+		or name == "LeafClump"
+		or name == "LilyPad"
+		or name == "FlowerPetals"
+	then
+		part.DoubleSided = true
+	end
 	finish(part, parent, color)
+	if Paths.WalkThrough[name] then
+		part.CanCollide = false
+		part.CanQuery = false
+	elseif part:IsA("MeshPart") then
+		part.CollisionFidelity = Enum.CollisionFidelity.Box -- cheap and flat to walk on
+	end
 	return part
 end
 
@@ -145,29 +171,235 @@ local function mushroom(parent: Instance, at: Vector3)
 	)
 end
 
-local function brick(parent: Instance, at: CFrame, width: number, length: number)
+-- Patterns: every `Section` studs of a path is laid in one style. Design
+-- bricks stand `Raise` above the rest, so the patterns read in 3D.
+local STYLES: { string } = Paths.Styles
+type Section = { style: string, a: Color3, b: Color3, c: Color3 }
+local sections: { [string]: Section } = {}
+
+local function sectionOf(strip: string, s: number): Section
+	local key = `{strip}:{math.floor(s / Paths.Section)}`
+	local found = sections[key]
+	if found == nil then
+		found = {
+			style = STYLES[random:NextInteger(1, #STYLES)],
+			a = pick(Paths.DesignColors),
+			b = pick(Paths.DesignColors),
+			c = pick(Paths.DesignColors),
+		}
+		sections[key] = found
+	end
+	return found :: Section
+end
+
+-- The colour and the height above the rest of the brick at (s, row), if a
+-- pattern decides them.
+local function tint(section: Section, s: number, row: number): (Color3?, number?)
+	local column = math.floor(s / Paths.BrickLength)
+	local centre = math.abs(row - (Paths.Rows + 1) / 2)
+	local style = section.style
+	local up = Paths.Raise
+	if style == "Checker" then
+		if (column + row) % 2 == 0 then
+			return section.a, up
+		end
+		return section.b, 0
+	elseif style == "Chevron" then
+		local index = (column + math.floor(centre * 2)) % 3
+		if index == 0 then
+			return section.a, up
+		end
+		return if index == 1 then section.b else section.c, 0
+	elseif style == "Bands" then
+		if centre > 1 then
+			return section.a, 0
+		end
+		return section.b, up
+	elseif style == "Diamond" then
+		local across = math.abs(s % Paths.Section - Paths.Section / 2) / Paths.BrickLength
+		if math.floor(across + centre) % 2 == 0 then
+			return section.a, up
+		end
+		return section.b, 0
+	elseif style == "Rainbow" then
+		local colour = Paths.Rainbow[(column + row) % #Paths.Rainbow + 1]
+		return colour, if (column + row) % 4 == 0 then up else 0
+	end
+	return nil, nil
+end
+
+local function brick(
+	parent: Instance,
+	at: CFrame,
+	width: number,
+	length: number,
+	color: Color3?,
+	raise: number?
+)
 	local sink = random:NextNumber(0, 0.18)
+	local up = raise or 0
 	-- Each a shade and a touch of turn apart, so they read as laid by hand.
-	local shade = random:NextNumber(0.9, 1.07)
-	local color = pick(Paths.BrickColors)
+	local shade = random:NextNumber(0.95, 1.05)
+	local base = color or pick(Paths.BrickColors)
+	-- Raised bricks grow upwards, keeping their feet on the path.
 	local part = piece(
 		parent,
 		"Brick",
-		Vector3.new(width, Paths.BrickHeight, length),
-		(at + UP * (Paths.BrickTop - Paths.BrickHeight / 2 - sink))
+		Vector3.new(width, Paths.BrickHeight + up, length),
+		(at + UP * (Paths.BrickTop - Paths.BrickHeight / 2 - sink + up / 2))
 			* CFrame.Angles(0, math.rad(random:NextNumber(-2.5, 2.5)), 0),
 		Color3.new(
-			math.min(color.R * shade, 1),
-			math.min(color.G * shade, 1),
-			math.min(color.B * shade, 1)
+			math.min(base.R * shade, 1),
+			math.min(base.G * shade, 1),
+			math.min(base.B * shade, 1)
 		)
 	)
 	part.Material = Paths.BrickMaterial
+	-- Grass growing up through a corner gap.
+	if up == 0 and random:NextNumber() < Paths.GapGrass then
+		local corner = at.Position
+			+ at.RightVector * width / 2 * (if random:NextNumber() < 0.5 then -1 else 1)
+			+ at.LookVector * length / 2 * (if random:NextNumber() < 0.5 then -1 else 1)
+		local size = random:NextNumber(1.6, 2.6)
+		piece(
+			parent,
+			"GrassTuft",
+			Vector3.new(size, size * 0.8, size),
+			CFrame.new(corner + UP * (Paths.BrickTop - 0.3 + size * 0.4)) * spin(),
+			pick(Paths.LeafColors)
+		)
+	end
+end
+
+-- A raised piece standing on the bricks: `height` tall, its feet at the brick top.
+local function stand(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	at: CFrame,
+	color: Color3,
+	neonGlow: boolean?
+): MeshPart
+	local part = piece(
+		parent,
+		name,
+		size,
+		at + UP * (Paths.BrickTop + Paths.Raise + size.Y / 2 - 0.3),
+		color
+	)
+	if neonGlow then
+		part.Material = Enum.Material.Neon
+	end
+	return part
+end
+
+-- A layered star laid on the bricks at `at` (facing along the path): long and
+-- short rays in three colours, a glowing heart and a ring of gems.
+local function medallion(parent: Instance, at: CFrame, section: Section)
+	local centre = at.Position
+	for index = 0, 7 do
+		local long = index % 2 == 0
+		local length = if long then Paths.MedallionRay else Paths.MedallionRay * 0.62
+		local direction = (at * CFrame.Angles(0, index * math.pi / 4, 0)).LookVector
+		-- A ray's long axis is its X, pointing outwards.
+		local ray = CFrame.fromMatrix(centre + direction * length / 2, direction, UP)
+		local size = Vector3.new(length, if long then 0.9 else 1.3, if long then 5.5 else 3.6)
+		stand(parent, "StarRay", size, ray, if long then section.a else section.b)
+	end
+	-- A smaller star on top, turned half a step.
+	for index = 0, 3 do
+		local direction = (at * CFrame.Angles(0, index * math.pi / 2 + math.pi / 4, 0)).LookVector
+		local ray = CFrame.fromMatrix(centre + direction * 3 + UP * 0.9, direction, UP)
+		stand(parent, "StarRay", Vector3.new(6, 0.9, 3), ray, section.c)
+	end
+	for index = 0, 7 do
+		local direction = (at * CFrame.Angles(0, (index + 0.5) * math.pi / 4, 0)).LookVector
+		local gem = stand(
+			parent,
+			"StepStone",
+			Vector3.new(2.6, 1.6, 2.6),
+			CFrame.new(centre + direction * (Paths.MedallionRay * 0.58)) * spin(),
+			if index % 2 == 0 then section.c else Paths.StarColor
+		)
+		gem.Material = Enum.Material.SmoothPlastic
+	end
+	stand(
+		parent,
+		"NeonStar",
+		Vector3.new(6.5, 0.9, 6.5),
+		CFrame.new(centre + UP * 1.5),
+		Paths.NeonColors[2],
+		true
+	)
+end
+
+-- A chain of raised stars, flowers and gems down the middle of a section.
+local function motif(parent: Instance, at: CFrame, section: Section, index: number)
+	local colors = { section.a, section.b, section.c }
+	local color = colors[index % 3 + 1]
+	if index % 2 == 0 then
+		stand(parent, "NeonStar", Vector3.new(5.2, 0.8, 5.2), at * spin(), color)
+	else
+		stand(parent, "FlowerPetals", Vector3.new(5, 0.9, 5), at * spin(), color)
+		stand(parent, "FlowerHeart", Vector3.new(1.8, 1, 1.8), at + UP * 0.9, Paths.StarColor)
+	end
+end
+
+-- A glowing arrow set on the bricks at `at`, pointing along the path.
+local function neon(parent: Instance, at: CFrame, color: Color3)
+	stand(
+		parent,
+		"NeonArrow",
+		Vector3.new(6.5, 0.8, 3.8),
+		at * CFrame.Angles(0, math.pi / 2, 0),
+		color,
+		true
+	)
+end
+
+-- Border trim: a kerb stone, a log or a rock, centred on `at` along the path.
+local function trim(parent: Instance, at: CFrame, length: number)
+	local roll = random:NextNumber()
+	local top = Paths.BrickTop + Paths.KerbRise
+	if roll < Paths.KerbLogChance then
+		piece(
+			parent,
+			"Log",
+			Vector3.new(length, 2.6, 2.6),
+			at + UP * (top - 1.3),
+			Color3.fromRGB(116, 74, 44)
+		)
+	elseif roll < Paths.KerbLogChance + Paths.KerbRockChance then
+		local size = random:NextNumber(2.5, 4)
+		piece(
+			parent,
+			"Rock",
+			Vector3.new(size, size * 0.6, size * 0.85),
+			(at + UP * (top - size * 0.2)) * spin(),
+			pick(Paths.KerbColors)
+		)
+	else
+		local stone = piece(
+			parent,
+			"Kerb",
+			Vector3.new(length - 0.3, Paths.KerbHeight, Paths.KerbWidth),
+			at * CFrame.Angles(0, math.pi / 2, 0) + UP * (top - Paths.KerbHeight / 2),
+			pick(Paths.KerbColors)
+		)
+		stone.Material = Paths.BrickMaterial
+	end
 end
 
 -- One straight stretch: a mortar bed, rows of bricks (every other row starting
--- half a brick along) and leaf nodes down the sides named in `edges` (-1, 1).
-local function stretch(parent: Instance, from: Vector3, to: Vector3, edges: { number })
+-- half a brick along), border trim and leaf nodes down the sides named in
+-- `edges` (-1, 1). `strip` names it for its patterns.
+local function stretch(
+	parent: Instance,
+	from: Vector3,
+	to: Vector3,
+	edges: { number },
+	strip: string
+)
 	local length = (to - from).Magnitude
 	local face = CFrame.lookAt(from, to)
 	local along, across = face.LookVector, face.RightVector
@@ -181,18 +413,54 @@ local function stretch(parent: Instance, from: Vector3, to: Vector3, edges: { nu
 		while start < length - 0.01 do
 			local first = if start == 0 and row % 2 == 0 then step / 2 else step
 			local stop = math.min(length, start + first)
+			local middle = (start + stop) / 2
 			brick(
 				parent,
-				face + side + along * (start + stop) / 2,
+				face + side + along * middle,
 				rowWidth - Paths.Gap,
-				stop - start - Paths.Gap
+				stop - start - Paths.Gap,
+				tint(sectionOf(strip, middle), middle, row)
 			)
 			start = stop
 		end
 	end
+	for index = 0, math.floor(length / Paths.Section) do
+		local middle = (index + 0.5) * Paths.Section
+		if
+			middle + Paths.MedallionRay < length
+			and sectionOf(strip, middle).style == "Medallion"
+		then
+			medallion(parent, face + along * middle, sectionOf(strip, middle))
+		end
+	end
+	for index = 0, math.floor(length / Paths.Section) do
+		local first = index * Paths.Section
+		if sectionOf(strip, first + 1).style == "Neon" then
+			for distance = first + 5, math.min(first + Paths.Section, length) - 4, 9 do
+				local color = Paths.NeonColors[index % #Paths.NeonColors + 1]
+				neon(parent, face + along * distance, color)
+			end
+		end
+	end
+	for index = 0, math.floor(length / Paths.Section) do
+		local first = index * Paths.Section
+		local section = sectionOf(strip, first + 1)
+		if section.style == "Motif" then
+			for distance = first + 6, math.min(first + Paths.Section, length) - 5, 11 do
+				motif(parent, face + along * distance, section, math.floor(distance / 11))
+			end
+		end
+	end
+	local pieces = math.max(1, math.round(length / Paths.KerbLength))
+	for _, side in { -1, 1 } do
+		local edge = across * side * (Paths.Width / 2 + Paths.KerbWidth / 2)
+		for index = 1, pieces do
+			trim(parent, face + edge + along * (index - 0.5) * length / pieces, length / pieces)
+		end
+	end
 	for _, side in edges do
 		for distance = Paths.EdgeSpacing / 2, length, Paths.EdgeSpacing do
-			local out = Paths.Width / 2 + random:NextNumber(0.5, 2)
+			local out = Paths.Width / 2 + Paths.KerbWidth + random:NextNumber(0.8, 2.5)
 			plant(parent, from + along * distance + across * side * out)
 		end
 	end
@@ -242,56 +510,118 @@ for arena in World.ArenaBearingsDegrees do
 			Paths.BedColor
 		)
 	end
+	-- Gates open on the outside and spokes join on the inside.
+	local function nearJoin(angle: number, at: number, margin: number): boolean
+		for _, bearing in bearings do
+			local gap = math.abs((angle - bearing + math.pi) % (2 * math.pi) - math.pi) * at
+			if gap < margin then
+				return true
+			end
+		end
+		return false
+	end
+	local strip = `Road{arena}`
 	local rowWidth = Paths.Width / Paths.Rows
 	for row = 1, Paths.Rows do
 		local r = road - Paths.Width / 2 + (row - 0.5) * rowWidth
 		local count = math.floor(2 * math.pi * r / Paths.BrickLength)
 		for index = 1, count do
 			local angle = (index + (row % 2) / 2) / count * 2 * math.pi
+			local s = angle * road
 			local at = CFrame.lookAt(around(r, angle), around(r, angle + 0.01))
-			brick(ringModel, at, rowWidth - Paths.Gap, 2 * math.pi * r / count - Paths.Gap)
+			brick(
+				ringModel,
+				at,
+				rowWidth - Paths.Gap,
+				2 * math.pi * r / count - Paths.Gap,
+				tint(sectionOf(strip, s), s, row)
+			)
+		end
+	end
+	for index = 0, math.floor(2 * math.pi * road / Paths.Section) - 1 do
+		local s = (index + 0.5) * Paths.Section
+		local angle = s / road
+		if
+			sectionOf(strip, s).style == "Medallion" and not nearJoin(angle, road, Paths.Width + 8)
+		then
+			medallion(
+				ringModel,
+				CFrame.lookAt(around(road, angle), around(road, angle + 0.01)),
+				sectionOf(strip, s)
+			)
+		end
+	end
+	for index = 0, math.floor(2 * math.pi * road / Paths.Section) - 1 do
+		if sectionOf(strip, (index + 0.5) * Paths.Section).style == "Neon" then
+			for s = index * Paths.Section + 5, (index + 1) * Paths.Section - 4, 9 do
+				local angle = s / road
+				if not nearJoin(angle, road, Paths.Width + 4) then
+					local at = CFrame.lookAt(around(road, angle), around(road, angle + 0.01))
+					neon(ringModel, at, Paths.NeonColors[index % #Paths.NeonColors + 1])
+				end
+			end
+		end
+	end
+	for index = 0, math.floor(2 * math.pi * road / Paths.Section) - 1 do
+		local section = sectionOf(strip, (index + 0.5) * Paths.Section)
+		if section.style == "Motif" then
+			for s = index * Paths.Section + 6, (index + 1) * Paths.Section - 5, 11 do
+				local angle = s / road
+				if not nearJoin(angle, road, Paths.Width + 4) then
+					local at = CFrame.lookAt(around(road, angle), around(road, angle + 0.01))
+					motif(ringModel, at, section, math.floor(s / 11))
+				end
+			end
 		end
 	end
 	for _, side in { -1, 1 } do
-		local count = math.floor(2 * math.pi * road / Paths.EdgeSpacing)
+		local edge = road + side * (Paths.Width / 2 + Paths.KerbWidth / 2)
+		local count = math.floor(2 * math.pi * edge / Paths.KerbLength)
 		for index = 1, count do
-			local angle = index / count * 2 * math.pi
-			local clear = true
-			for _, bearing in bearings do
-				local gap = math.abs((angle - bearing + math.pi) % (2 * math.pi) - math.pi) * road
-				-- Gates open on the outside; spokes join on the inside.
-				clear = clear and gap > Paths.Width / 2 + 4
-			end
-			if clear then
-				plant(
+			local angle = (index - 0.5) / count * 2 * math.pi
+			if not nearJoin(angle, edge, Paths.Width / 2 + 2) then
+				trim(
 					ringModel,
-					around(road + side * (Paths.Width / 2 + random:NextNumber(0.5, 2)), angle)
+					CFrame.lookAt(around(edge, angle), around(edge, angle + 0.01)),
+					2 * math.pi * edge / count
 				)
+			end
+		end
+		local nodes = math.floor(2 * math.pi * road / Paths.EdgeSpacing)
+		for index = 1, nodes do
+			local angle = index / nodes * 2 * math.pi
+			if not nearJoin(angle, road, Paths.Width / 2 + 4) then
+				local out = Paths.Width / 2 + Paths.KerbWidth + random:NextNumber(0.8, 2.5)
+				plant(ringModel, around(road + side * out, angle))
 			end
 		end
 	end
 	for index, bearing in bearings do
 		stretch(
 			model(`Spoke{index}`, paths),
-			around(Paths.PlazaOuter - 0.5, bearing),
+			around(Paths.PlazaOuter - 0.2, bearing),
 			around(road - Paths.Width / 2 + 0.3, bearing),
-			{ -1, 1 }
+			{ -1, 1 },
+			`Spoke{arena}_{index}`
 		)
 	end
 
 	-- The plaza: rings of bricks, a compass star and a leafy rim.
 	local plaza = model("Plaza", paths)
 	disc(plaza, centre, Paths.PlazaOuter, 0.3, Paths.BedColor)
-	local depth = Paths.Width / Paths.Rows
-	local r = Paths.PlazaInner + depth / 2
-	while r < Paths.PlazaOuter do
+	-- Rings sized to end exactly on the rim, so no bare mortar shows where the
+	-- spokes begin.
+	local rings =
+		math.max(1, math.round((Paths.PlazaOuter - Paths.PlazaInner) / (Paths.Width / Paths.Rows)))
+	local depth = (Paths.PlazaOuter - Paths.PlazaInner) / rings
+	for ring = 1, rings do
+		local r = Paths.PlazaInner + (ring - 0.5) * depth
 		local count = math.floor(2 * math.pi * r / Paths.BrickLength)
 		for index = 1, count do
-			local angle = index / count * 2 * math.pi
+			local angle = (index + (ring % 2) / 2) / count * 2 * math.pi
 			local at = CFrame.lookAt(around(r, angle), around(r, angle + 0.01))
 			brick(plaza, at, depth - Paths.Gap, 2 * math.pi * r / count - Paths.Gap)
 		end
-		r += depth
 	end
 	for index = 0, 7 do
 		local angle = bearings[1] + (index + 0.5) * math.pi / 4
@@ -316,6 +646,22 @@ for arena in World.ArenaBearingsDegrees do
 		end
 		if clear then
 			plant(plaza, around(Paths.PlazaOuter + 2, angle))
+		end
+	end
+
+	-- Trim round the plaza, open where the spokes enter.
+	do
+		local edge = Paths.PlazaOuter + Paths.KerbWidth / 2
+		local count = math.floor(2 * math.pi * edge / Paths.KerbLength)
+		for index = 1, count do
+			local angle = (index - 0.5) / count * 2 * math.pi
+			if not nearJoin(angle, edge, Paths.Width / 2 + 2) then
+				trim(
+					plaza,
+					CFrame.lookAt(around(edge, angle), around(edge, angle + 0.01)),
+					2 * math.pi * edge / count
+				)
+			end
 		end
 	end
 
@@ -345,6 +691,24 @@ for arena in World.ArenaBearingsDegrees do
 		local along = outward:Cross(UP)
 		local across = outward
 		local reach = R + Ponds.BridgeOverhang
+
+		-- Stepping stones leading away from each end of the bridge, grass between.
+		for _, way in { -1, 1 } do
+			for k = 1, Paths.StepStones do
+				local drift = math.sin(k * 1.3 + way) * 4
+				local at = middle + along * way * (reach + 4 + k * 6.5) + across * drift
+				local size = random:NextNumber(4.5, 6.5)
+				local stone = piece(
+					pond,
+					"StepStone",
+					Vector3.new(size, 1.3, size * 0.85),
+					CFrame.new(at + UP * 0.35) * spin(),
+					pick(Paths.KerbColors)
+				)
+				stone.Material = Paths.BrickMaterial
+				plant(pond, at + along * way * 3.3 + across * random:NextNumber(-2, 2))
+			end
+		end
 
 		-- Rocks where the bridge lands make way for it.
 		for _, rock in pool:GetChildren() do

@@ -30,9 +30,17 @@ return {
 	ArenaScale = 1.5,
 	-- Size of each arena's bubble generator, in step with the island.
 	GeneratorScale = 1.5,
-	PlotRadius = 500, -- arena centre to plot centre
+	-- Arena centre to plot centre. The walkable floor ends ~705 out (disc 630,
+	-- rim strips to ~705), so 615 leaves the plots' far corners ~40 studs from
+	-- the ledge. The ring road is derived from this in paths_setup. Plots keep
+	-- this radius but slide along the ring to clear the edge ponds
+	-- (assets/world/arrange_plots.luau).
+	PlotRadius = 615,
+	PlotPondClearance = 20, -- studs kept between a plot and a pond's planting
+	PlotMinGap = 30, -- studs between neighbouring plots
+	PlotMaxShiftDegrees = 16, -- how far a plot may slide from its even spot
 	PlotHeight = 0.1,
-	SocketSize = Vector3.new(90, 1, 90),
+	SocketSize = Vector3.new(108, 1, 108), -- Config.Plot.Scale x the 60 stud template
 	GeneratorPointsPerArena = 1, -- the fixed generator, at the arena's centre
 	GeneratorPointHeight = 0.3,
 	GeneratorPointSize = Vector3.new(4, 0.2, 4),
@@ -65,6 +73,7 @@ return {
 	-- its front gate is -Z. Config.Plot.Roam keeps creatures clear of it.
 	BasePadScale = 0.65,
 	BasePadOffset = Vector3.new(33, 1.2, 8), -- Y puts it on top of the floor tiles
+	BasePadReferenceScale = 1.5, -- the Plot.Scale BasePadOffset's X and Z were set for
 	PadTemplateName = "LaunchPadTemplate", -- in ServerStorage
 
 	-- Where a Secret creature can appear: an invisible marker in the middle of
@@ -98,12 +107,13 @@ return {
 	-- The camera is kept this many studs above the island floors, which it would
 	-- otherwise pass through (they are invisible). Client only.
 	CameraFloorMargin = 0.6,
+	CameraMinFlatDistance = 0.5, -- studs; closer than this the lifted camera can't aim
 	FloorModelName = "Ground", -- built by assets/world/scenery_setup.luau
 
 	-- Brick paths, plaza and ponds in each arena (assets/world/paths_setup.luau).
 	-- Studs. The meshes are assets/world/paths/PathKit.fbx.
 	Paths = {
-		KitName = "PathKit", -- in ServerStorage
+		KitName = "PathKitHD", -- in ServerStorage, from assets/world/paths/PathKitHD.fbx
 		Width = 22,
 		Rows = 4, -- bricks across
 		BrickLength = 5,
@@ -115,10 +125,66 @@ return {
 		PlazaOuter = 92,
 		StarLength = 46,
 		StarWidth = 13,
-		EdgeSpacing = 9, -- between leaf nodes along each side
+		EdgeSpacing = 6, -- between leaf nodes along each side
 		BloomChance = 0.3, -- of a leaf node also carrying flowers
 		Seed = 7,
 		BedColor = Color3.fromRGB(92, 76, 62),
+		Section = 48, -- studs of path per pattern: random, checker, chevron, bands, diamond or a star medallion
+		MedallionRay = 11,
+		GapGrass = 0.3, -- share of bricks with a tuft growing in a corner gap
+		KerbWidth = 1.8, -- border trim along every edge
+		KerbHeight = 1.5,
+		KerbRise = 0.9, -- above the bricks
+		KerbLength = 6,
+		KerbLogChance = 0.08, -- of a trim piece being a log
+		KerbRockChance = 0.06,
+		KerbColors = {
+			Color3.fromRGB(150, 146, 140),
+			Color3.fromRGB(176, 170, 160),
+			Color3.fromRGB(122, 118, 116),
+			Color3.fromRGB(168, 144, 112),
+		},
+		Raise = 0.7, -- how far design bricks stand above the rest
+		-- Path patterns picked per Section. Plain bricks only: medallions,
+		-- motifs, neon arrows and raised patterns were removed on request.
+		-- The builder also knows: Checker, Chevron, Bands, Diamond, Rainbow,
+		-- Medallion, Motif, Neon.
+		Styles = { "Mixed" },
+		-- Kit pieces players walk through; every other path piece is solid.
+		WalkThrough = {
+			GrassTuft = true,
+			LeafClump = true,
+			FlowerPetals = true,
+			FlowerHeart = true,
+			LilyPad = true,
+		} :: { [string]: boolean },
+		-- Bright colours for the patterns and medallions (the plain bricks keep BrickColors).
+		DesignColors = {
+			Color3.fromRGB(255, 70, 90),
+			Color3.fromRGB(255, 140, 30),
+			Color3.fromRGB(255, 205, 30),
+			Color3.fromRGB(110, 210, 50),
+			Color3.fromRGB(30, 200, 170),
+			Color3.fromRGB(40, 160, 255),
+			Color3.fromRGB(150, 90, 255),
+			Color3.fromRGB(255, 80, 190),
+			Color3.fromRGB(250, 250, 240),
+		},
+		Rainbow = {
+			Color3.fromRGB(235, 50, 60),
+			Color3.fromRGB(255, 130, 30),
+			Color3.fromRGB(255, 210, 40),
+			Color3.fromRGB(80, 200, 70),
+			Color3.fromRGB(40, 150, 255),
+			Color3.fromRGB(110, 80, 230),
+			Color3.fromRGB(220, 80, 200),
+		},
+		NeonColors = {
+			Color3.fromRGB(40, 220, 255),
+			Color3.fromRGB(255, 210, 40),
+			Color3.fromRGB(255, 90, 190),
+		},
+		StepStones = 6, -- leading away from each bridge end
 		BrickMaterial = Enum.Material.Sandstone,
 		-- Deep colours: pale ones wash out to white in the daylight.
 		BrickColors = {

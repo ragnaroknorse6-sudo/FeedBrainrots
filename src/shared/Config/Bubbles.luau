@@ -29,6 +29,11 @@ return {
 	},
 	DebugStormEventId = "BubbleStorm", -- the event the debug panel's storm button toggles
 
+	-- A bubble only pops for a player standing within this many studs (flat)
+	-- of the centre of the generator that made it.
+	PopRadius = 110,
+	PopRadiusWarnSeconds = 3, -- at most one "too far" toast this often
+
 	-- Generators -------------------------------------------------------------
 	-- Model contract, so a Blender model can be dropped in with no code change:
 	-- a Model tagged GeneratorTag, PrimaryPart named Base, an Attachment named
@@ -69,10 +74,10 @@ return {
 	-- Flight, read by BubblePath (see that module for what each number does).
 	Path = {
 		RiseTime = 18, -- seconds from the nozzle to the top
-		RiseHeight = 120, -- studs above the nozzle
+		RiseHeight = 40, -- studs above the nozzle: low enough to aim without looking straight up
 		HoverTime = 30, -- seconds at the top
 		FadeTime = 1.5, -- seconds fading out, then it is gone
-		Distance = 80, -- studs travelled out on the way up
+		Distance = 150, -- studs travelled out on the way up: spread wide so shots are shallow
 		DistanceJitter = 0.25, -- +/- fraction of Distance per bubble
 		SpreadDegrees = 180, -- +/- turn from the nozzle's aim (180 = any way)
 		BobAmplitude = 0.75, -- studs up and down

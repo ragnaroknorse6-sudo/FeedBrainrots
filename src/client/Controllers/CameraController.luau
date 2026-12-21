@@ -24,8 +24,7 @@ local function keepAboveFloor()
 		return
 	end
 	local focus = camera.Focus.Position
-	local view = camera.CFrame
-	local eye = view.Position
+	local eye = camera.CFrame.Position
 	local hit = Workspace:Raycast(focus, eye - lift - focus, params)
 	if hit == nil then
 		return
@@ -34,9 +33,15 @@ local function keepAboveFloor()
 	if eye.Y >= floorY or focus.Y <= floorY then
 		return
 	end
-	-- Slide in along the line of sight, so the view keeps the same aim.
-	local along = (focus.Y - floorY) / (focus.Y - eye.Y)
-	camera.CFrame = view.Rotation + focus:Lerp(eye, along)
+	-- Lift the eye onto the floor line and keep it aimed at the focus. Sliding
+	-- in along the line of sight instead put the camera inside the character
+	-- when looking steeply up.
+	local lifted = Vector3.new(eye.X, floorY, eye.Z)
+	local flat = Vector3.new(focus.X - lifted.X, 0, focus.Z - lifted.Z)
+	if flat.Magnitude < WORLD.CameraMinFlatDistance then
+		return
+	end
+	camera.CFrame = CFrame.lookAt(lifted, focus)
 end
 
 local CameraController = {}

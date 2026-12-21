@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 
@@ -60,8 +61,9 @@ local function addRow(record: CreatureRecord, stashed: boolean, order: number)
 	local sell = Instance.new("TextButton")
 	sell.Position = UDim2.fromScale(0.68, 0)
 	sell.Size = UDim2.fromScale(0.32, 1)
-	style(sell, LOOK.SellColor)
-	sell.Text = if value then `Sell ${value}` else "Not sold"
+	style(sell, if value then LOOK.SellColor else LOOK.NotSoldColor)
+	sell.Text = if value then `Sell ${Format.abbreviate(value)}` else "Not sold"
+	sell.AutoButtonColor = value ~= nil
 	sell.Parent = row
 	local confirming = false
 	sell.Activated:Connect(function()
@@ -140,9 +142,20 @@ local function build()
 	corner.CornerRadius = LOOK.Corner
 	corner.Parent = panel
 
+	local close = Instance.new("TextButton")
+	close.AnchorPoint = Vector2.new(1, 0)
+	close.Position = UDim2.new(1, -8, 0, 8)
+	close.Size = UDim2.fromOffset(LOOK.CloseSize, LOOK.CloseSize)
+	style(close, LOOK.ConfirmColor)
+	close.Text = "X"
+	close.Parent = panel
+	close.Activated:Connect(function()
+		panel.Visible = false
+	end)
+
 	list = Instance.new("ScrollingFrame")
-	list.Position = UDim2.fromOffset(8, 8)
-	list.Size = UDim2.new(1, -16, 1, -16)
+	list.Position = UDim2.fromOffset(8, LOOK.CloseSize + 16)
+	list.Size = UDim2.new(1, -16, 1, -(LOOK.CloseSize + 24))
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.ScrollBarThickness = 6

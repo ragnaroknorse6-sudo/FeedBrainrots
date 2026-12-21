@@ -1,0 +1,60 @@
+--!strict
+-- Sky raids (steps X1, 2.9a-e, 7.1d): a thief holds E on another player's
+-- creature, carries it at 60% speed, and delivers it to their own collect pad
+-- before the timer runs out. Falling, dying, leaving, the owner touching the
+-- thief, or the timer, send it home. Server: StealService. Client:
+-- StealController. All numbers are placeholders to tune.
+
+return {
+	HoldSeconds = 1.5, -- the hold on the shield bubble
+	HoldSlack = 0.3, -- the server accepts a hold this much shorter (lag)
+	Range = 12, -- studs from the creature to start a hold
+	ServerMargin = 8, -- extra studs the server allows for latency
+	CarrySeconds = 25, -- then the creature goes home
+	SpeedFactor = 0.6, -- of normal walk speed while carrying a creature
+	TouchReturnRange = 6, -- the owner this close to the thief takes it back
+
+	-- Safeguards.
+	NewPlayerProtectSeconds = 600, -- played time with no raids on your plot
+	SecretProtectSeconds = 300, -- a new Secret creature can't be taken
+	VictimCooldown = 120, -- seconds before the same plot can be raided again
+	ThiefCooldown = 20, -- seconds between a thief's raids
+
+	-- Names the server and client share.
+	CarryKind = "Creature", -- Config.Carry.Attribute value while carrying one
+	ProtectedAttribute = "ProtectedUntil", -- on the plot, server time
+	LockedAttribute = "RaidLocked", -- on the plot, true while locked (2.10)
+	CreatureAttribute = "CarryCreature", -- on the thief's character: creature id
+	Highlight = Color3.fromRGB(255, 50, 50),
+
+	-- The carried creature rides above the thief's head.
+	HeadOffset = Vector3.new(0, 4.5, 0),
+	Beacon = {
+		Height = 300,
+		Width = 1.2,
+		Color = Color3.fromRGB(255, 60, 60),
+		Transparency = 0.5,
+	},
+
+	-- StealIntent messages per player (begin and complete).
+	Rate = 4,
+	Burst = 6,
+
+	-- The owner's alert.
+	Alert = {
+		FlashColor = Color3.fromRGB(255, 0, 0),
+		FlashTransparency = 0.55,
+		FlashSeconds = 0.6,
+		ArrowSeconds = 8, -- how long the arrow to the thief shows
+		ArrowSize = UDim2.fromOffset(60, 60),
+		ArrowRadius = 0.38, -- of the screen height, from the centre
+		DisplayOrder = 12,
+	},
+
+	Prompt = {
+		ActionText = "Steal",
+		KeyboardKeyCode = Enum.KeyCode.E,
+		GamepadKeyCode = Enum.KeyCode.ButtonX,
+		RootName = "StealPrompt",
+	},
+}

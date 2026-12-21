@@ -37,3 +37,7 @@
 - Works: shop buy/equip trail + jetpack, trail renders, Sky Bow draw/fire, selling (with confirm), treadmill SP, launch pads launch, capsule carry/deliver/equip/incubate, egg + countdown billboard.
 - Not a bug: "ghost pops" were bubbles fading after HoverTime.
 - Open: ProfileStore kick "data opened on another server" (twice) - something else takes the session lock; Config.Gameplay.DataMockInStudio=true would stop it in Studio. Treadmill doesn't hold the player (design). Launch flight with no steering ends in the void. Not tested: hatch completion (Studio closed mid-wait), steal (needs 2 players), speed tier purchase (needs 50 SP).
+
+## Environment pass (Studio + Config.Scenery)
+- Applied: IBL scales, ShadowSoftness 0.65, exposure/contrast grade, Atmosphere height fog (Density .33, Offset .12, Haze .6), Bloom 0.7/thr 1.25, SunRays 0.2, soft mist/spray emitters, PointLight on 48 LanternGlass.
+- Not possible in Roblox: displacement/triplanar, GTAO, PCSS, flow-map water, volumetric rays, instanced wind foliage (no engine support). Set Lighting.Technology=Future by hand (not scriptable).

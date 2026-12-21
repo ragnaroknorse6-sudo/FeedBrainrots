@@ -21,6 +21,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Pricing = require(ReplicatedStorage.Shared.Math.Pricing)
+local Receipts = require(ReplicatedStorage.Shared.Math.Receipts)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local PlayerSchema = require(ServerScriptService.Server.Data.PlayerSchema)
@@ -40,8 +42,17 @@ local DataService = {}
 DataService.ProfileLoaded = Signal.new() :: Signal.Signal<Player, PlayerData>
 -- Fires after every cash change, with the new balance.
 DataService.CashChanged = Signal.new() :: Signal.Signal<Player, number>
+-- Fires after every Gems change, with the new balance.
+DataService.GemsChanged = Signal.new() :: Signal.Signal<Player, number>
 -- Fires when the player gains a catalog item, with its id.
 DataService.ItemGranted = Signal.new() :: Signal.Signal<Player, string>
+-- Fires after a temporary boost is added.
+DataService.BoostsChanged = Signal.new() :: Signal.Signal<Player>
+-- Fires after every Speed Points or speed tier change.
+DataService.SpeedChanged = Signal.new() :: Signal.Signal<Player>
+-- Fires when an equipped trail or skin changes: the slot ("Trail" or a
+-- weapon id) and the new catalog id ("" = none).
+DataService.CosmeticChanged = Signal.new() :: Signal.Signal<Player, string, string>
 
 local store = ProfileStore.New(GAMEPLAY.DataStoreName, PlayerSchema.DEFAULTS)
 if RunService:IsStudio() and GAMEPLAY.DataMockInStudio then
@@ -198,6 +209,143 @@ function DataService.addCash(player: Player, amount: number): boolean
 	return true
 end
 
+-- Gems ------------------------------------------------------------------------
+
+-- 0 if the player isn't loaded.
+function DataService.getGems(player: Player): number
+	local data = DataService.getData(player)
+	return if data then data.gems else 0
+end
+
+-- Takes `amount` Gems if the player has them (same rules as trySpend).
+function DataService.trySpendGems(player: Player, amount: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	if data.gems < amount then
+		return false
+	end
+	data.gems -= amount
+	DataService.GemsChanged:Fire(player, data.gems)
+	return true
+end
+
+-- Gives `amount` Gems (same rules as addCash).
+function DataService.addGems(player: Player, amount: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	data.gems += amount
+	DataService.GemsChanged:Fire(player, data.gems)
+	return true
+end
+
+-- Robux receipts --------------------------------------------------------------
+
+-- Records a Robux purchase and gives its Gems in one step, so a receipt is
+-- never recorded without its Gems or the other way round. "duplicate" means
+-- this receipt id was already granted (nothing changes); "unloaded" means the
+-- player's profile isn't ready (Roblox will retry the receipt).
+function DataService.applyReceipt(
+	player: Player,
+	purchaseId: string,
+	gems: number
+): "granted" | "duplicate" | "unloaded"
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(gems) then
+		return "unloaded"
+	end
+	local data = profile.Data :: PlayerData
+	if
+		not Receipts.record(data.processedPurchases, purchaseId, Config.Monetization.ReceiptHistory)
+	then
+		return "duplicate"
+	end
+	data.gems += gems
+	DataService.GemsChanged:Fire(player, data.gems)
+	return "granted"
+end
+
+-- Remembers which item the player chose before a Robux prompt opens.
+-- id "" clears it. False if the player isn't loaded.
+function DataService.setRobuxIntent(player: Player, id: string, productId: number): boolean
+	local data = DataService.getData(player)
+	if data == nil then
+		return false
+	end
+	data.robuxIntent = { id = id, productId = productId, at = os.time() }
+	return true
+end
+
+function DataService.getRobuxIntent(player: Player): Types.RobuxIntent?
+	local data = DataService.getData(player)
+	return if data then data.robuxIntent else nil
+end
+
+-- Records a Robux receipt for catalog item `id` and gives it, in one step
+-- (like applyReceipt). If the player already owns it, they get `refundGems`
+-- instead, so they never pay for nothing. Clears the saved choice.
+-- "refunded" means the Gems were paid instead of the item.
+function DataService.applyItemReceipt(
+	player: Player,
+	purchaseId: string,
+	id: string,
+	refundGems: number
+): "granted" | "refunded" | "duplicate" | "unloaded"
+	local profile = activeProfile(player)
+	if profile == nil then
+		return "unloaded"
+	end
+	local data = profile.Data :: PlayerData
+	if
+		not Receipts.record(data.processedPurchases, purchaseId, Config.Monetization.ReceiptHistory)
+	then
+		return "duplicate"
+	end
+	data.robuxIntent = { id = "", productId = 0, at = 0 }
+	if DataService.grantItem(player, id) then
+		return "granted"
+	end
+	data.gems += refundGems
+	DataService.GemsChanged:Fire(player, data.gems)
+	return "refunded"
+end
+
+-- Saves the profile now (yields). Used right after a Robux grant so the
+-- purchase is stored before Roblox is told it was granted. A failed save is
+-- retried by the autosave; the grant stays in memory.
+function DataService.saveNow(player: Player)
+	local profile = activeProfile(player)
+	if profile then
+		local ok, message = pcall(function()
+			profile:Save()
+		end)
+		if not ok then
+			warn(`[DataService] save after purchase failed for {player.UserId}: {message}`)
+		end
+	end
+end
+
+-- Play time -------------------------------------------------------------------
+
+-- Seconds the player has played in total; 0 if not loaded.
+function DataService.getPlaytime(player: Player): number
+	local data = DataService.getData(player)
+	return if data then data.playtime.totalSeconds else 0
+end
+
+-- Adds play time. Ignores anything but a finite number >= 0.
+function DataService.addPlaytime(player: Player, seconds: number)
+	local profile = activeProfile(player)
+	if profile and isValidAmount(seconds) then
+		(profile.Data :: PlayerData).playtime.totalSeconds += seconds
+	end
+end
+
 -- Upgrades --------------------------------------------------------------------
 
 -- Raises one upgrade track by a level. Callers check price and max first.
@@ -286,6 +434,24 @@ function DataService.removeCreature(player: Player, uid: string): Types.Creature
 		end
 	end
 	return nil
+end
+
+-- Adds growth XP to an owned base creature (step 2.6d). Returns its new total,
+-- or nil if the profile isn't active, the creature isn't in a slot, or the
+-- amount is invalid.
+function DataService.addCreatureXp(player: Player, uid: string, amount: number): number?
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return nil
+	end
+	local data = profile.Data :: PlayerData
+	local index = Collection.find(data.creatures, uid)
+	if index == nil then
+		return nil
+	end
+	local record = data.creatures[index]
+	record.xp += amount
+	return record.xp
 end
 
 -- Moves stashed creatures into free slots. Returns those moved.
@@ -401,7 +567,7 @@ function DataService.owns(player: Player, id: string): boolean
 	if data == nil or item == nil then
 		return false
 	end
-	return item.price == 0 or data.owned[id] == true
+	return Pricing.isFree(item) or data.owned[id] == true
 end
 
 -- Gives a catalog item. False if unknown, not loaded or already owned.
@@ -423,6 +589,80 @@ function DataService.setWeapon(player: Player, id: string): boolean
 		return false
 	end
 	data.weapon = id
+	return true
+end
+
+-- Speed -----------------------------------------------------------------------
+
+-- Adds Speed Points (S1). Ignores anything but a finite number >= 0.
+function DataService.addSpeedPoints(player: Player, amount: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return false
+	end
+	(profile.Data :: PlayerData).speedPoints += amount
+	DataService.SpeedChanged:Fire(player)
+	return true
+end
+
+-- Takes Speed Points if the player has them (same rules as trySpend).
+function DataService.trySpendSpeedPoints(player: Player, amount: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	if data.speedPoints < amount then
+		return false
+	end
+	data.speedPoints -= amount
+	DataService.SpeedChanged:Fire(player)
+	return true
+end
+
+-- Raises the speed tier to `tier`; never lowers it. Returns the new tier.
+function DataService.raiseSpeedTier(player: Player, tier: number): number?
+	local profile = activeProfile(player)
+	if profile == nil then
+		return nil
+	end
+	local data = profile.Data :: PlayerData
+	if tier > data.speedTier then
+		data.speedTier = tier
+		DataService.SpeedChanged:Fire(player)
+	end
+	return data.speedTier
+end
+
+-- Starts a temporary boost that ends `seconds` from now. A boost already
+-- running is not stacked: it ends at the later of the two times.
+function DataService.addBoost(player: Player, key: string, seconds: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(seconds) then
+		return false
+	end
+	local boosts = (profile.Data :: PlayerData).boosts
+	boosts[key] = math.max(boosts[key] or 0, os.time() + seconds)
+	DataService.BoostsChanged:Fire(player)
+	return true
+end
+
+-- Cosmetics -------------------------------------------------------------------
+
+-- Equips catalog item `id` in `slot` ("Trail", or a weapon id for its skin);
+-- "" empties the slot. The caller (CosmeticService) has already checked that
+-- the player owns the item and that it fits the slot.
+function DataService.setCosmetic(player: Player, slot: string, id: string): boolean
+	local data = DataService.getData(player)
+	if data == nil then
+		return false
+	end
+	if slot == Config.Cosmetics.TrailSlot then
+		data.cosmetics.trail = id
+	else
+		data.cosmetics.skins[slot] = if id == Config.Cosmetics.None then nil else id
+	end
+	DataService.CosmeticChanged:Fire(player, slot, id)
 	return true
 end
 

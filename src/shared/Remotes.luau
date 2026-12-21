@@ -21,6 +21,11 @@ export type ClientToServer =
 	| "EquipFood"
 	| "Dash"
 	| "BuyShopItem"
+	| "BuyGemPack"
+	| "EquipCosmetic"
+	| "Jetpack"
+	| "BuySpeedTier"
+	| "StealIntent"
 	| "CreatureAction"
 	| "Rebirth"
 	| "ClaimLogin"
@@ -69,6 +74,11 @@ local CLIENT_TO_SERVER: { ClientToServer } = {
 	"EquipFood",
 	"Dash",
 	"BuyShopItem",
+	"BuyGemPack",
+	"EquipCosmetic",
+	"Jetpack",
+	"BuySpeedTier",
+	"StealIntent",
 	"CreatureAction",
 	"Rebirth",
 	"ClaimLogin",

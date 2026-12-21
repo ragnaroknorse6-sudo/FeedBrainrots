@@ -18,7 +18,7 @@ return {
 	Blaster = {
 		FireRate = 4, -- shots per second
 		Burst = 2, -- shots that may arrive together after network jitter
-		Range = 150,
+		Range = 5000, -- effectively unlimited: reaches any bubble in the world
 		MaxCharge = 10, -- shots in a full tank
 		ReloadWindow = 10, -- seconds from the first shot to a free refill
 		RechargeTime = 4, -- seconds an emptied tank takes to fill
@@ -95,7 +95,7 @@ return {
 	},
 
 	-- Aiming (client only).
-	AimRange = 400, -- studs the aim ray reaches
+	AimRange = 5000, -- studs the aim ray reaches (matches Blaster.Range)
 	TouchAssistDegrees = 5, -- a tap this close to a bubble aims at it
 
 	-- Tool names in ServerStorage.Weapons, where they differ from the id. The
