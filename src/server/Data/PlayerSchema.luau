@@ -19,11 +19,17 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 1
+PlayerSchema.VERSION = 2
 
--- MIGRATIONS[v] upgrades a profile from version v to v + 1. Empty until the
--- schema first changes after launch.
-PlayerSchema.MIGRATIONS = {} :: { [number]: (data: any) -> any }
+-- MIGRATIONS[v] upgrades a profile from version v to v + 1.
+PlayerSchema.MIGRATIONS = {
+	-- v1 -> v2: the capsule bag and incubators.
+	[1] = function(data: any)
+		data.capsules = data.capsules or {}
+		data.incubators = data.incubators or {}
+		return data
+	end,
+} :: { [number]: (data: any) -> any }
 
 local function deepCopy<T>(value: T): T
 	if typeof(value) ~= "table" then
@@ -53,6 +59,8 @@ local DEFAULTS: PlayerData = deepFreeze({
 	rebirths = 0,
 	creatures = {},
 	stash = {},
+	capsules = {},
+	incubators = {},
 	foods = deepCopy(Config.Gameplay.StartingFoods) :: { [string]: number },
 	upgrades = {
 		slots = 0,

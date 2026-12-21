@@ -38,6 +38,7 @@ export type ClientToServer =
 	| "Flight"
 	| "FireShot"
 	| "DrawBow"
+	| "ItemAction"
 
 export type ServerToClient =
 	"StateDelta"
@@ -85,6 +86,7 @@ local CLIENT_TO_SERVER: { ClientToServer } = {
 	"Flight",
 	"FireShot",
 	"DrawBow",
+	"ItemAction",
 }
 
 -- Server -> client messages.

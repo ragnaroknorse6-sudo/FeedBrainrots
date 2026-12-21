@@ -298,6 +298,86 @@ function DataService.refillFromStash(player: Player, slotCount: number): { Types
 	return Collection.refill(data.creatures, data.stash, slotCount)
 end
 
+-- Capsules and eggs -----------------------------------------------------------
+
+-- Adds an unopened capsule to the bag. False, changing nothing, if the player
+-- isn't loaded, the creature is unknown or the bag is full.
+function DataService.addCapsule(player: Player, record: Types.CapsuleRecord): boolean
+	local profile = activeProfile(player)
+	if profile == nil or Config.Creatures[record.creatureId] == nil then
+		return false
+	end
+	local bag = (profile.Data :: PlayerData).capsules
+	if #bag >= Config.Hatch.MaxCapsules then
+		return false
+	end
+	table.insert(bag, record)
+	return true
+end
+
+-- The capsule with this uid, or nil. Does not remove it.
+function DataService.findCapsule(player: Player, uid: string): Types.CapsuleRecord?
+	local profile = activeProfile(player)
+	if profile == nil then
+		return nil
+	end
+	for _, record in (profile.Data :: PlayerData).capsules do
+		if record.uid == uid then
+			return record
+		end
+	end
+	return nil
+end
+
+-- Removes the capsule with this uid and returns it, or nil.
+function DataService.removeCapsule(player: Player, uid: string): Types.CapsuleRecord?
+	local profile = activeProfile(player)
+	if profile == nil then
+		return nil
+	end
+	local bag = (profile.Data :: PlayerData).capsules
+	for index, record in bag do
+		if record.uid == uid then
+			return table.remove(bag, index)
+		end
+	end
+	return nil
+end
+
+-- The egg in incubator `index`, or nil.
+function DataService.getEgg(player: Player, index: number): Types.EggRecord?
+	local profile = activeProfile(player)
+	return if profile then (profile.Data :: PlayerData).incubators[tostring(index)] else nil
+end
+
+-- Sets the egg of an empty incubator. False if it is taken or not loaded.
+function DataService.setEgg(player: Player, index: number, egg: Types.EggRecord): boolean
+	local profile = activeProfile(player)
+	if profile == nil then
+		return false
+	end
+	local incubators = (profile.Data :: PlayerData).incubators
+	local key = tostring(index)
+	if incubators[key] ~= nil then
+		return false
+	end
+	incubators[key] = egg
+	return true
+end
+
+-- Empties incubator `index` and returns its egg, or nil.
+function DataService.clearEgg(player: Player, index: number): Types.EggRecord?
+	local profile = activeProfile(player)
+	if profile == nil then
+		return nil
+	end
+	local incubators = (profile.Data :: PlayerData).incubators
+	local key = tostring(index)
+	local egg = incubators[key]
+	incubators[key] = nil
+	return egg
+end
+
 -- Bubbles ---------------------------------------------------------------------
 
 -- Counts a pop and stores the new pity count.

@@ -288,7 +288,12 @@ local function fly(player: Player, character: Model, pad: Model?)
 		-- Only once the climb is over: players run onto the pad holding forward,
 		-- and that must not cut the launch short.
 		local wantsDive = if throttle > 0 and rise <= DIVE.ActivateRise then throttle else 0
-		dive = ease(dive, wantsDive, if wantsDive > dive then DIVE.Response else DIVE.ReleaseResponse, dt)
+		dive = ease(
+			dive,
+			wantsDive,
+			if wantsDive > dive then DIVE.Response else DIVE.ReleaseResponse,
+			dt
+		)
 		-- Back held: a slow glide, still going forward, sinking less.
 		local glide = math.max(-throttle, 0)
 		local change = if throttle > 0 then FLIGHT.Boost - 1 else 1 - FLIGHT.Brake

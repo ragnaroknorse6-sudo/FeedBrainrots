@@ -180,6 +180,37 @@ export type CreatureRecord = {
 	slot: number, -- 1..slotCount
 }
 
+-- An unopened mystery capsule in the base's bag. Contents were rolled at the
+-- pop; clients never see them.
+export type CapsuleRecord = {
+	uid: string,
+	creatureId: string,
+	rarity: string,
+	mutation: string?,
+}
+
+-- An egg in an incubator (opened from a capsule). hatchAt is server time
+-- (unix seconds), so it keeps counting while the player is offline.
+export type EggRecord = {
+	uid: string,
+	creatureId: string,
+	rarity: string,
+	mutation: string?,
+	hatchAt: number,
+}
+
+-- What the client may know of a capsule: an aura style at most.
+export type CapsuleView = {
+	uid: string,
+	aura: string?,
+}
+
+-- ItemAction (client -> server): equip or unequip a capsule from the bag.
+export type ItemActionPayload = {
+	action: string, -- "Equip" | "Unequip"
+	uid: string?,
+}
+
 export type QuestProgress = {
 	id: string, -- Config.Quests key
 	progress: number,
@@ -195,6 +226,8 @@ export type PlayerData = {
 	rebirths: number,
 	creatures: { CreatureRecord },
 	stash: { CreatureRecord }, -- popped while the base was full; slot = 0
+	capsules: { CapsuleRecord }, -- unopened, in the base's bag
+	incubators: { [string]: EggRecord }, -- incubator number (as text) -> its egg
 	foods: { [string]: number }, -- Config.Foods key -> count
 	upgrades: {
 		slots: number, -- levels bought
@@ -249,6 +282,7 @@ export type PlayerData = {
 export type ClientState = {
 	creatures: { CreatureRecord },
 	stash: { CreatureRecord },
+	capsules: { CapsuleView },
 	foods: { [string]: number },
 	quests: {
 		daily: { QuestProgress },
@@ -274,6 +308,7 @@ export type ClientStateKey =
 	"foods"
 	| "creatures"
 	| "stash"
+	| "capsules"
 	| "quests"
 	| "settings"
 	| "index"

@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
@@ -34,6 +35,16 @@ local BUILDERS: { [ClientStateKey]: (data: PlayerData) -> any } = {
 	end,
 	stash = function(data)
 		return data.stash
+	end,
+	capsules = function(data)
+		local views: { Types.CapsuleView } = {}
+		for _, record in data.capsules do
+			table.insert(views, {
+				uid = record.uid,
+				aura = (Config.Pop.AuraStyles :: { [string]: string })[record.rarity],
+			})
+		end
+		return views
 	end,
 	foods = function(data)
 		return data.foods

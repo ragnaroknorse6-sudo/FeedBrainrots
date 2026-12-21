@@ -27,6 +27,7 @@ local Config = {
 	Mutations = require(script.Mutations),
 	Pop = require(script.Pop),
 	Capsule = require(script.Capsule),
+	Hatch = require(script.Hatch),
 	Carry = require(script.Carry),
 	Catalog = require(script.Catalog),
 	Collection = require(script.Collection),

@@ -53,7 +53,6 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local CapsuleService = require(ServerScriptService.Server.Services.CapsuleService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
-local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local PlaceholderGenerator = require(ServerScriptService.Server.World.PlaceholderGenerator)
 
 type WaveIncomingPayload = Types.WaveIncomingPayload
@@ -368,14 +367,15 @@ function BubbleService.raycast(
 end
 
 -- Pops a live bubble for `player`, rolls what was inside and drops it as a
--- capsule. Nil if the bubble is gone, the player's data isn't loaded or they have no
--- room. Callers check the hit first.
+-- capsule. Nil if the bubble is gone, the player's data isn't loaded or their
+-- capsule bag is full. Callers check the hit first.
 function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 	local data = DataService.getData(player)
 	if data == nil then
 		return nil
 	end
-	if not PlotService.hasRoom(player) then
+	-- Capsules go in the bag at the base; creatures only need room at hatching.
+	if #data.capsules >= Config.Hatch.MaxCapsules then
 		CapsuleService.warnFull(player)
 		return nil
 	end

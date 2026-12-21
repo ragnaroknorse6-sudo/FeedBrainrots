@@ -19,6 +19,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CarryService = require(ServerScriptService.Server.Services.CarryService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local HatchService = require(ServerScriptService.Server.Services.HatchService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
 local CAPSULE = Config.Capsule
@@ -48,7 +49,7 @@ function CapsuleService.warnFull(player: Player)
 	local now = os.clock()
 	if now - (warnedAt[player] or -math.huge) >= Config.Collection.FullWarningSeconds then
 		warnedAt[player] = now
-		Net.fire(player, "Toast", { text = "Base and stash full! Sell a creature." })
+		Net.fire(player, "Toast", { text = "Capsule bag full! Open some at an incubator." })
 	end
 end
 
@@ -75,32 +76,10 @@ local function add(
 	Net.fireAll("CapsuleSpawned", payload)
 end
 
+-- Delivered capsules are not opened: they go in the player's bag at the base
+-- (HatchService), and are opened and hatched there.
 local function deliver(player: Player, contents: Contents): boolean
-	if not PlotService.hasRoom(player) then
-		CapsuleService.warnFull(player)
-		return false
-	end
-	local record, stashed =
-		PlotService.receiveCreature(player, contents.creatureId, contents.mutation)
-	local data = DataService.getData(player)
-	if record == nil or data == nil then
-		return false
-	end
-	Net.fire(player, "PopReveal", {
-		creatureId = contents.creatureId,
-		rarity = contents.rarity,
-		mutation = contents.mutation,
-		stashed = stashed,
-		stashCount = #data.stash,
-	})
-	if Config.Collection.AnnounceRarities[contents.rarity] then
-		Net.fireAll("Announcement", {
-			playerName = player.DisplayName,
-			userId = player.UserId,
-			creatureId = contents.creatureId,
-		})
-	end
-	return true
+	return HatchService.addCapsule(player, contents)
 end
 
 local function carryItem(contents: Contents, aura: string?): CarryService.Item
@@ -200,6 +179,7 @@ local function tryPickUp(id: number, capsule: Live, now: number)
 			continue
 		end
 		local item = carryItem(capsule.contents, payload.aura)
+		HatchService.unequip(player) -- hands are needed to carry
 		if CarryService.give(player, item, capsule.ground) then
 			live[id] = nil
 			Net.fireAll("CapsuleRemoved", { id = id })

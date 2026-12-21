@@ -27,14 +27,26 @@ return {
 	ClearStepStuds = 4, -- moving out from under a generator, per step
 
 	-- Look (client).
+	-- Mystery Parachute Egg, built from parts (no mesh asset imported yet).
 	Size = 2.4,
-	Color = Color3.fromRGB(245, 245, 255),
-	BandColor = Color3.fromRGB(120, 90, 200),
-	CanopyColor = Color3.fromRGB(255, 105, 170),
-	CanopySize = Vector3.new(5, 1.6, 5),
+	Color = Color3.fromRGB(40, 200, 230), -- turquoise upper shell
+	LowerColor = Color3.fromRGB(255, 200, 40), -- yellow lower shell
+	BandColor = Color3.fromRGB(255, 80, 150), -- pink trim
+	MetalColor = Color3.fromRGB(110, 120, 160),
+	GoldColor = Color3.fromRGB(255, 200, 40),
+	TagColor = Color3.fromRGB(90, 190, 255),
+	CanopyColors = {
+		Color3.fromRGB(40, 200, 230),
+		Color3.fromRGB(255, 80, 150),
+		Color3.fromRGB(150, 80, 230),
+		Color3.fromRGB(255, 205, 40),
+	},
+	CanopyPanels = 6,
+	CanopySize = Vector3.new(5.5, 1.8, 5.5), -- width, rise, depth
 	CanopyHeight = 4,
+	CanopyThickness = 0.25,
 	CordThickness = 0.1,
-	CordColor = Color3.fromRGB(66, 58, 92),
+	CordColor = Color3.fromRGB(235, 225, 200),
 	SwayDegrees = 8,
 	SwaySeconds = 2,
 	SpinDegreesPerSecond = 30, -- once landed

@@ -110,6 +110,11 @@ local function drop(player: Player)
 	end
 end
 
+-- Ends the carry as if the player had fallen: the item's drop runs.
+function CarryService.forceDrop(player: Player)
+	drop(player)
+end
+
 -- Puts `item` in the player's arms. `ground` is where it goes back to if they
 -- fall before standing anywhere. False if they can't carry it.
 function CarryService.give(player: Player, item: Item, ground: Vector3): boolean

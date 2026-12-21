@@ -15,6 +15,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 local CAPSULE = Config.Capsule
 local CARRY = Config.Carry
+local HATCH = Config.Hatch
 local TAU = math.pi * 2
 
 type Visual = {
@@ -22,18 +23,21 @@ type Visual = {
 	body: BasePart,
 	light: PointLight?,
 	style: any, -- Config.Bubbles.Auras entry, or nil
+	solids: { BasePart }, -- the shell: solid once landed
 }
 
 type Falling = {
 	visual: Visual,
 	payload: Types.CapsuleSpawnedPayload,
 	label: TextLabel,
+	landed: boolean,
 }
 
 local CapsuleController = {}
 
 local falling: { [number]: Falling } = {}
 local carried: { [Model]: Visual } = {}
+local held: { [Model]: Visual } = {} -- equipped from the bag
 local folder: Folder
 
 local function piece(model: Model, size: Vector3, color: Color3, offset: CFrame): Part
@@ -61,26 +65,107 @@ local function build(aura: string?, scale: number, canopy: boolean): Visual
 	local model = Instance.new("Model")
 	model.Name = "Capsule"
 	local size = CAPSULE.Size * scale
-	local bodySize = Vector3.new(size * 0.75, size, size * 0.75)
-	local body = ball(piece(model, bodySize, CAPSULE.Color, CFrame.identity))
-	local bandSize = Vector3.new(size * 0.8, size * 0.22, size * 0.8)
-	ball(piece(model, bandSize, CAPSULE.BandColor, CFrame.identity))
-	model.PrimaryPart = body
+	local solids: { BasePart } = {}
+	local function solid(part: Part): Part
+		table.insert(solids, part)
+		return part
+	end
 
-	if canopy then
-		local top = CFrame.new(0, CAPSULE.CanopyHeight, 0)
-		ball(piece(model, CAPSULE.CanopySize, CAPSULE.CanopyColor, top))
-		local reach = CAPSULE.CanopySize.X * 0.35
-		for _, x in { -reach, reach } do
-			local from, to = Vector3.zero, Vector3.new(x, CAPSULE.CanopyHeight, 0)
-			local thick = CAPSULE.CordThickness
+	-- Egg shell: turquoise upper, yellow lower, pink trim, gold band.
+	local body = solid(
+		ball(
+			piece(model, Vector3.new(size * 0.8, size, size * 0.8), CAPSULE.Color, CFrame.identity)
+		)
+	)
+	solid(
+		ball(
 			piece(
 				model,
-				Vector3.new(thick, thick, (to - from).Magnitude),
+				Vector3.new(size * 0.78, size * 0.5, size * 0.78),
+				CAPSULE.LowerColor,
+				CFrame.new(0, -size * 0.28, 0)
+			)
+		)
+	)
+	solid(
+		ball(
+			piece(
+				model,
+				Vector3.new(size * 0.84, size * 0.14, size * 0.84),
+				CAPSULE.BandColor,
+				CFrame.new(0, -size * 0.1, 0)
+			)
+		)
+	)
+	solid(
+		ball(
+			piece(
+				model,
+				Vector3.new(size * 0.85, size * 0.05, size * 0.85),
+				CAPSULE.GoldColor,
+				CFrame.new(0, -size * 0.19, 0)
+			)
+		)
+	)
+	model.PrimaryPart = body
+
+	-- Gold star emblem with its question mark, and the hanging tag.
+	local emblem = ball(
+		piece(
+			model,
+			Vector3.new(size * 0.42, size * 0.42, size * 0.1),
+			CAPSULE.GoldColor,
+			CFrame.new(0, size * 0.12, -size * 0.4)
+		)
+	)
+	local face = Instance.new("SurfaceGui")
+	face.Face = Enum.NormalId.Front
+	face.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	face.PixelsPerStud = 50
+	face.Parent = emblem
+	local mark = Instance.new("TextLabel")
+	mark.Size = UDim2.fromScale(1, 1)
+	mark.BackgroundTransparency = 1
+	mark.Text = "?"
+	mark.TextColor3 = CAPSULE.BandColor
+	mark.Font = Enum.Font.FredokaOne
+	mark.TextScaled = true
+	mark.Parent = face
+	piece(
+		model,
+		Vector3.new(size * 0.14, size * 0.2, size * 0.04),
+		CAPSULE.TagColor,
+		CFrame.new(size * 0.4, -size * 0.34, 0) * CFrame.Angles(0, 0, math.rad(-12))
+	)
+
+	if canopy then
+		local panels = CAPSULE.CanopyPanels
+		local reach = CAPSULE.CanopySize.X / 2
+		local rise = CAPSULE.CanopySize.Y
+		local slope = math.atan2(rise, reach)
+		local length = math.sqrt(reach * reach + rise * rise)
+		local width = 2 * math.pi * (reach / 2) / panels * 1.15
+		local base = CFrame.new(0, CAPSULE.CanopyHeight, 0)
+		for index = 1, panels do
+			local turn = base * CFrame.Angles(0, TAU * (index - 1) / panels, 0)
+			local colors = CAPSULE.CanopyColors
+			piece(
+				model,
+				Vector3.new(width, CAPSULE.CanopyThickness, length),
+				colors[(index - 1) % #colors + 1],
+				turn * CFrame.new(0, rise / 2, -reach / 2) * CFrame.Angles(-slope, 0, 0)
+			)
+			-- A line from the rim of each panel down to the capsule's top.
+			local from = Vector3.new(0, size * 0.45, 0)
+			local to = (turn * CFrame.new(0, 0, -reach)).Position
+			piece(
+				model,
+				Vector3.new(CAPSULE.CordThickness, CAPSULE.CordThickness, (to - from).Magnitude),
 				CAPSULE.CordColor,
 				CFrame.lookAt((from + to) / 2, to)
 			)
 		end
+		piece(model, Vector3.one * (size * 0.3), CAPSULE.MetalColor, CFrame.new(0, size * 0.5, 0))
 	end
 
 	local style = if aura then (Config.Bubbles.Auras :: any)[aura] else nil
@@ -97,7 +182,7 @@ local function build(aura: string?, scale: number, canopy: boolean): Visual
 		light = made
 	end
 	model.Parent = folder
-	return { model = model, body = body, light = light, style = style }
+	return { model = model, body = body, light = light, style = style, solids = solids }
 end
 
 local function animateAura(visual: Visual, now: number)
@@ -144,7 +229,12 @@ end
 local function onSpawned(payload: Types.CapsuleSpawnedPayload)
 	remove(payload.id)
 	local visual = build(payload.aura, 1, true)
-	falling[payload.id] = { visual = visual, payload = payload, label = makeLabel(visual.body) }
+	falling[payload.id] = {
+		visual = visual,
+		payload = payload,
+		label = makeLabel(visual.body),
+		landed = false,
+	}
 end
 
 local function labelText(payload: Types.CapsuleSpawnedPayload, now: number): string
@@ -175,6 +265,13 @@ local function update()
 				math.rad(CAPSULE.SwayDegrees) * math.sin(TAU * now / CAPSULE.SwaySeconds)
 			)
 		entry.visual.model:PivotTo(CFrame.new(position) * turn)
+		-- Solid once it is down: players bump into it instead of walking through.
+		if not entry.landed and position == payload.landing then
+			entry.landed = true
+			for _, part in entry.visual.solids do
+				part.CanCollide = true
+			end
+		end
 		local text = labelText(payload, now)
 		if entry.label.Text ~= text then
 			entry.label.Text = text
@@ -189,6 +286,14 @@ local function update()
 			animateAura(visual, now)
 		end
 	end
+
+	for character, visual in held do
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			visual.model:PivotTo(root.CFrame * HATCH.HeldOffset)
+			animateAura(visual, now)
+		end
+	end
 end
 
 local function dropCarried(character: Model)
@@ -196,6 +301,25 @@ local function dropCarried(character: Model)
 	if visual then
 		carried[character] = nil
 		visual.model:Destroy()
+	end
+	local equipped = held[character]
+	if equipped then
+		held[character] = nil
+		equipped.model:Destroy()
+	end
+end
+
+-- The capsule a player has equipped from their bag, drawn at their side.
+local function refreshHeld(character: Model)
+	local old = held[character]
+	if old then
+		held[character] = nil
+		old.model:Destroy()
+	end
+	if character:GetAttribute(HATCH.HeldAttribute) == true then
+		local aura = character:GetAttribute(HATCH.HeldAuraAttribute)
+		held[character] =
+			build(if typeof(aura) == "string" then aura else nil, HATCH.HeldScale, false)
 	end
 end
 
@@ -215,12 +339,18 @@ local function addCharacter(character: Model)
 			refreshCarried(character)
 		end)
 	end
+	for _, name in { HATCH.HeldAttribute, HATCH.HeldAuraAttribute } do
+		character:GetAttributeChangedSignal(name):Connect(function()
+			refreshHeld(character)
+		end)
+	end
 	character.AncestryChanged:Connect(function()
 		if not character:IsDescendantOf(Workspace) then
 			dropCarried(character)
 		end
 	end)
 	refreshCarried(character)
+	refreshHeld(character)
 end
 
 local function addPlayer(player: Player)
