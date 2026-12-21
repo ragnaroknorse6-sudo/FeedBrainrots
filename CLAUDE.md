@@ -12,3 +12,27 @@
 - Asset ids (models, images, sounds, passes, products) come from Config. If one is missing, use a placeholder and tell me.
 - Steps tagged [FG], [RS], [Hub] or [EXT] are mine. Write code only for [CC] steps.
 - When a step is done: list files changed, explain how to test it in Studio, then stop.
+
+# Roblox Development: Two-Model Workflow
+
+## Role Split
+1. **Primary Architect (Claude Opus / Sonnet - Main Session). Never delegate:**
+   - Core architecture: service/controller structure, module boundaries, shared types, and multi-script debugging.
+   - Security: server-authoritative combat, RemoteEvent/RemoteFunction validation, rate limits, and anti-exploit checks.
+   - DataStores: DataService, session locking, save/load, retries, and schema migrations.
+   - All Roblox Studio MCP and Blender MCP tool calls. Only the main session drives them.
+   - Review every piece of worker output before it touches project files. Worker code must still pass `--!strict`, Selene, StyLua, and the rules above (Config for numbers, Remotes for remotes).
+
+2. **Secondary Worker (OpenRouter MCP, `send-message`):**
+   - Text work: `z-ai/glm-5.3:free` (free, text only).
+   - Screenshot checks: `z-ai/glm-5.3-flash` (paid, about $0.04/$0.18 per M tokens; reads images). `z-ai/glm-5.3-flash:free` does not exist on OpenRouter.
+   - Delegate:
+     - Boilerplate Luau modules.
+     - Config tables (items, weapons, pets, prices) and data schemas.
+     - UI tween helpers, button hover/click animations, and repetitive HUD layout scripts.
+     - Screenshot checks: send a Studio screen capture and a short checklist (layout, overlap, clipping, text fit), then act on the verdict here.
+     - Summaries of large Luau files before a refactor.
+     - Blender `bpy` scripts for simple background props, batch exports, and material variations.
+   - Send only the interfaces and specs the subtask needs. Never send the whole repo, secrets, API keys, or personal details.
+   - Limit: `send-message` currently takes text only. Until it can attach images, the main session checks screenshots itself.
+

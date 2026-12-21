@@ -17,7 +17,9 @@ Every build step waits until you name it.
 
 ---
 
-## 1. Done so far (audited Dec 20, 2026)
+## 1. Done so far (audited Dec 21, 2026, against git and the working tree)
+
+"Committed" = in `git log`. "Uncommitted" = written and playtested in Studio, in the working tree only, waiting for a commit OK. "Unverified" = no Studio test yet.
 
 | Step | What | State |
 |---|---|---|
@@ -30,7 +32,27 @@ Every build step waits until you name it.
 | Bubble part 1 | Waves, windup, `WaveIncoming`, countdown and arrow, path maths | Committed; reworked by B1-B3 |
 | W1-W5 | World kit, arenas, MapService, PlotAllocator, PlotService | Committed |
 | W6 (changed) | Launch pads and parachute instead of a jetpack | Committed |
-| W7-W8 | Island scenery, 90x90 plots, roaming creatures | Step 0 |
+| W7-W8 | Island scenery, 90x90 plots (now 108x108), roaming creatures | Scenery and roaming committed (02b6829); 108 plots, plot ring 615, HD path kit and ponds uncommitted |
+| B1 | One generator per arena, server-wide cap | **Not done.** Built in ee4f1f5, reverted in aa097df (startup crash). HEAD is the old tagged-generator code: bursts 24, `MaxLive` 144, not 20 |
+| B2 | Rise, hover, fade | Committed (4e69974). Uncommitted tuning: `RiseHeight` 40, `Distance` 150, `HoverTime` 30 (spec still expects 120 and 6 s) |
+| B3 | Shared skins, roll at pop, pity | Committed (1321462) |
+| C1-C3 | Weapon base, Blaster, Sky Bow | Committed. Uncommitted: Blaster moved to `Weapons/Blaster.luau`, `Range` 5000 |
+| C4 | Reveal, stash, selling, toast | Committed (0951971). Uncommitted: delivered capsules now go to a bag, not straight to the reveal |
+| 2.8a-c, 4.2a | Income, collect pad, cash counter | Committed in ee4f1f5 (IncomeService, CashController); uncommitted "$0" fix |
+| Capsule and carry | Parachute capsule, carry, deliver to collect pad | Committed (ee4f1f5); uncommitted egg look, `forceDrop`, bag hand-off |
+| Hatch (new, not in v2 list) | Capsule bag, incubators, egg timer, hatch | Uncommitted. Schema v4. Hatch completion **unverified** |
+| E1 | Catalog, Cash and Gems prices, PurchaseService, free Gems | Uncommitted. Schema v2-v3. `Pricing.spec` fails (see below) |
+| E2 | Gem packs, receipts, `robuxIntent` | Uncommitted. Schema v6. All product ids still 0; no real Robux test |
+| E3 | Trails, weapon skins, shop UI | Uncommitted. Schema v5. Shop buy/equip and trail playtested |
+| J1 | Jetpack (paid) | Uncommitted. Playtested after the climb fix |
+| S1 | Treadmills, Speed Points | Uncommitted. Schema v7. Playtested |
+| S2 | Speed tiers, speed check | Uncommitted. Tier purchase **unverified** (needs 50 SP); no boosts, meter or leaderboard board yet |
+| X1 | Sky raids (steal) | Uncommitted. **Unverified** (needs 2 players); X2 defences not started |
+| 2.6d | Feeding (ThrowFood, XP) | Uncommitted. **Unverified** in Studio; `Feed.spec` not loaded in the open place |
+| 6.6e (first board) | Hub leaderboard, cash per second | Uncommitted. Playtested; other boards and weekly reset not done |
+| UI kit | Blender-rendered PNGs, `ButtonFx` | Uncommitted. PNGs not uploaded; no asset ids in Config |
+
+**Open before commit:** `Config.Gameplay.DataMockInStudio` is `true` in the working tree. It must go back to `false` before any commit, or saves are disabled. Unit tests: 133 of 135 pass; `BubblePath.spec` (`RiseHeight` 120 and `HoverTime` 6 vs Config 40 and 30) and `Pricing.spec` (tier 6 cash price expects 121,500,000, gets 122,000,000) fail.
 
 ---
 
