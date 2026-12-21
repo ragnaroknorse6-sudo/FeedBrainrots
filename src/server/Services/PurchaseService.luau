@@ -52,6 +52,18 @@ local function isIntent(payload: unknown): boolean
 		and (intent.currency == "Cash" or intent.currency == "Gems" or intent.currency == "Robux")
 end
 
+-- The name of the item `id` needs owned first, or nil if it needs none or the
+-- player has it.
+function PurchaseService.missingRequirement(player: Player, id: string): string?
+	local item = Config.Catalog[id]
+	local needs = if item then item.requires else nil
+	if needs == nil or DataService.owns(player, needs) then
+		return nil
+	end
+	local required = Config.Catalog[needs]
+	return if required then required.name else needs
+end
+
 -- Buys `id` for `currency`. Returns true if the player now owns it because
 -- of this call. Says why not through a Toast.
 function PurchaseService.tryBuy(player: Player, id: string, currency: Currency): boolean
@@ -66,6 +78,10 @@ function PurchaseService.tryBuy(player: Player, id: string, currency: Currency):
 	end
 	if DataService.owns(player, id) then
 		return refuse("You already own that.")
+	end
+	local needs = PurchaseService.missingRequirement(player, id)
+	if needs then
+		return refuse(`Buy {needs} first.`)
 	end
 	local price = if currency == "Cash" then quote.cash else quote.gems
 	if price == nil then
@@ -144,6 +160,10 @@ function PurchaseService.promptItem(player: Player, id: string)
 	end
 	if DataService.owns(player, id) then
 		return refuse("You already own that.")
+	end
+	local needs = PurchaseService.missingRequirement(player, id)
+	if needs then
+		return refuse(`Buy {needs} first.`)
 	end
 	local productId = if quote.robux then Receipts.productFor(MONEY.ItemTiers, quote.robux) else nil
 	if productId == nil then

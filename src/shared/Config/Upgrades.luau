@@ -22,4 +22,15 @@ return {
 			1_000_000_000,
 		},
 	},
+
+	-- Base lock length (design doc 2.10c). Tier 1 is free (Config.Lock.Seconds);
+	-- tiers 2+ are catalog items bought in order, each needing the one before.
+	-- PLACEHOLDER prices.
+	LockTime = {
+		seconds = { 60, 75, 90, 120 },
+		prices = { 0, 5_000, 50_000, 500_000 }, -- cash; [1] is unused (free)
+		rarities = { "Common", "Uncommon", "Rare", "Epic" },
+		itemPrefix = "LockTime", -- catalog ids LockTime2, LockTime3, LockTime4
+		category = "Base Lock", -- the shop tab
+	},
 }

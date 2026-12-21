@@ -47,6 +47,7 @@ local Config = {
 	Jetpack = require(script.Jetpack),
 	Speed = require(script.Speed),
 	Steal = require(script.Steal),
+	Lock = require(script.Lock),
 	Gems = require(script.Gems),
 	Rebirths = require(script.Rebirths),
 	Events = require(script.Events),

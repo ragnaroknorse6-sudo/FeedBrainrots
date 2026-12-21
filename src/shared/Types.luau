@@ -73,6 +73,7 @@ export type CatalogItem = {
 	access: ItemAccess?, -- nil = "Standard"
 	weapon: string?, -- a Skin: the weapon it dresses (a Config.Catalog id)
 	look: SkinLook?, -- a Skin: how it looks
+	requires: string?, -- a Config.Catalog id that must be owned first (2.10c lock tiers)
 }
 
 -- A weapon skin's look (Config.Cosmetics.SkinLooks).

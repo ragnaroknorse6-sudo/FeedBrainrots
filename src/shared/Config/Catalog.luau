@@ -8,6 +8,7 @@ local Types = require(script.Parent.Parent.Types)
 local Cosmetics = require(script.Parent.Cosmetics)
 local Jetpack = require(script.Parent.Jetpack)
 local Speed = require(script.Parent.Speed)
+local Upgrades = require(script.Parent.Upgrades)
 
 local Catalog: { [string]: Types.CatalogItem } = {
 	BubbleBlaster = {
@@ -91,6 +92,22 @@ for tier = 1, Speed.Ladder.Count do
 		limited = false,
 		access = "RobuxOnly",
 		robux = Speed.Ladder.RobuxByTier[tier],
+	}
+end
+
+-- Base lock length (step 2.10c): cash only, each tier needs the one before.
+local LOCK_TIME = Upgrades.LockTime
+for tier = 2, #LOCK_TIME.seconds do
+	local id = `{LOCK_TIME.itemPrefix}{tier}`
+	Catalog[id] = {
+		id = id,
+		category = LOCK_TIME.category,
+		name = `{LOCK_TIME.seconds[tier]}s Base Lock`,
+		rarity = LOCK_TIME.rarities[tier] :: any,
+		currency = "Cash",
+		price = LOCK_TIME.prices[tier],
+		limited = false,
+		requires = if tier > 2 then `{LOCK_TIME.itemPrefix}{tier - 1}` else nil,
 	}
 end
 
