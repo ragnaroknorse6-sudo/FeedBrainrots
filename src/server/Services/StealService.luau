@@ -21,6 +21,7 @@ local Steal = require(ReplicatedStorage.Shared.Math.Steal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CarryService = require(ServerScriptService.Server.Services.CarryService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local DefenceService = require(ServerScriptService.Server.Services.DefenceService)
 local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
@@ -211,6 +212,7 @@ local function carryItem(thief: Player): CarryService.Item
 				character:SetAttribute(STEAL.CreatureAttribute, nil)
 			end
 			Net.fire(player, "Toast", { text = "Stolen! It is yours now." })
+			DefenceService.onRobbed(raid.victim, player) -- Tear Tokens, Revenge Mark (X2)
 			Net.fire(
 				raid.victim,
 				"Toast",
@@ -234,6 +236,9 @@ local function refuse(thief: Player, reason: string)
 end
 
 local function trySteal(thief: Player, victimId: number, uid: string)
+	if DefenceService.tryDecoy(thief, victimId, uid) then
+		return -- a decoy (X2): nothing real is taken
+	end
 	local victim = Players:GetPlayerByUserId(victimId)
 	local root = rootOf(thief)
 	local victimData = if victim then DataService.getData(victim) else nil
@@ -258,15 +263,19 @@ local function trySteal(thief: Player, victimId: number, uid: string)
 
 	local def = Config.Creatures[record.id]
 	local protectedUntil = plot:GetAttribute(STEAL.ProtectedAttribute)
+	-- Revenge Mark (X2): one free steal-back ignores cooldowns, lock and protection.
+	local revenge = DefenceService.hasRevenge(thief, victim)
 	local reason = Steal.refusal({
 		thiefIsOwner = victim == thief,
 		thiefCarrying = CarryService.isCarrying(thief),
 		now = os.clock(),
-		thiefReadyAt = thiefReadyAt[thief] or 0,
-		victimReadyAt = victimReadyAt[victim] or 0,
-		protectedUntil = if typeof(protectedUntil) == "number" then protectedUntil else 0,
+		thiefReadyAt = if revenge then 0 else thiefReadyAt[thief] or 0,
+		victimReadyAt = if revenge then 0 else victimReadyAt[victim] or 0,
+		protectedUntil = if revenge or typeof(protectedUntil) ~= "number"
+			then 0
+			else protectedUntil,
 		serverNow = Workspace:GetServerTimeNow(),
-		locked = plot:GetAttribute(STEAL.LockedAttribute) == true,
+		locked = not revenge and plot:GetAttribute(STEAL.LockedAttribute) == true,
 		isSecret = def ~= nil and def.rarity == "Secret",
 		creatureAge = os.time() - (record.acquiredAt or 0),
 		secretProtectSeconds = STEAL.SecretProtectSeconds,
@@ -293,6 +302,9 @@ local function trySteal(thief: Player, victimId: number, uid: string)
 		return
 	end
 
+	if revenge then
+		DefenceService.useRevenge(thief, victim)
+	end
 	local raid: Active = { victim = victim, uid = uid, model = stolen, extras = extras }
 	active[thief] = raid
 	SpeedService.refresh(thief) -- the 60% carry speed, at once

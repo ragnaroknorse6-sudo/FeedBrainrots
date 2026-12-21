@@ -12,6 +12,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -32,7 +33,9 @@ export type Contents = {
 }
 
 type Stand = {
-	base: BasePart,
+	base: BasePart, -- invisible use zone holding the prompt
+	eggAt: CFrame, -- the egg's bottom, on the capsule's glass floor
+	eggScale: number,
 	egg: Model?,
 }
 
@@ -179,14 +182,9 @@ local function showEgg(setup: Setup, index: number, egg: Types.EggRecord)
 		return
 	end
 	local model = eggModel(egg)
-	local top = stand.base.Position.Y + stand.base.Size.Y / 2
-	model:PivotTo(
-		CFrame.new(
-			stand.base.Position.X,
-			top + HATCH.EggLift + HATCH.EggSize.Y / 2,
-			stand.base.Position.Z
-		)
-	)
+	model:ScaleTo(stand.eggScale)
+	local lift = HATCH.EggLift + HATCH.EggSize.Y * stand.eggScale / 2
+	model:PivotTo(stand.eggAt * CFrame.new(0, lift, 0))
 	model.Parent = setup.folder
 	stand.egg = model
 end
@@ -313,7 +311,17 @@ local function buildStands(player: Player, plot: Model): Setup?
 	-- holds whichever way the pad faces.
 	local pivot = plot:GetPivot()
 	local origin = CFrame.new(pivot.Position) * pivot.Rotation
-	local floorY = frame.Position.Y + size.Y / 2
+	-- The plot floor under the incubator corner. The collect pad sits higher
+	-- than the floor tiles, so its top left the incubators in the air.
+	-- (A raycast would hit the hollow decor meshes over the plot instead.)
+	local tilesTop: number? = nil
+	for _, part in plot:GetDescendants() do
+		if part:IsA("BasePart") and string.match(part.Name, HATCH.FloorPattern) then
+			local top = part.Position.Y + part.Size.Y / 2
+			tilesTop = math.max(tilesTop or -math.huge, top)
+		end
+	end
+	local floorY = tilesTop or frame.Position.Y + size.Y / 2
 
 	local folder = Instance.new("Folder")
 	folder.Name = "Incubators"
@@ -345,33 +353,43 @@ local function buildStands(player: Player, plot: Model): Setup?
 	platform.Parent = folder
 	local standFloor = floorY + platformSize.Y
 
-	local palette = HATCH.IncubatorColors
+	local template = ServerStorage:FindFirstChild(HATCH.CapsuleModelName)
+	if template == nil or not template:IsA("Model") then
+		warn(`[HatchService] no ServerStorage.{HATCH.CapsuleModelName}: no incubators`)
+		trove:Destroy()
+		folder:Destroy()
+		return nil
+	end
+	local capsuleScale = HATCH.CapsuleScale * scale
 	for index = 1, count do
 		local offset = HATCH.IncubatorFirst + HATCH.IncubatorStep * (index - 1)
 		local position = (origin * CFrame.new(offset * scale)).Position
-		local base = Instance.new("Part")
-		base.Name = "Incubator"
-		base.Size = baseSize
-		base.Color = palette[(index - 1) % #palette + 1]
-		base.Material = Enum.Material.SmoothPlastic
-		base.Anchored = true
-		base.CanCollide = true
-		base.CFrame = CFrame.new(position.X, standFloor + baseSize.Y / 2, position.Z)
-			* origin.Rotation
-		base:SetAttribute("IncubatorIndex", index)
-		base.Parent = folder
+		local seat = CFrame.new(position.X, standFloor, position.Z) * origin.Rotation
 
-		local ring = Instance.new("Part")
-		ring.Name = "Ring"
-		ring.Size = Vector3.new(baseSize.X + 0.4, 0.3, baseSize.Z + 0.4)
-		ring.Color = HATCH.IncubatorRingColor
-		ring.Material = Enum.Material.SmoothPlastic
-		ring.Anchored = true
-		ring.CanCollide = false
-		ring.CanQuery = false
-		ring.CanTouch = false
-		ring.CFrame = base.CFrame * CFrame.new(0, baseSize.Y / 2 - 0.1, 0)
-		ring.Parent = folder
+		local capsule = template:Clone()
+		capsule.Name = "Incubator"
+		capsule:ScaleTo(capsuleScale)
+		capsule:PivotTo(seat)
+		capsule.Parent = folder
+		-- The egg rests on the glass floor, inside the see-through walls.
+		local glass = capsule:FindFirstChild(HATCH.CapsuleGlassName, true)
+		local glassFloor = if glass and glass:IsA("BasePart")
+			then glass.Position.Y - glass.Size.Y / 2
+			else standFloor
+		local eggAt = CFrame.new(position.X, glassFloor, position.Z) * origin.Rotation
+
+		-- Invisible use zone: holds the prompt and the reach check.
+		local base = Instance.new("Part")
+		base.Name = "UseZone"
+		base.Size = baseSize
+		base.Transparency = 1
+		base.Anchored = true
+		base.CanCollide = false
+		base.CanQuery = false
+		base.CanTouch = false
+		base.CFrame = seat * CFrame.new(0, baseSize.Y / 2, 0)
+		base:SetAttribute("IncubatorIndex", index)
+		base.Parent = capsule
 
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Use"
@@ -384,7 +402,7 @@ local function buildStands(player: Player, plot: Model): Setup?
 			onUse(user, player, index)
 		end)
 
-		setup.stands[index] = { base = base, egg = nil }
+		setup.stands[index] = { base = base, eggAt = eggAt, eggScale = capsuleScale, egg = nil }
 	end
 	folder.Parent = plot
 	return setup

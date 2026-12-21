@@ -50,6 +50,8 @@ DataService.ItemGranted = Signal.new() :: Signal.Signal<Player, string>
 DataService.BoostsChanged = Signal.new() :: Signal.Signal<Player>
 -- Fires after every Speed Points or speed tier change.
 DataService.SpeedChanged = Signal.new() :: Signal.Signal<Player>
+-- Fires after every Tear Token change (X2), with the new balance.
+DataService.TearTokensChanged = Signal.new() :: Signal.Signal<Player, number>
 -- Fires when an equipped trail or skin changes: the slot ("Trail" or a
 -- weapon id) and the new catalog id ("" = none).
 DataService.CosmeticChanged = Signal.new() :: Signal.Signal<Player, string, string>
@@ -85,6 +87,14 @@ local function loadPlayer(player: Player)
 		return
 	end
 	loading[player] = true
+	local startedAt = os.clock()
+	task.delay(GAMEPLAY.DataLoadWarnSeconds, function()
+		if loading[player] then
+			warn(
+				`[DataService] still waiting for {player.UserId}'s profile lock after {GAMEPLAY.DataLoadWarnSeconds} s: another session (Studio window, playtest or live server) holds it`
+			)
+		end
+	end)
 
 	-- Yields until the lock is ours, or gives up if the player leaves.
 	local profile = store:StartSessionAsync(`{GAMEPLAY.DataKeyPrefix}{player.UserId}`, {
@@ -93,6 +103,9 @@ local function loadPlayer(player: Player)
 		end,
 	})
 	loading[player] = nil
+	if RunService:IsStudio() and GAMEPLAY.DataDebugPrintInStudio then
+		print(`[DataService] session start took {string.format("%.1f", os.clock() - startedAt)} s`)
+	end
 
 	if profile == nil then
 		if isInGame(player) then
@@ -250,6 +263,34 @@ function DataService.addGems(player: Player, amount: number): boolean
 	local data = profile.Data :: PlayerData
 	data.gems += amount
 	DataService.GemsChanged:Fire(player, data.gems)
+	return true
+end
+
+-- Tear Tokens (X2) --------------------------------------------------------------
+
+function DataService.addTearTokens(player: Player, amount: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	data.tearTokens += amount
+	DataService.TearTokensChanged:Fire(player, data.tearTokens)
+	return true
+end
+
+-- Takes `amount` Tear Tokens, or nothing if there are too few.
+function DataService.trySpendTearTokens(player: Player, amount: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	if data.tearTokens < amount then
+		return false
+	end
+	data.tearTokens -= amount
+	DataService.TearTokensChanged:Fire(player, data.tearTokens)
 	return true
 end
 

@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
 local SpeedTiers = require(ReplicatedStorage.Shared.Math.SpeedTiers)
 local Treadmill = require(ReplicatedStorage.Shared.Math.Treadmill)
 local DataService = require(ServerScriptService.Server.Services.DataService)
@@ -132,6 +133,15 @@ local function targetSpeed(player: Player, humanoid: Humanoid): number
 	end
 	local speed = SpeedTiers.walkSpeed(data.speedTier, data.boosts, os.time(), SPEED.Boosts, LADDER)
 	local character = humanoid.Parent
+	-- Server events (3.4b): a Snowstorm slows everyone.
+	speed *= EventModifiers.get(EventModifiers.current()).walkSpeed
+	-- Revenge Mark (X2): DefenceService sets this while the victim is near the thief.
+	local revenge = if character
+		then character:GetAttribute(Config.Defence.Revenge.BoostAttribute)
+		else nil
+	if typeof(revenge) == "number" and revenge > 0 then
+		speed *= revenge
+	end
 	if character and character:GetAttribute(CARRY.Attribute) ~= nil then
 		speed *= if character:GetAttribute(CARRY.Attribute) == Config.Steal.CarryKind
 			then Config.Steal.SpeedFactor
@@ -150,6 +160,21 @@ local function applySpeed(player: Player)
 		humanoid.WalkSpeed = speed
 	end
 	player:SetAttribute(SPEED.SpeedAttribute, speed)
+
+	-- The latest running boost's end, for the HUD meter (nil when none).
+	local data = DataService.getData(player)
+	local endsAt: number? = nil
+	if data then
+		local now = os.time()
+		for key, expiry in data.boosts do
+			if SPEED.Boosts[key] and expiry > now then
+				endsAt = math.max(endsAt or 0, expiry)
+			end
+		end
+	end
+	if player:GetAttribute(SPEED.BoostAttribute) ~= endsAt then
+		player:SetAttribute(SPEED.BoostAttribute, endsAt)
+	end
 end
 
 -- Re-applies a player's speed now (after something changed it).
@@ -208,6 +233,32 @@ function SpeedService.giveBoost(player: Player, key: string): boolean
 		return false
 	end
 	applySpeed(player)
+	return true
+end
+
+-- Buys a boost that has a Gems price (the Speed Potion). Refused while that
+-- boost is still running, so Gems are never wasted on time that doesn't add.
+function SpeedService.buyBoost(player: Player, key: string): boolean
+	local def = SPEED.Boosts[key]
+	local data = DataService.getData(player)
+	local price = if def then def.gems else nil
+	if def == nil or price == nil or data == nil then
+		return false
+	end
+	local name = def.label or key
+	if (data.boosts[key] or 0) > os.time() then
+		Net.fire(player, "Toast", { text = `{name} is still running.` })
+		return false
+	end
+	if not DataService.trySpendGems(player, price) then
+		Net.fire(player, "Toast", { text = `{name} needs {price} Gems.` })
+		return false
+	end
+	if not SpeedService.giveBoost(player, key) then
+		DataService.addGems(player, price)
+		return false
+	end
+	Net.fire(player, "Toast", { text = `{name}! +{math.floor(def.bonus * 100 + 0.5)}% speed` })
 	return true
 end
 
@@ -304,6 +355,19 @@ function SpeedService.init()
 		end,
 	}, function(player: Player)
 		SpeedService.buyNextTier(player)
+	end)
+	Net.on("BuyBoost", {
+		rate = SPEED.BoostBuyRate,
+		burst = SPEED.BoostBuyBurst,
+		validate = function(payload: unknown): boolean
+			if typeof(payload) ~= "table" then
+				return false
+			end
+			local key = (payload :: { [string]: unknown }).key
+			return typeof(key) == "string" and SPEED.Boosts[key :: string] ~= nil
+		end,
+	}, function(player: Player, payload: any)
+		SpeedService.buyBoost(player, payload.key)
 	end)
 end
 

@@ -25,6 +25,7 @@ type StateDelta = Types.StateDelta
 
 local ATTR_CASH = "Cash"
 local ATTR_GEMS = "Gems"
+local ATTR_TOKENS = Config.Defence.TokensAttribute
 local ATTR_TRAIL = "Trail"
 local ATTR_POINTS = Config.Speed.PointsAttribute
 local ATTR_TIER = Config.Speed.TierAttribute
@@ -139,6 +140,7 @@ end
 local function onProfileLoaded(player: Player, data: PlayerData)
 	player:SetAttribute(ATTR_CASH, data.cash)
 	player:SetAttribute(ATTR_GEMS, data.gems)
+	player:SetAttribute(ATTR_TOKENS, data.tearTokens)
 	player:SetAttribute(ATTR_POINTS, data.speedPoints)
 	player:SetAttribute(ATTR_TIER, data.speedTier)
 	player:SetAttribute(ATTR_TRAIL, data.cosmetics.trail) -- every client draws it
@@ -167,6 +169,9 @@ function StateService.init()
 	DataService.ProfileLoaded:Connect(onProfileLoaded)
 	DataService.CashChanged:Connect(onCashChanged)
 	DataService.GemsChanged:Connect(onGemsChanged)
+	DataService.TearTokensChanged:Connect(function(player: Player, tokens: number)
+		player:SetAttribute(ATTR_TOKENS, tokens)
+	end)
 	DataService.BoostsChanged:Connect(function(player: Player)
 		StateService.markDirty(player, "boosts")
 	end)

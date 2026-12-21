@@ -80,8 +80,14 @@ end
 local function refreshMeter()
 	local player = Players.LocalPlayer
 	local speed = number(player, SPEED.SpeedAttribute)
-	meter.Text =
+	local text =
 		`{HUD.MeterLabel} {math.floor(speed + 0.5)} (T{number(player, SPEED.TierAttribute)})`
+	-- A running boost (Taco, Speed Potion) shows its time left.
+	local left = number(player, SPEED.BoostAttribute) - os.time()
+	if left > 0 then
+		text ..= string.format(HUD.BoostText, left)
+	end
+	meter.Text = text
 end
 
 -- The next tier's speed and price, and whether the buy button can be pressed.
@@ -176,7 +182,10 @@ function SpeedController.start()
 	panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0, 0)
 	panel.Position = UDim2.new(0, 144, HUD.PanelPosition.Y.Scale, HUD.PanelPosition.Y.Offset - 26)
-	panel.Size = UDim2.fromOffset(HUD.BoardWidth, 150 + HUD.BoardRows * HUD.BoardRowHeight)
+	panel.Size = UDim2.fromOffset(
+		HUD.BoardWidth,
+		150 + HUD.PotionRowHeight + HUD.BoardRows * HUD.BoardRowHeight
+	)
 	panel.BackgroundColor3 = HUD.Color
 	panel.BackgroundTransparency = 0.1
 	panel.Visible = false
@@ -203,12 +212,37 @@ function SpeedController.start()
 		Net.send("BuySpeedTier", {})
 	end)
 
-	local heading = label(panel, UDim2.fromOffset(8, 122), UDim2.new(1, -16, 0, 22), HUD.GainColor)
+	-- The Speed Potion (S2), bought with Gems; the server refuses it while it runs.
+	local potion = SPEED.Boosts[HUD.PotionKey]
+	local potionButton = Instance.new("TextButton")
+	potionButton.Position = UDim2.fromOffset(8, 120)
+	potionButton.Size = UDim2.new(1, -16, 0, HUD.PotionRowHeight - 4)
+	potionButton.Text = if potion
+		then `{potion.label or HUD.PotionKey}: {potion.gems or 0} Gems`
+		else HUD.PotionKey
+	potionButton.Font = Enum.Font.FredokaOne
+	potionButton.TextColor3 = Color3.new(1, 1, 1)
+	potionButton.TextScaled = true
+	potionButton.BackgroundColor3 = HUD.PotionColor
+	local potionCorner = Instance.new("UICorner")
+	potionCorner.CornerRadius = HUD.Corner
+	potionCorner.Parent = potionButton
+	potionButton.Parent = panel
+	potionButton.Activated:Connect(function()
+		Net.send("BuyBoost", { key = HUD.PotionKey })
+	end)
+
+	local heading = label(
+		panel,
+		UDim2.fromOffset(8, 122 + HUD.PotionRowHeight),
+		UDim2.new(1, -16, 0, 22),
+		HUD.GainColor
+	)
 	heading.Text = "Fastest players"
 	for index = 1, HUD.BoardRows do
 		rows[index] = label(
 			panel,
-			UDim2.fromOffset(8, 146 + (index - 1) * HUD.BoardRowHeight),
+			UDim2.fromOffset(8, 146 + HUD.PotionRowHeight + (index - 1) * HUD.BoardRowHeight),
 			UDim2.new(1, -16, 0, HUD.BoardRowHeight - 2),
 			Color3.new(1, 1, 1)
 		)
@@ -237,6 +271,7 @@ function SpeedController.start()
 	task.spawn(function()
 		while true do
 			task.wait(1)
+			refreshMeter() -- boost countdown
 			if panel.Visible then
 				refreshBoard()
 				refreshPanel()

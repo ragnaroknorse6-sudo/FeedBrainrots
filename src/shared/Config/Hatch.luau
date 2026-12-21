@@ -28,17 +28,17 @@ return {
 	IncubatorCount = 3,
 	IncubatorFirst = Vector3.new(-25, 0, 4),
 	IncubatorStep = Vector3.new(0, 0, 7),
-	IncubatorSize = Vector3.new(5, 1, 5),
-	-- Pastel, matching the base tiles; one per incubator, repeating.
-	IncubatorColors = {
-		Color3.fromRGB(128, 220, 150), -- mint
-		Color3.fromRGB(255, 143, 184), -- pink
-		Color3.fromRGB(190, 152, 240), -- lavender
-	},
-	IncubatorRingColor = Color3.fromRGB(255, 255, 255),
+	IncubatorSize = Vector3.new(5, 1, 5), -- footprint of the use zone, template studs
+	-- Each incubator is a clone of ServerStorage[CapsuleModelName] (the
+	-- ContainmentCapsule import), pivot at its bottom centre. The egg sits
+	-- inside the part named CapsuleGlassName (see-through walls).
+	CapsuleModelName = "IncubatorCapsule",
+	CapsuleGlassName = "Capsule_Glass",
+	CapsuleScale = 0.85, -- times Config.Plot.Scale; the model is ~6.6 x 10.3 studs at 1
 	PlatformColor = Color3.fromRGB(112, 186, 245), -- blue tile under the corner
 	PlatformHeight = 0.3,
 	PlatformMargin = 1.5, -- template studs around the incubators
+	FloorPattern = "^Tiles_", -- the plot's floor tiles: incubators stand on their top (else the pad top)
 	UseRadius = 14, -- studs from the root to an incubator it can use
 	PromptDistance = 10,
 	PromptHold = 0.4, -- seconds
@@ -47,7 +47,7 @@ return {
 
 	-- Egg (simple model; replace with a real one later).
 	EggSize = Vector3.new(2.4, 3, 2.4),
-	EggLift = 0.2, -- studs above the incubator top
+	EggLift = 0.2, -- studs above the capsule glass floor
 	EggSpotColor = Color3.fromRGB(255, 255, 255),
 	LabelSize = UDim2.fromOffset(150, 34),
 	LabelHeight = 4, -- studs above the incubator

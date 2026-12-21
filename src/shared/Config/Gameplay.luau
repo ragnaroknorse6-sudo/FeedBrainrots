@@ -16,6 +16,9 @@ return {
 	DataMockInStudio = false,
 	-- Studio only: print each profile once it loads.
 	DataDebugPrintInStudio = true,
+	-- Warn if a profile is still loading after this long (another session
+	-- holds the lock; ProfileStore steals it after about 40 s).
+	DataLoadWarnSeconds = 10,
 
 	-- Studio debug commands (minimal 7.4a).
 	DebugRate = 5, -- DebugCommand messages per second per player

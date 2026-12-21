@@ -54,6 +54,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CapsuleService = require(ServerScriptService.Server.Services.CapsuleService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
 local PlaceholderGenerator = require(ServerScriptService.Server.World.PlaceholderGenerator)
@@ -250,8 +251,7 @@ end
 -- Waves --------------------------------------------------------------------------
 
 local function currentEventId(): string?
-	local value = ReplicatedStorage:GetAttribute("EventId")
-	return if typeof(value) == "string" then value else nil
+	return EventModifiers.current()
 end
 
 local function planWave(generator: Generator, now: number)
@@ -274,7 +274,14 @@ local function spawnBubble(generator: Generator, spawnTime: number)
 		end
 	end
 	local forced: string? = DebugService.takeForcedRarity()
-	local spawn = BubbleRoll.spawn(rng, entries, Config.Pop, skinIds, aurasAlive, forced)
+	local spawn = BubbleRoll.spawn(
+		rng,
+		EventModifiers.rarityEntries(entries, currentEventId()),
+		Config.Pop,
+		skinIds,
+		aurasAlive,
+		forced
+	)
 	nextBubbleId += 1
 	local origin = generator.nozzle.WorldCFrame
 	local payload = BubbleRoll.payload(spawn, nextBubbleId, generator.id, spawnTime, origin)
@@ -425,8 +432,14 @@ function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 		if bubble.payload.id ~= bubbleId then
 			continue
 		end
-		local result =
-			BubbleRoll.pop(rng, entries, Config.Pop, Config.Mutations, bubble.rarity, data.pity)
+		local result = BubbleRoll.pop(
+			rng,
+			EventModifiers.rarityEntries(entries, currentEventId()),
+			Config.Pop,
+			EventModifiers.mutations(Config.Mutations, currentEventId()),
+			bubble.rarity,
+			data.pity
+		)
 		live[index] = live[#live]
 		live[#live] = nil
 		DataService.recordPop(player, result.pity)

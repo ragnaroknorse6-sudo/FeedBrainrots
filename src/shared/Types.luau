@@ -251,6 +251,14 @@ export type AnnouncementPayload = {
 }
 
 -- Toast (server -> one player): a short message.
+-- BossState (server -> all): the boss hunger bar and top feeders (3.5d).
+export type BossStatePayload = {
+	active: boolean,
+	hunger: number,
+	max: number,
+	top: { { name: string, amount: number } },
+}
+
 export type ToastPayload = {
 	text: string,
 }
@@ -322,6 +330,7 @@ export type PlayerData = {
 	speedPoints: number, -- earned on treadmills, spent on speed tiers (S2)
 	speedTier: number, -- permanent speed level; treadmills need a minimum
 	gems: number, -- premium currency: bought with Robux, a slow free drip in play
+	tearTokens: number, -- earned when robbed; buys Goo Traps and Decoys (X2)
 	rebirths: number,
 	creatures: { CreatureRecord },
 	stash: { CreatureRecord }, -- popped while the base was full; slot = 0

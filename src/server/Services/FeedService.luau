@@ -25,6 +25,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local GrowthService = require(ServerScriptService.Server.Services.GrowthService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
 
 local FEED = Config.Feed
 local ROAM = Config.Plot.Roam
@@ -213,6 +214,34 @@ local function removeFlight(index: number)
 	flights[#flights] = nil
 end
 
+-- Other things food can hit (the boss, 3.5b). `hits` tests one flight
+-- segment; `onHit` gets the thrower and the food. Checked before creatures.
+export type Target = {
+	hits: (from: Vector3, to: Vector3) -> boolean,
+	onHit: (player: Player, foodId: Types.FoodId) -> (),
+}
+local targets: { Target } = {}
+
+function FeedService.addTarget(target: Target): () -> ()
+	table.insert(targets, target)
+	return function()
+		local at = table.find(targets, target)
+		if at then
+			table.remove(targets, at)
+		end
+	end
+end
+
+local function hitTarget(flight: Flight, from: Vector3, to: Vector3): boolean
+	for _, target in targets do
+		if target.hits(from, to) then
+			target.onHit(flight.owner, flight.foodId)
+			return true
+		end
+	end
+	return false
+end
+
 local function step(dt: number)
 	local index = #flights
 	while index >= 1 do
@@ -220,10 +249,12 @@ local function step(dt: number)
 		flight.age += dt
 		local nextPos = FeedMath.position(flight.origin, flight.velocity, FEED.Gravity, flight.age)
 		local record, model = findHit(flight, flight.last, nextPos)
-		if record and model then
+		local done = hitTarget(flight, flight.last, nextPos)
+		if not done and record and model then
 			applyFeed(flight.owner, record, model, flight.foodId)
-			removeFlight(index)
-		elseif flight.age >= FEED.MaxFlightSeconds or flight.owner.Parent ~= Players then
+			done = true
+		end
+		if done or flight.age >= FEED.MaxFlightSeconds or flight.owner.Parent ~= Players then
 			removeFlight(index)
 		else
 			flight.last = nextPos
@@ -287,6 +318,10 @@ local function onThrow(player: Player, payload: any)
 		age = 0,
 		last = origin,
 	})
+	-- A food with a speed boost (the Taco, S2) speeds up the thrower.
+	if Config.Speed.Boosts[foodId] then
+		SpeedService.giveBoost(player, foodId)
+	end
 end
 
 -- Lifecycle --------------------------------------------------------------------

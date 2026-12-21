@@ -48,11 +48,17 @@ return {
 	Ladder = Ladder,
 
 	-- Temporary boosts (kept in the profile's boosts table, key -> expiry).
-	-- Each adds Bonus (0.2 = +20%) to the walk speed while active.
+	-- Each adds bonus (0.2 = +20%) to the walk speed while active. A key that
+	-- matches a Config.Foods id starts when that food is thrown (the Taco). A
+	-- boost with a gems price is sold in the Speed panel (BuyBoost), refused
+	-- while that boost is still running.
 	Boosts = {
 		Taco = { bonus = 0.2, seconds = 10 },
-		SpeedPotion = { bonus = 0.5, seconds = 300 },
-	} :: { [string]: { bonus: number, seconds: number } },
+		SpeedPotion = { bonus = 0.5, seconds = 300, gems = 25, label = "Speed Potion" },
+	} :: { [string]: { bonus: number, seconds: number, gems: number?, label: string? } },
+	BoostAttribute = "SpeedBoostEndsAt", -- on the player: latest boost expiry (unix seconds)
+	BoostBuyRate = 1,
+	BoostBuyBurst = 2,
 	BuyRate = 2, -- BuySpeedTier intents per second
 	BuyBurst = 3,
 	SpeedAttribute = "WalkSpeedNow", -- the speed the server set, on the player
@@ -99,6 +105,10 @@ return {
 		BuyColor = Color3.fromRGB(110, 235, 130),
 		DisabledColor = Color3.fromRGB(110, 100, 125),
 		MaxedText = "Max speed",
+		PotionKey = "SpeedPotion", -- the Speed panel's Gems boost button
+		PotionRowHeight = 30,
+		PotionColor = Color3.fromRGB(200, 90, 255),
+		BoostText = "  +%ds",
 		Position = UDim2.new(0.5, 0, 0, 144), -- under the wave countdown (Bubbles.Hud, ends ~138)
 		Size = UDim2.fromOffset(180, 30),
 		Color = Color3.fromRGB(60, 40, 90),

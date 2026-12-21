@@ -81,7 +81,12 @@ local function refresh(plot: Model, door: Door, now: number)
 
 	local wall = door.wall
 	if wall then
-		local solid = locked and not mine
+		-- Revenge Mark (X2): the wall lets a victim with a free steal-back through.
+		local owner = plot:GetAttribute("OwnerUserId")
+		local revengeUntil = player:GetAttribute(`{Config.Defence.Revenge.RightPrefix}{owner}`)
+		local revenge = typeof(revengeUntil) == "number"
+			and Workspace:GetServerTimeNow() < revengeUntil
+		local solid = locked and not mine and not revenge
 		if wall.CanCollide ~= solid then
 			wall.CanCollide = solid
 		end

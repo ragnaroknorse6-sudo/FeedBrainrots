@@ -24,9 +24,8 @@ return {
 	-- Events change only these multipliers. The key is the event id in the
 	-- ReplicatedStorage attribute EventId (set by EventService, step 3.4).
 	-- interval multiplies the wait between waves, burst the bubble count.
-	EventMultipliers = {
-		BubbleStorm = { interval = 0.35, burst = 2 },
-	},
+	-- Built from Config.Events (one source for every event effect).
+	EventMultipliers = require(script.Parent.Events).BubbleMultipliers,
 	DebugStormEventId = "BubbleStorm", -- the event the debug panel's storm button toggles
 
 	-- A bubble only pops for a player standing within this many studs (flat)

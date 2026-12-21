@@ -12,7 +12,10 @@
 --   UpgradeSlots {}                  buys the next slot upgrade (real price)
 --   GiveCreature { creatureId }      adds a level-1 creature to a free slot
 --   BubbleWaveNow {}                 the coming bubble wave fires after its windup
---   BubbleStorm {}                   toggles the Bubble Storm event (EventId attribute)
+--   BubbleStorm {}                   toggles the Bubble Storm event (through EventService)
+--   ForceEvent { eventId }           starts that event now (3.4e)
+--   EndEvent {}                      ends the running event
+--   FeedBoss {}                      fills Config.Boss.DebugFillShare of the boss bar
 --   FillPlots   { "ridge" | "all" }  dummy plots on the free sockets of your arena or all
 --   ClearPlots  {}                   empties the dummy plots
 --   PopNearest  {}                   pops the bubble nearest the player
@@ -29,6 +32,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local BossService = require(ServerScriptService.Server.Services.BossService)
+local EventService = require(ServerScriptService.Server.Services.EventService)
 local FeedService = require(ServerScriptService.Server.Services.FeedService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
@@ -85,6 +90,16 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 		return next(args) == nil
 	end,
 	BubbleStorm = function(args)
+		return next(args) == nil
+	end,
+	ForceEvent = function(args)
+		local id = args[1]
+		return #args == 1 and typeof(id) == "string" and Config.Events.Events[id :: string] ~= nil
+	end,
+	EndEvent = function(args)
+		return next(args) == nil
+	end,
+	FeedBoss = function(args)
 		return next(args) == nil
 	end,
 	FillPlots = function(args)
@@ -170,13 +185,25 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		waveNow = true
 		print(`[DebugService] {player.Name} asked for a bubble wave now`)
 	elseif cmd == "BubbleStorm" then
-		-- Stands in for EventService (3.4) until it exists.
 		local storm = Config.Bubbles.DebugStormEventId
-		local on = ReplicatedStorage:GetAttribute("EventId") ~= storm
-		ReplicatedStorage:SetAttribute("EventId", if on then storm else nil)
+		local on = EventService.current() ~= storm
+		if on then
+			EventService.force(storm)
+		else
+			EventService.stop()
+		end
 		print(
 			`[DebugService] {player.Name} turned {storm} {if on then "on" else "off"} (from the next wave)`
 		)
+	elseif cmd == "ForceEvent" then
+		EventService.force(args[1] :: string)
+		print(`[DebugService] {player.Name} forced event {args[1]}`)
+	elseif cmd == "EndEvent" then
+		EventService.stop()
+		print(`[DebugService] {player.Name} ended the event`)
+	elseif cmd == "FeedBoss" then
+		BossService.debugFeed(player)
+		print(`[DebugService] {player.Name} fed the boss`)
 	end
 end
 

@@ -207,6 +207,29 @@ local function build()
 		setStatus("Sent storm toggle")
 	end)
 
+	-- Server events (3.4e): each press starts the next event in the list.
+	local eventIds = {}
+	for id in Config.Events.Events do
+		table.insert(eventIds, id)
+	end
+	table.sort(eventIds)
+	local eventIndex = 0
+	makeButton(frame, nextOrder(), "Start next event", Color3.fromRGB(255, 230, 140), function()
+		eventIndex = eventIndex % #eventIds + 1
+		local id = eventIds[eventIndex]
+		Net.send("DebugCommand", { cmd = "ForceEvent", args = { id } })
+		setStatus(`Sent event {id}`)
+	end)
+	makeButton(frame, nextOrder(), "End event", Color3.fromRGB(230, 200, 140), function()
+		Net.send("DebugCommand", { cmd = "EndEvent", args = {} })
+		setStatus("Sent end event")
+	end)
+
+	makeButton(frame, nextOrder(), "Feed boss 25%", Color3.fromRGB(255, 170, 110), function()
+		Net.send("DebugCommand", { cmd = "FeedBoss", args = {} })
+		setStatus("Sent feed boss")
+	end)
+
 	local popColor = Color3.fromRGB(255, 190, 230)
 	makeButton(frame, nextOrder(), "Pop nearest bubble", popColor, function()
 		Net.send("DebugCommand", { cmd = "PopNearest", args = {} })

@@ -19,7 +19,7 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 7
+PlayerSchema.VERSION = 8
 
 -- MIGRATIONS[v] upgrades a profile from version v to v + 1.
 PlayerSchema.MIGRATIONS = {
@@ -31,6 +31,11 @@ PlayerSchema.MIGRATIONS = {
 	-- v2 -> v3 (E1): total play time, for the free-Gems curve.
 	[2] = function(data: any)
 		data.playtime.totalSeconds = data.playtime.totalSeconds or 0
+		return data
+	end,
+	-- v7 -> v8 (X2): Tear Tokens.
+	[7] = function(data: any)
+		data.tearTokens = data.tearTokens or 0
 		return data
 	end,
 	-- v6 -> v7 (S1): Speed Points and the speed tier.
@@ -83,6 +88,7 @@ local DEFAULTS: PlayerData = deepFreeze({
 	version = PlayerSchema.VERSION,
 	cash = Config.Gameplay.StartingCash,
 	gems = 0,
+	tearTokens = 0,
 	speedPoints = 0,
 	speedTier = 0,
 	rebirths = 0,

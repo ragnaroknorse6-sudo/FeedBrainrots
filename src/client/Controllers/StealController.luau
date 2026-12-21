@@ -21,6 +21,8 @@ local ALERT = STEAL.Alert
 local PROMPT = STEAL.Prompt
 local ROAM = Config.Plot.Roam
 local CARRY = Config.Carry
+local REVENGE = Config.Defence.Revenge
+local DECOY_TAG = Config.Defence.Decoy.Tag
 local REFRESH_SECONDS = 1
 
 type Tracked = { prompt: ProximityPrompt, model: Model }
@@ -57,6 +59,11 @@ local function stealable(model: Model): boolean
 	local plot = plotOf(model)
 	if plot == nil then
 		return false
+	end
+	-- Revenge Mark (X2): a free steal-back ignores lock and protection.
+	local revengeUntil = me:GetAttribute(`{REVENGE.RightPrefix}{owner}`)
+	if typeof(revengeUntil) == "number" and Workspace:GetServerTimeNow() < revengeUntil then
+		return true
 	end
 	local protectedUntil = plot:GetAttribute(STEAL.ProtectedAttribute)
 	if typeof(protectedUntil) == "number" and Workspace:GetServerTimeNow() < protectedUntil then
@@ -218,6 +225,12 @@ function StealController.start()
 	CollectionService:GetInstanceAddedSignal(ROAM.Tag):Connect(track)
 	CollectionService:GetInstanceRemovedSignal(ROAM.Tag):Connect(untrack)
 	for _, instance in CollectionService:GetTagged(ROAM.Tag) do
+		track(instance)
+	end
+	-- Decoy Creatures (X2) get the same prompt; the server knows they are fake.
+	CollectionService:GetInstanceAddedSignal(DECOY_TAG):Connect(track)
+	CollectionService:GetInstanceRemovedSignal(DECOY_TAG):Connect(untrack)
+	for _, instance in CollectionService:GetTagged(DECOY_TAG) do
 		track(instance)
 	end
 
