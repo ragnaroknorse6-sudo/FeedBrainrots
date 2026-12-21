@@ -128,10 +128,19 @@ local function loadPlayer(player: Player)
 		pending[player] = nil
 	end)
 
-	-- Fires on our own release and when another server takes the lock.
+	-- Fires on our own release and when another server takes the lock. Only
+	-- the second case is a lost session: release() clears profiles[player]
+	-- first, so a still-tracked profile means the lock was taken from us. (The
+	-- player is still in Players during PlayerRemoving and BindToClose, so
+	-- without this check every leave and shutdown showed the "another server"
+	-- kick.)
 	profile.OnSessionEnd:Connect(function()
-		profiles[player] = nil
-		if isInGame(player) then
+		local lostLock = profiles[player] == profile
+		if lostLock then
+			profiles[player] = nil
+		end
+		if lostLock and isInGame(player) then
+			warn(`[DataService] session for {player.UserId} was taken by another server`)
 			player:Kick(KICK_SESSION_ENDED)
 		end
 	end)

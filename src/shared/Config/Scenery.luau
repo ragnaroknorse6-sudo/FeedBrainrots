@@ -236,39 +236,39 @@ return {
 	},
 
 	Lighting = {
-		ClockTime = 12.5,
-		Brightness = 2.1,
-		Ambient = Color3.fromRGB(70, 76, 88),
-		OutdoorAmbient = Color3.fromRGB(108, 120, 138),
+		ClockTime = 15.8,
+		Brightness = 2.6,
+		Ambient = Color3.fromRGB(90, 98, 110),
+		OutdoorAmbient = Color3.fromRGB(128, 142, 160),
 		-- Image-based lighting: the sky lights the scene.
 		EnvironmentDiffuseScale = 1,
 		EnvironmentSpecularScale = 1,
 		-- Soft shadows: blurrier the further they fall.
-		ShadowSoftness = 0.6,
+		ShadowSoftness = 0.4,
 		-- Film-style exposure.
-		ExposureCompensation = -0.15,
+		ExposureCompensation = 0,
 	},
 	-- No Glare: it covers the water in the sky below. Density and Offset give the
 	-- height fog, thickest low down.
 	Atmosphere = {
-		Density = 0.2,
-		Offset = 0.25,
-		Haze = 0.3,
+		Density = 0.27,
+		Offset = 0,
+		Haze = 0,
 		Glare = 0,
 		Color = Color3.fromRGB(196, 214, 228),
 		Decay = Color3.fromRGB(170, 150, 120),
 	},
 	-- Film-style grade: lifted contrast, warm highlights.
 	ColorCorrection = {
-		Brightness = 0,
-		Contrast = 0.1,
-		Saturation = 0.1,
-		TintColor = Color3.fromRGB(255, 244, 228),
+		Brightness = 0.02,
+		Contrast = 0.08,
+		Saturation = 0.12,
+		TintColor = Color3.fromRGB(255, 248, 236),
 	},
 	-- Bright lights (lanterns) bloom; the sun and sky stay under the threshold.
-	Bloom = { Intensity = 0.2, Size = 20, Threshold = 2 },
+	Bloom = { Intensity = 0.35, Size = 24, Threshold = 1.6 },
 	-- Light shafts through the trees.
-	SunRays = { Intensity = 0.1, Spread = 0.35 },
+	SunRays = { Intensity = 0.12, Spread = 0.7 },
 
 	-- Lanterns: glow harder and throw light, so bloom picks them up.
 	Lantern = { Name = "lantern", Material = Enum.Material.Neon, Brightness = 2.2, Range = 22 },

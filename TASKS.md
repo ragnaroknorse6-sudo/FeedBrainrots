@@ -36,8 +36,19 @@
 - Fixed: jetpack only slowed falls (gravity beat the easing) -> now climbs; camera floor clamp lifts the eye instead of sliding into the character; SP/Speed HUD moved under the wave countdown; cash counter shows $0 before load (was "Label"); creature sell prices abbreviated, "Not sold" greyed, close (X) button; owned free items read "Owned"; capsule bag raised clear of charge/fuel bars.
 - Works: shop buy/equip trail + jetpack, trail renders, Sky Bow draw/fire, selling (with confirm), treadmill SP, launch pads launch, capsule carry/deliver/equip/incubate, egg + countdown billboard.
 - Not a bug: "ghost pops" were bubbles fading after HoverTime.
-- Open: ProfileStore kick "data opened on another server" (twice) - something else takes the session lock; Config.Gameplay.DataMockInStudio=true would stop it in Studio. Treadmill doesn't hold the player (design). Launch flight with no steering ends in the void. Not tested: hatch completion (Studio closed mid-wait), steal (needs 2 players), speed tier purchase (needs 50 SP).
+- ProfileStore kick "data opened on another server" (twice): see Stabilisation pass below. Treadmill doesn't hold the player (design). Launch flight with no steering ends in the void. Not tested: hatch completion (Studio closed mid-wait), steal (needs 2 players), speed tier purchase (needs 50 SP).
 
 ## Environment pass (Studio + Config.Scenery)
 - Applied: IBL scales, ShadowSoftness 0.65, exposure/contrast grade, Atmosphere height fog (Density .33, Offset .12, Haze .6), Bloom 0.7/thr 1.25, SunRays 0.2, soft mist/spray emitters, PointLight on 48 LanternGlass.
 - Not possible in Roblox: displacement/triplanar, GTAO, PCSS, flow-map water, volumetric rays, instanced wind foliage (no engine support). Set Lighting.Technology=Future by hand (not scriptable).
+
+## Stabilisation pass (2026-12-21)
+- DataMockInStudio: already false since 826a22e. Only DataService reads it (Studio only). Playtests now use the real DataStore.
+- BubblePath.spec: the TEST was wrong. It pinned Config.Bubbles.Path to 120 and 6, but the tuning is deliberately 40 and 30 (B2 tuning). Spec updated to 40 and 30. Better long term: don't pin tuning numbers in specs.
+- Pricing.spec: the TEST was wrong. Pricing.roundSig rounds to 3 figures (Config.Pricing.SigFigs), so 100 x 5000 x 3^5 = 121.5M prices at 122M. Spec updated.
+- Studio still shows both failures because Rojo is not connected (the place holds old copies). Run `rojo serve`, click Connect in the Rojo plugin, then rerun RunTests: expect 141 pass.
+- ProfileStore kick. Two causes, one fixed:
+  - Real, fixed: DataService's OnSessionEnd handler kicked on our OWN release too. Players are still in Players during PlayerRemoving and BindToClose, so every leave and shutdown ran Kick("opened on another server"). It now kicks only when the profile is still tracked (lock taken by another server) and logs a warning.
+  - Not a code bug: a genuine lock steal. ProfileStore asks the old server to end its session when the same UserId starts a session elsewhere (second Studio window or playtest, the live published game, a lingering earlier playtest). The old server then kicks. This CAN happen live: one account on two servers (rejoin before the save lands, two devices). The kick is correct there; it stops duplicated creatures.
+  - Cannot be proved from the logs which one hit the Studio playtests. If it recurs mid-play, look for the new "[DataService] session for <id> was taken by another server" warning and check for a second Studio or live session on the same account.
+- Studio tests still UNVERIFIED: B1 generator-per-arena binding; hatch completion; steal (needs 2 players); speed tier purchase (needs 50 SP); Feed (ThrowFood, XP); real Robux purchase (product ids all 0); leaderboard other boards; UI kit art (PNGs not uploaded); the DataService kick fix (needs a leave and rejoin playtest); Scenery lighting tweak look.
