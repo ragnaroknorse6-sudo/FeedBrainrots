@@ -1,4 +1,12 @@
 
+
+## Sky Bow model + archer pose (2026-12-22)
+- Done: FantasyBow replaces the placeholder Sky Bow. Left hand carries it at the side; right arm is free until the draw, then solved onto the string (Weapons/BowRig, ArmSolver). Numbers in Config.SkyBow. Playtested solo.
+- The arrow was lengthened in the Studio template too: save the place. studio_setup.luau not re-run since that edit.
+- TODO: two-client test; cables do not bend with the limbs; about 48k triangles.
+## Bow quiver + draw animation (2026-12-21)
+- Done: WeaponService wears ServerStorage.ArcherQuiver (RootPart at torso centre, welded to UpperTorso) while the Sky Bow is held. Client DrawAnim plays the draw (reach over left shoulder at Grab, arrow copy in LeftHand, hold at Aim). Config.Weapons.Quiver/DrawAnimation. KeyframeSequence ServerStorage.BowDrawAnim built in Studio.
+- TODO: import ArcherQuiver_Backpack.fbx (needs an approved upload folder) and build ServerStorage.ArcherQuiver; publish BowDrawAnim and put its id in Config.Weapons.DrawAnimation.AnimationId.
 ## Capsule bag + egg hatching (2026-12-21)
 - Delivered capsules go to a saved bag (Config.Hatch.MaxCapsules), not opened. Equip/unequip from the bar (click or 1-9); shown in hand.
 - Use an incubator (3 beside CollectPad) with a capsule equipped: it opens, egg incubates for Config.Hatch.HatchSeconds[rarity]; use again when ready to hatch.

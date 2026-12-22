@@ -30,6 +30,7 @@ local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Arrows = require(script.Parent.Parent.Weapons.Arrows)
 local ChargeHud = require(script.Parent.Parent.Weapons.ChargeHud)
+local DrawAnim = require(script.Parent.Parent.Weapons.DrawAnim)
 local DrawHud = require(script.Parent.Parent.Weapons.DrawHud)
 local EmptyFx = require(script.Parent.Parent.Weapons.EmptyFx)
 local Tracers = require(script.Parent.Parent.Weapons.Tracers)
@@ -47,6 +48,8 @@ local WeaponController = {}
 -- A Blaster shot seen on this client, with the shooter's UserId: the local
 -- player's as it is sent, others' as the server reports them.
 WeaponController.BlasterFired = Signal.new() :: Signal.Signal<number>
+-- Your own bow draw starting (true) or ending (false), before the server hears.
+WeaponController.BowDraw = Signal.new() :: Signal.Signal<boolean>
 
 local held: string? = nil -- id of the weapon in hand
 local context: InputContext
@@ -188,9 +191,13 @@ local function fire(ray: Ray, assistDegrees: number, power: number?)
 end
 
 local function cancelDraw()
+	if drawStart then
+		WeaponController.BowDraw:Fire(false)
+	end
 	drawStart = nil
 	drawTouch = nil
 	drawHud:stop()
+	DrawAnim.stop()
 end
 
 local function startDraw()
@@ -198,7 +205,12 @@ local function startDraw()
 		return
 	end
 	drawStart = Workspace:GetServerTimeNow()
+	WeaponController.BowDraw:Fire(true)
 	drawHud:start()
+	local character = Players.LocalPlayer.Character
+	if character then
+		DrawAnim.play(character, BOW.DrawTime)
+	end
 	Net.send("DrawBow", {})
 end
 
@@ -333,6 +345,7 @@ end
 
 local function onCharacter(character: Model)
 	characterTrove:Clean()
+	DrawAnim.reset()
 	charge = Charge.new(BLASTER)
 	setHeld(nil)
 	local function watch(child: Instance)

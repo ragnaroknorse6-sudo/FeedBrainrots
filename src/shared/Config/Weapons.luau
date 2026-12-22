@@ -54,6 +54,28 @@ return {
 		TouchCancelPixels = 20, -- a touch that moves this far is a camera drag
 	},
 
+	-- The quiver worn on the back while the Sky Bow is held:
+	-- ServerStorage[ModelName], built by assets/weapons/quiver_setup.luau with
+	-- a RootPart at the centre of the torso it is welded to.
+	Quiver = {
+		ModelName = "ArcherQuiver",
+		RootName = "RootPart",
+		WornName = "Quiver", -- name of the worn copy in the character
+		HandArrowName = "Quiver_Arrow_03", -- copied into the hand while drawing
+	},
+
+	-- Reach back, pull an arrow from the quiver, then hold the aim. Played
+	-- for the bow's DrawTime; the track holds at the AimMarker until release.
+	DrawAnimation = {
+		AnimationId = "rbxassetid://0", -- placeholder until uploaded
+		GrabMarker = "Grab", -- the hand closes on the arrow
+		AimMarker = "Aim", -- fully drawn: hold here
+		FadeIn = 0.08,
+		FadeOut = 0.15,
+		DrawHand = "LeftHand", -- the bow Tool is in the right hand
+		HandOffset = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(90), 0, 0),
+	},
+
 	-- Draw meter, above the hotbar.
 	DrawHud = {
 		Position = UDim2.new(0.5, 0, 1, -90),
@@ -102,6 +124,7 @@ return {
 	-- GILL-O-WATT keeps the id "BubbleBlaster", which saved profiles hold.
 	Templates = {
 		BubbleBlaster = "GillOWatt",
+		SkyBow = "FantasyBow", -- Config.SkyBow.Template
 	} :: { [string]: string },
 
 	-- Placeholder Tools, built when ServerStorage.Weapons has no template.

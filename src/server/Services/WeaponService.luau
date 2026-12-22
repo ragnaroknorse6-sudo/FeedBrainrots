@@ -48,6 +48,8 @@ local BLASTER = WEAPONS.Blaster
 local BLASTER_ID = "BubbleBlaster"
 local BOW = WEAPONS.Bow
 local BOW_ID = "SkyBow"
+local QUIVER = WEAPONS.Quiver
+local SKY = Config.SkyBow
 local ID_ATTRIBUTE = "WeaponId"
 local TEMPLATE_FOLDER = "Weapons"
 
@@ -138,6 +140,70 @@ local function giveOwned(player: Player, wanted: string?): Tool?
 	return result
 end
 
+-- The quiver on the back of `character`, worn while the bow is held. Only
+-- the server adds it, so every client sees it.
+local function wearQuiver(character: Model)
+	if character:FindFirstChild(QUIVER.WornName) then
+		return
+	end
+	local template = ServerStorage:FindFirstChild(QUIVER.ModelName)
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	if
+		template == nil
+		or not template:IsA("Model")
+		or torso == nil
+		or not torso:IsA("BasePart")
+	then
+		return
+	end
+	local model = template:Clone()
+	model.Name = QUIVER.WornName
+	local root = model:FindFirstChild(QUIVER.RootName)
+	assert(root and root:IsA("BasePart"), "[WeaponService] quiver needs a root part")
+	model:PivotTo(torso.CFrame)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = false
+		end
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = torso
+	weld.Part1 = root
+	weld.Parent = root
+	model.Parent = character
+end
+
+-- The Sky Bow is held in the bow hand, not the right: move the grip weld the
+-- Humanoid makes on equip. Done here so every client sees it.
+local function gripInBowHand(character: Model, tool: Tool)
+	local right = character:FindFirstChild("RightHand")
+	local bowHand = character:FindFirstChild(SKY.Hands.BowHand)
+	if right == nil or bowHand == nil or not bowHand:IsA("BasePart") then
+		return
+	end
+	local grip = right:WaitForChild(SKY.GripWeld, SKY.GripWait)
+	if grip == nil or not grip:IsA("Weld") or tool.Parent ~= character then
+		return
+	end
+	local anchor = bowHand:FindFirstChild(SKY.Hands.BowGrip)
+	grip.Part0 = bowHand
+	grip.C0 = if anchor and anchor:IsA("Attachment") then anchor.CFrame else CFrame.new()
+	grip.Parent = bowHand
+end
+
+local function heldBow(player: Player): Tool?
+	local character = player.Character
+	local tool = if character then character:FindFirstChildOfClass("Tool") else nil
+	return if tool and weaponIdOf(tool) == BOW_ID then tool else nil
+end
+
+local function removeQuiver(character: Model)
+	local worn = character:FindFirstChild(QUIVER.WornName)
+	if worn then
+		worn:Destroy()
+	end
+end
+
 local function chargeOf(player: Player): Charge.State
 	local state = charges[player]
 	if state == nil then
@@ -167,7 +233,21 @@ local function onCharacter(player: Player, character: Model)
 		if id then
 			DataService.setWeapon(player, id)
 		end
+		if id == BOW_ID then
+			wearQuiver(character)
+			task.spawn(gripInBowHand, character, child :: Tool)
+		end
 	end)
+	trove:Connect(character.ChildRemoved, function(child: Instance)
+		if weaponIdOf(child) == BOW_ID then
+			removeQuiver(character)
+		end
+	end)
+	local current = character:FindFirstChildOfClass("Tool")
+	if current and weaponIdOf(current) == BOW_ID then
+		wearQuiver(character)
+		task.spawn(gripInBowHand, character, current)
+	end
 end
 
 -- A new skin: rebuild that weapon's Tool so every client (and its rig) sees
@@ -298,6 +378,11 @@ local function fireBow(player: Player, shot: Shot)
 	local now = Workspace:GetServerTimeNow()
 	local began = drawnAt[player]
 	drawnAt[player] = nil
+	local bow = heldBow(player)
+	if bow then
+		bow:SetAttribute(SKY.DrawnAttribute, nil)
+		bow:SetAttribute(SKY.LoosedAttribute, now)
+	end
 	local power = if began then math.min((now - began + BOW.DrawSlack) / BOW.DrawTime, 1) else 0
 	if power < BOW.MinDraw then
 		Net.fire(player, "ShotResult", {
@@ -315,6 +400,10 @@ end
 local function onDrawBow(player: Player)
 	if armedRoot(player, BOW_ID) then
 		drawnAt[player] = Workspace:GetServerTimeNow()
+		local bow = heldBow(player)
+		if bow then
+			bow:SetAttribute(SKY.DrawnAttribute, drawnAt[player])
+		end
 	end
 end
 

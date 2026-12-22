@@ -39,6 +39,7 @@ local Config = {
 	Leaderboard = require(script.Leaderboard),
 	Weapons = require(script.Weapons),
 	GillOWatt = require(script.GillOWatt),
+	SkyBow = require(script.SkyBow),
 	Upgrades = require(script.Upgrades),
 	Prices = require(script.Prices),
 	Pricing = require(script.Pricing),

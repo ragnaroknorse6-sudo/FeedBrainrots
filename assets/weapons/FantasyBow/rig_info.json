@@ -1,0 +1,455 @@
+{
+ "bones": {
+  "Bow_Root": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "Grip": [
+   0.0155,
+   0.0,
+   -0.217
+  ],
+  "Limb_Upper": [
+   0.0,
+   0.0,
+   0.7595
+  ],
+  "Pulley_Upper": [
+   0.899,
+   0.0,
+   1.364
+  ],
+  "Limb_Lower": [
+   0.0,
+   0.0,
+   -0.7595
+  ],
+  "Pulley_Lower": [
+   0.899,
+   0.0,
+   -1.364
+  ],
+  "String_Nock": [
+   1.116,
+   0.0,
+   0.124
+  ],
+  "Stabilizer": [
+   0.0,
+   0.0,
+   -0.589
+  ],
+  "Sight": [
+   -0.1705,
+   0.0,
+   0.3565
+  ],
+  "Arrow": [
+   1.116,
+   0.0,
+   0.124
+  ]
+ },
+ "meshes": {
+  "Arrow_Fletching": {
+   "parent_bone": "",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    1.116,
+    -0.0,
+    0.124
+   ]
+  },
+  "Arrow_Head": {
+   "parent_bone": "",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    -0.868,
+    0.0,
+    0.124
+   ]
+  },
+  "Arrow_Shaft": {
+   "parent_bone": "",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    1.116,
+    -0.0,
+    0.124
+   ]
+  },
+  "Bow_Body": {
+   "parent_bone": "Bow_Root",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bow_Bowstring": {
+   "parent_bone": "",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bow_CableGuard": {
+   "parent_bone": "Bow_Root",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.186,
+    0.0,
+    0.217
+   ]
+  },
+  "Bow_Cables": {
+   "parent_bone": "Bow_Root",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bow_Fins_Lower": {
+   "parent_bone": "Limb_Lower",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    -0.7595
+   ]
+  },
+  "Bow_Fins_Upper": {
+   "parent_bone": "Limb_Upper",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.7595
+   ]
+  },
+  "Bow_Grip": {
+   "parent_bone": "Grip",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0155,
+    0.0,
+    -0.217
+   ]
+  },
+  "Bow_Joint_Lower": {
+   "parent_bone": "Bow_Root",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    -0.7595
+   ]
+  },
+  "Bow_Joint_Upper": {
+   "parent_bone": "Bow_Root",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.7595
+   ]
+  },
+  "Bow_Limb_Lower": {
+   "parent_bone": "Limb_Lower",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    -0.7595
+   ]
+  },
+  "Bow_Limb_Upper": {
+   "parent_bone": "Limb_Upper",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.7595
+   ]
+  },
+  "Bow_Pulley_Lower": {
+   "parent_bone": "Pulley_Lower",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.899,
+    0.0,
+    -1.364
+   ]
+  },
+  "Bow_Pulley_Upper": {
+   "parent_bone": "Pulley_Upper",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.899,
+    0.0,
+    1.364
+   ]
+  },
+  "Bow_Sight": {
+   "parent_bone": "Sight",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    -0.1705,
+    0.0,
+    0.3565
+   ]
+  },
+  "Bow_Stabilizer": {
+   "parent_bone": "Stabilizer",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    -0.589
+   ]
+  },
+  "Bow_Stars_Body": {
+   "parent_bone": "Bow_Root",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bow_Stars_Limb_Lower": {
+   "parent_bone": "Limb_Lower",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    -0.7595
+   ]
+  },
+  "Bow_Stars_Limb_Upper": {
+   "parent_bone": "Limb_Upper",
+   "mats": [
+    {
+     "name": "FB_Palette",
+     "rgb": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "tex": true
+    }
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.7595
+   ]
+  }
+ }
+}
