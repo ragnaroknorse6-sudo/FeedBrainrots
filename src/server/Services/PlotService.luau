@@ -31,7 +31,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
-local Net = require(ReplicatedStorage.Shared.Net)
 local PlotAllocator = require(ReplicatedStorage.Shared.Math.PlotAllocator)
 local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
@@ -698,14 +697,6 @@ function PlotService.sellCreature(player: Player, uid: string): boolean
 	return true
 end
 
-local function isCreatureAction(value: unknown): boolean
-	if typeof(value) ~= "table" then
-		return false
-	end
-	local payload = value :: { [any]: any }
-	return payload.action == "Sell" and typeof(payload.uid) == "string" and #payload.uid <= 64
-end
-
 -- Buys the next slot upgrade (+slotsPerLevel slots) at its Config price.
 -- Returns false and a reason ("NotLoaded", "Max" or "NoCash") if it can't.
 -- Called by the Upgrade Shop (3.3c) and the Studio debug command.
@@ -796,13 +787,6 @@ function PlotService.init()
 	plotsFolder.Parent = Workspace
 
 	DataService.ProfileLoaded:Connect(loadProfile)
-	Net.on("CreatureAction", {
-		rate = Config.Collection.ActionRate,
-		burst = Config.Collection.ActionBurst,
-		validate = isCreatureAction,
-	}, function(player: Player, payload: Types.CreatureActionPayload)
-		PlotService.sellCreature(player, payload.uid)
-	end)
 end
 
 function PlotService.start()

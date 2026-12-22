@@ -129,3 +129,9 @@
 - Not tested: a real save, a stolen creature (2 clients), claiming with a full food bag, phone layout.
 - Row rewards are placeholders to balance.
 - Before a playtest, check Rojo is connected: right after a branch switch Studio ran old code on the REAL save once.
+
+## Creature info card (2026-12-22)
+- Code done: 4.5a, 4.5b (Sell, Feed best food). `CreatureCardController`, `CreatureActionService` (took the CreatureAction remote over from PlotService), `FeedService.feedBest`, `Math/Feed.best` + spec, `Config/CreatureCard`.
+- Left out: the Move slot button. Creatures roam, so a slot number changes nothing a player can see.
+- Playtested solo on a throwaway save: tap with a weapon in hand, food in hand throws instead, feed and level-up, sell with confirm, bad and too-far requests refused.
+- Not tested: phone taps and layout, a fully grown creature, a food combo or a thief while the card is open.

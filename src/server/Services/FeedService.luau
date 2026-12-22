@@ -8,6 +8,8 @@
 -- ComboService checks for a food combo and GrowthService for a level-up.
 -- Food is saved (PlayerData.foods). It comes from giveFood, called by the stand
 -- (2.6e), events and the boss, and from the shop's Food tab (BuyFood, Cash).
+-- The creature card's Feed button (4.5b) skips the throw: feedBest checks the
+-- creature, the distance and the food itself.
 -- The Food tool (2.6c): each food held shows as a Tool in the Backpack whose
 -- Count attribute mirrors the held amount; a throw needs that tool equipped.
 
@@ -19,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
+local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local Net = require(ReplicatedStorage.Shared.Net)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
@@ -32,6 +35,7 @@ local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
 local StateService = require(ServerScriptService.Server.Services.StateService)
 
 local FEED = Config.Feed
+local CARD = Config.CreatureCard
 local ROAM = Config.Plot.Roam
 local CREATURE_BODY_HEIGHT = 2 -- studs above the ground point at level 1, for hit tests
 
@@ -335,6 +339,56 @@ local function isIntent(payload: unknown): boolean
 	return isFinite(aim.X) and isFinite(aim.Y) and isFinite(aim.Z) and aim.Magnitude > 0
 end
 
+-- Takes one food from the player. False if they have none.
+local function useFood(player: Player, foodId: Types.FoodId): boolean
+	if not DataService.takeFood(player, foodId) then
+		return false
+	end
+	syncTool(player, foodId)
+	StateService.markDirty(player, "foods")
+	-- A food with a speed boost (the Taco, S2) speeds up whoever uses it.
+	if Config.Speed.Boosts[foodId] then
+		SpeedService.giveBoost(player, foodId)
+	end
+	return true
+end
+
+-- Feeds one of the player's base creatures their best food by hand (4.5b).
+function FeedService.feedBest(player: Player, uid: string): boolean
+	local data = DataService.getData(player)
+	local index = if data then Collection.find(data.creatures, uid) else nil
+	local root = rootOf(player)
+	local model = PlotService.getCreatureModel(player, uid)
+	if data == nil or index == nil or root == nil or model == nil or PlotService.isLocked(uid) then
+		return false
+	end
+	local record = data.creatures[index]
+	local def = Config.Creatures[record.id]
+	if def == nil or record.level >= #Config.Growth then
+		return false -- fully grown: don't waste the food
+	end
+	local growth = Config.Growth[record.level]
+	local position = creaturePosition(model, if growth then growth.scale else 1)
+	if position == nil then
+		return false
+	end
+	if (position - root.Position).Magnitude > CARD.FeedRange then
+		Net.fire(player, "Toast", { text = CARD.TooFarText })
+		return false
+	end
+	local best = FeedMath.best(data.foods, Config.Foods, def.favouriteFood, FEED.FavouriteMult)
+	if best == nil then
+		Net.fire(player, "Toast", { text = CARD.NoFoodToast })
+		return false
+	end
+	local foodId = best :: Types.FoodId
+	if not useFood(player, foodId) then
+		return false
+	end
+	applyFeed(player, record, model, foodId, position)
+	return true
+end
+
 local function onThrow(player: Player, payload: any)
 	local foodId: Types.FoodId = payload.foodId
 	local root = rootOf(player)
@@ -344,11 +398,9 @@ local function onThrow(player: Player, payload: any)
 	if (flightCount[player] or 0) >= FEED.MaxInFlight then
 		return
 	end
-	if not DataService.takeFood(player, foodId) then
+	if not useFood(player, foodId) then
 		return
 	end
-	syncTool(player, foodId)
-	StateService.markDirty(player, "foods")
 	flightCount[player] = (flightCount[player] or 0) + 1
 	local origin = root.Position + FEED.HandOffset
 	table.insert(flights, {
@@ -359,10 +411,6 @@ local function onThrow(player: Player, payload: any)
 		age = 0,
 		last = origin,
 	})
-	-- A food with a speed boost (the Taco, S2) speeds up the thrower.
-	if Config.Speed.Boosts[foodId] then
-		SpeedService.giveBoost(player, foodId)
-	end
 end
 
 -- Lifecycle --------------------------------------------------------------------

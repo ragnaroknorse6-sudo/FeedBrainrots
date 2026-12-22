@@ -67,6 +67,7 @@ local Config = {
 	Gifts = require(script.Gifts),
 	Quests = require(script.Quests),
 	Index = require(script.Index),
+	CreatureCard = require(script.CreatureCard),
 	Codes = require(script.Codes),
 	Sounds = require(script.Sounds),
 	Gameplay = require(script.Gameplay),

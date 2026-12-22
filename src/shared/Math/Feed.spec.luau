@@ -11,6 +11,14 @@ return function(t: any)
 		expect.equal(Feed.xpFor(10, 2.5, true, 2), 50)
 	end)
 
+	t.test("the best food is the held one with the most XP, favourites counted", function()
+		local foods: any = { Crumb = { xp = 1 }, Taco = { xp = 10 }, Ice = { xp = 15 } }
+		expect.equal(Feed.best({ Crumb = 5, Taco = 1, Ice = 1 }, foods, "Crumb", 2), "Ice")
+		expect.equal(Feed.best({ Taco = 1, Ice = 1 }, foods, "Taco", 2), "Taco")
+		expect.equal(Feed.best({ Crumb = 1, Ice = 0 }, foods, "Ice", 2), "Crumb")
+		expect.equal(Feed.best({ Old = 3 }, foods, "Taco", 2), nil)
+	end)
+
 	t.test("the arc falls under gravity", function()
 		expect.equal(Feed.position(Vector3.zero, Vector3.new(10, 0, 0), 100, 0), Vector3.zero)
 		expect.equal(Feed.position(Vector3.zero, Vector3.new(10, 0, 0), 100, 1).Y, -50)

@@ -334,7 +334,7 @@ export type ToastPayload = {
 
 -- CreatureAction (client -> server).
 export type CreatureActionPayload = {
-	action: "Sell",
+	action: "Sell" | "Feed",
 	uid: string,
 }
 

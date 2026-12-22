@@ -1,6 +1,8 @@
 --!strict
 -- Feeding maths (step 2.6d). Pure, unit-tested without a server.
 
+local Types = require(script.Parent.Parent.Types)
+
 local Feed = {}
 
 -- XP one food gives: base xp x rarity multiplier x favourite bonus.
@@ -15,6 +17,24 @@ function Feed.xpFor(
 		xp *= favouriteMult
 	end
 	return xp
+end
+
+-- The held food that gives the most XP, or nil if none is held.
+function Feed.best(
+	held: { [string]: number },
+	foods: { [string]: Types.FoodDef },
+	favourite: string,
+	favouriteMult: number
+): string?
+	local best: string? = nil
+	local bestXp = 0
+	for id, food in foods do
+		local xp = Feed.xpFor(food.xp, 1, id == favourite, favouriteMult)
+		if (held[id] or 0) >= 1 and (xp > bestXp or (xp == bestXp and best and id < best)) then
+			best, bestXp = id, xp
+		end
+	end
+	return best
 end
 
 -- Where a thrown food is `t` seconds after leaving `origin` at `velocity`.
