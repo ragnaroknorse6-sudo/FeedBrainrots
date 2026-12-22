@@ -31,6 +31,9 @@ return {
 	DebugMaxGiveCash = 1e15, -- largest single GiveCash
 	DebugCashButtons = { 1_000, 1_000_000, 1_000_000_000 },
 
+	-- Currency totals are sent to Roblox analytics this often (8.4b).
+	AnalyticsFlushSeconds = 60,
+
 	-- Creature visuals: material for a Config.Creatures colour with none set.
 	DefaultCreatureMaterial = Enum.Material.SmoothPlastic,
 }

@@ -19,22 +19,59 @@ function Feed.xpFor(
 	return xp
 end
 
--- The held food that gives the most XP, or nil if none is held.
+-- The Cash price of a shop pack of `count`, or nil if there is no such pack.
+function Feed.packPrice(
+	cost: number,
+	count: number,
+	packs: { { count: number, mult: number } }
+): number?
+	for _, pack in packs do
+		if pack.count == count then
+			return math.ceil(cost * count * pack.mult)
+		end
+	end
+	return nil
+end
+
+-- The held food that gives the most XP, or nil if none is held. `allowed`
+-- leaves foods out.
 function Feed.best(
 	held: { [string]: number },
 	foods: { [string]: Types.FoodDef },
 	favourite: string,
-	favouriteMult: number
+	favouriteMult: number,
+	allowed: ((id: string) -> boolean)?
 ): string?
 	local best: string? = nil
 	local bestXp = 0
 	for id, food in foods do
+		if allowed and not allowed(id) then
+			continue
+		end
 		local xp = Feed.xpFor(food.xp, 1, id == favourite, favouriteMult)
 		if (held[id] or 0) >= 1 and (xp > bestXp or (xp == bestXp and best and id < best)) then
 			best, bestXp = id, xp
 		end
 	end
 	return best
+end
+
+-- The next usable id after `current` in `order`, going round in `direction`
+-- (1 or -1), or nil if there is no other.
+function Feed.nextFood(
+	order: { string },
+	current: string?,
+	direction: number,
+	usable: (id: string) -> boolean
+): string?
+	local at = (if current then table.find(order, current) else nil) or 1
+	for offset = 1, #order - 1 do
+		local id = order[(at - 1 + offset * direction) % #order + 1]
+		if usable(id) then
+			return id
+		end
+	end
+	return nil
 end
 
 -- Where a thrown food is `t` seconds after leaving `origin` at `velocity`.

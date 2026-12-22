@@ -6,7 +6,7 @@
 export type RarityId = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret"
 
 -- Food ids. Config.Foods (step 2.6b) defines each one.
-export type FoodId = "BreadCrumb" | "Taco" | "IceCream" | "HotSauce" | "GoldenBurger"
+export type FoodId = "BreadCrumb" | "Taco" | "IceCream" | "HotSauce" | "GoldenBurger" | "LuckyTaco"
 
 export type Range = { min: number, max: number }
 
@@ -31,7 +31,26 @@ export type FoodDef = {
 	xp: number, -- growth XP per hit, before multipliers
 	mutationChance: number, -- extra mutation chance per hit, 0..1 (rolled by 2.11a)
 	mutation: string?, -- Config.Mutations key
+	mutationMult: number?, -- every mutation chance x this (Lucky Taco, 5.2)
 	speedBoost: number?, -- walk speed factor while carried (Taco, 2.6c)
+	meal: MealDef?, -- the timed passive a creature gets from eating it
+}
+
+-- A food's passive. The effects are fractions added: 0.25 = +25%.
+export type MealDef = {
+	name: string,
+	text: string, -- shop card
+	seconds: number,
+	income: number?, -- more cash
+	steal: number?, -- a thief carries the creature this much slower
+	xp: number?, -- more XP from later feeds
+	luck: number?, -- likelier mutations on level-up
+}
+
+-- A creature's running meal, saved on its record.
+export type Meal = {
+	foodId: string, -- Config.Foods key
+	secondsLeft: number, -- runs down only while the owner is online
 }
 
 -- One row of Config.Growth, by level (step 2.7a).
@@ -100,9 +119,22 @@ export type SpinState = { count: number, bankSeconds: number }
 export type SpinResultPayload = { index: number, text: string }
 
 -- A one-use thing sold for Robux through an ItemTiers product.
-export type Consumable = { name: string, robux: number }
+-- A game pass (Config.Passes, 5.3).
+export type PassDef = {
+	passId: number, -- 0 = not created yet
+	order: number, -- in the shop
+	name: string,
+	robux: number,
+	text: string,
+	incomeMult: number?,
+	slots: number?,
+	stealHoldSeconds: number?,
+}
 
--- BuyFood (client -> server): one of Config.Feed.Shop.Counts.
+-- `order`: its place in the shop's Boosts tab; nil = sold elsewhere.
+export type Consumable = { name: string, robux: number, order: number? }
+
+-- BuyFood (client -> server): count is one of Config.Feed.Shop.Packs.
 export type BuyFoodPayload = {
 	foodId: string,
 	count: number,
@@ -164,6 +196,7 @@ export type TrailDef = {
 export type Cosmetics = {
 	trail: string, -- a Config.Catalog id
 	skins: { [string]: string }, -- weapon id -> skin id
+	jetpack: string?, -- a Config.Catalog id; "" = none, nil = the best owned
 }
 
 -- Standard: bought with Robux, Gems or Cash. Free: everyone owns it.
@@ -220,6 +253,10 @@ export type CreatureDef = {
 	-- Part-name prefix -> colour, applied by CreatureVisuals.applyColours.
 	-- The longest matching prefix wins; unmatched parts keep their look.
 	colours: { [string]: CreatureColour }?,
+	-- Limited-time creatures (6.7b), "2027-03-01" in UTC. Outside these dates no
+	-- bubble or random reward holds it.
+	availableFrom: string?,
+	availableTo: string?, -- the first day it is gone
 }
 
 -- One look from the bubble skin pool (Config.BubbleSkins).
@@ -347,6 +384,7 @@ export type ToastPayload = {
 export type CreatureActionPayload = {
 	action: "Sell" | "Feed",
 	uid: string,
+	foodId: string?, -- Feed: the food picked; nil = the best one held
 }
 
 -- Keys of PlayerData.upgrades.
@@ -362,6 +400,7 @@ export type CreatureRecord = {
 	mutation: string?, -- Config.Mutations key, nil = none
 	slot: number, -- 1..slotCount
 	acquiredAt: number?, -- unix seconds the owner got it (X1: new Secrets are safe)
+	meal: Meal?, -- nil = none
 }
 
 -- An unopened mystery capsule in the base's bag. Contents were rolled at the
@@ -482,6 +521,12 @@ export type PlayerData = {
 		tutorialStep: number,
 		lastSeenVersion: string,
 	},
+	perks: {
+		starterBought: boolean,
+		vipDay: number, -- UTC day of the last VIP gift
+		premiumDay: number, -- UTC day of the last Premium gift
+		weeklyPaid: number, -- last leaderboard week checked for a reward (6.6e)
+	},
 	firstJoin: number, -- unix seconds, set when the profile is created
 }
 
@@ -511,6 +556,7 @@ export type ClientState = {
 	login: LoginState,
 	offline: OfflineCash,
 	tutorialStep: number,
+	passes: { [string]: boolean },
 }
 
 export type ClientStateKey =
@@ -526,6 +572,7 @@ export type ClientStateKey =
 	| "login"
 	| "offline"
 	| "tutorialStep"
+	| "passes"
 	| "owned"
 	| "cosmetics"
 

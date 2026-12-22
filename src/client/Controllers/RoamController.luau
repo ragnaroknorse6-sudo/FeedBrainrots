@@ -39,7 +39,11 @@ type Walker = {
 	rigged: boolean,
 	yaw: number?,
 	levelWatch: RBXScriptConnection,
+	eatWatch: RBXScriptConnection,
+	pulseAge: number, -- seconds since the last bite
 }
+
+local PULSE = Config.Feed.Pulse
 
 local RoamController = {}
 
@@ -86,6 +90,20 @@ local function grow(walker: Walker, deltaTime: number)
 	end
 end
 
+-- A bite: stretches up, squashes down and settles (8.2a). ScaleTo is uniform,
+-- so it is a size wobble rather than a true squash.
+local function pulse(walker: Walker, deltaTime: number)
+	walker.pulseAge += deltaTime
+	walker.sinceScale += deltaTime
+	if walker.pulseAge >= PULSE.Seconds then
+		setScale(walker, walker.toScale)
+	elseif walker.sinceScale >= GROW.TweenStepSeconds then
+		local time = walker.pulseAge / PULSE.Seconds
+		local wave = math.sin(time * math.pi * 2 * PULSE.Waves) * (1 - time)
+		setScale(walker, walker.toScale * (1 + PULSE.Size * wave))
+	end
+end
+
 local function move(walker: Walker, now: number, deltaTime: number)
 	local x, z, dx, dz, walking = RoamPath.sample(CreatureRoam.params, walker.seed, now)
 
@@ -119,6 +137,8 @@ local function step(deltaTime: number)
 		if (walker.origin.Position - eye).Magnitude <= ROAM.UpdateRange then
 			if walker.growAge < GROW.TweenSeconds then
 				grow(walker, deltaTime)
+			elseif walker.pulseAge < PULSE.Seconds then
+				pulse(walker, deltaTime)
 			end
 			move(walker, now, deltaTime)
 		end
@@ -129,6 +149,7 @@ local function remove(instance: Instance)
 	local walker = walkers[instance :: Model]
 	if walker then
 		walker.levelWatch:Disconnect()
+		walker.eatWatch:Disconnect()
 	end
 	walkers[instance :: Model] = nil
 	if next(walkers) == nil and connection then
@@ -173,6 +194,10 @@ local function add(instance: Instance)
 			grown.fromScale = grown.scale
 			grown.toScale = levelScale(instance, grown.scale)
 			grown.growAge = 0
+		end),
+		pulseAge = PULSE.Seconds,
+		eatWatch = instance:GetAttributeChangedSignal(Config.Feed.EatAttribute):Connect(function()
+			walkers[instance].pulseAge = 0
 		end),
 	}
 	-- It may have grown since the server built it.

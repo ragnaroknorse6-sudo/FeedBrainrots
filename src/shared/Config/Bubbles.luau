@@ -19,6 +19,7 @@ return {
 	BurstMin = 24, -- bubbles per wave
 	BurstMax = 24,
 	BurstSpacing = 0.4, -- seconds between bubbles in a wave
+	PoolRefreshSeconds = 60, -- how often limited-time creatures are rechecked
 	MaxLive = 144, -- bubbles out at once, shared by every generator on the server
 
 	-- Events change only these multipliers. The key is the event id in the

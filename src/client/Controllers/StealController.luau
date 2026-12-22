@@ -74,6 +74,12 @@ local function untrack(model: Instance)
 	end
 end
 
+-- Shorter with the Fast Steal pass (5.3c); the server checks it.
+local function holdSeconds(): number
+	local hold = Players.LocalPlayer:GetAttribute(Config.Passes.StealHoldAttribute)
+	return if typeof(hold) == "number" then hold else STEAL.HoldSeconds
+end
+
 local function track(instance: Instance)
 	if not instance:IsA("Model") or tracked[instance] then
 		return
@@ -93,7 +99,7 @@ local function track(instance: Instance)
 	prompt.Name = PROMPT.RootName
 	prompt.ActionText = PROMPT.ActionText
 	prompt.ObjectText = model.Name
-	prompt.HoldDuration = STEAL.HoldSeconds
+	prompt.HoldDuration = holdSeconds()
 	prompt.MaxActivationDistance = STEAL.Range
 	prompt.KeyboardKeyCode = PROMPT.KeyboardKeyCode
 	prompt.GamepadKeyCode = PROMPT.GamepadKeyCode
@@ -135,6 +141,7 @@ function StealController.start()
 					untrack(model)
 				else
 					entry.prompt.Enabled = stealable(model)
+					entry.prompt.HoldDuration = holdSeconds()
 				end
 			end
 		end

@@ -16,6 +16,7 @@ return {
 	PunchDegrees = 10, -- field of view taken off for a moment
 	PunchSeconds = 0.12,
 	BannerSeconds = 4,
+	BannerSlideSeconds = 0.35,
 	PopupSeconds = 1.2,
 	PopupRise = 6, -- studs
 	BurstParts = 8, -- per popped bubble

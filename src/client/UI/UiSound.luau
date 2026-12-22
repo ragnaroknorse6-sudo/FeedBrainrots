@@ -2,6 +2,7 @@
 -- One 2D AudioPlayer per UI sound name (Config.Sounds). Names whose id is
 -- still the "rbxassetid://0" placeholder play nothing.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
@@ -52,10 +53,13 @@ function UiSound.play(name: string?)
 	end
 end
 
--- Plays until stop(name).
-function UiSound.loop(name: string)
+-- Plays until stop(name). `tag`: which volume setting it follows, if not SFX.
+function UiSound.loop(name: string, tag: string?)
 	local player = getPlayer(name)
 	if player then
+		if tag then
+			CollectionService:AddTag(player, tag)
+		end
 		player.Looping = true
 		player.TimePosition = 0
 		player:Play()

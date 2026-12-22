@@ -11,7 +11,9 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GrowthMath = require(ReplicatedStorage.Shared.Math.Growth)
+local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
+local CreatureInfo = require(script.Parent.Parent.Creatures.CreatureInfo)
 
 local BAR = Config.XpBar
 local ROAM = Config.Plot.Roam
@@ -23,6 +25,7 @@ type Bar = {
 	badge: TextLabel,
 	fill: Frame,
 	label: TextLabel,
+	meal: TextLabel,
 	trove: Trove.Trove,
 }
 
@@ -80,6 +83,16 @@ local function refresh(model: Model, bar: Bar, instant: boolean)
 	end
 end
 
+-- The running meal and its time left, over the bar.
+local function refreshMeal(model: Model, bar: Bar)
+	local meal = CreatureInfo.mealOf(model)
+	bar.meal.Visible = meal ~= nil
+	if meal then
+		bar.meal.Text = Meal.describe(meal)
+		bar.meal.TextColor3 = Config.Feed.HandleColors[meal.foodId] or BAR.TextColor
+	end
+end
+
 local function add(instance: Instance)
 	if
 		not instance:IsA("Model")
@@ -96,11 +109,22 @@ local function add(instance: Instance)
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "XpBar"
-	gui.Size = BAR.Size
+	-- Taller by the meal line, and shifted up so the bar stays where it was.
+	local extra = BAR.MealHeight + BAR.MealGap
+	local height = BAR.Size.Y.Offset + extra
+	gui.Size = UDim2.fromOffset(BAR.Size.X.Offset, height)
+	gui.SizeOffset = Vector2.new(0, extra / 2 / height)
 	gui.MaxDistance = BAR.MaxDistance
 	gui.AlwaysOnTop = false
 	gui.Adornee = body
 	gui.Parent = body
+
+	local mealText = label(gui, UDim2.new(1, 0, 0, BAR.MealHeight), UDim2.new())
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Position = UDim2.fromOffset(0, extra)
+	row.Size = BAR.Size
+	row.Parent = gui
 
 	local badge = Instance.new("TextLabel")
 	badge.Size = UDim2.new(0, BAR.LevelWidth, 1, 0)
@@ -108,7 +132,7 @@ local function add(instance: Instance)
 	badge.Font = Enum.Font.FredokaOne
 	badge.TextScaled = true
 	badge.TextColor3 = BAR.TextColor
-	badge.Parent = gui
+	badge.Parent = row
 	rounded(badge)
 
 	local track = Instance.new("Frame")
@@ -116,7 +140,7 @@ local function add(instance: Instance)
 	track.Position = UDim2.new(0, BAR.LevelWidth + 4, 0.5, 0)
 	track.Size = UDim2.new(1, -(BAR.LevelWidth + 4), 0, BAR.BarHeight)
 	track.BackgroundColor3 = BAR.BackColor
-	track.Parent = gui
+	track.Parent = row
 	rounded(track)
 
 	local fill = Instance.new("Frame")
@@ -128,7 +152,14 @@ local function add(instance: Instance)
 	local text = label(track, UDim2.fromScale(1, 1), UDim2.new())
 	text.ZIndex = 2
 
-	local bar: Bar = { gui = gui, badge = badge, fill = fill, label = text, trove = Trove.new() }
+	local bar: Bar = {
+		gui = gui,
+		badge = badge,
+		fill = fill,
+		label = text,
+		meal = mealText,
+		trove = Trove.new(),
+	}
 	bars[model] = bar
 	bar.trove:Add(gui)
 	bar.trove:Connect(model:GetAttributeChangedSignal(BAR.XpAttribute), function()
@@ -143,7 +174,13 @@ local function add(instance: Instance)
 			end
 		end))
 	end)
+	-- Set after the end time, so it changes last when a new food is eaten; more
+	-- of the same food shows at the next countdown step.
+	bar.trove:Connect(model:GetAttributeChangedSignal(Config.Feed.Meal.FoodAttribute), function()
+		refreshMeal(model, bar)
+	end)
 	refresh(model, bar, true)
+	refreshMeal(model, bar)
 	place(model, bar)
 end
 
@@ -163,6 +200,16 @@ function XpBarController.start()
 	for _, instance in CollectionService:GetTagged(ROAM.Tag) do
 		task.spawn(add, instance)
 	end
+	task.spawn(function()
+		while true do
+			task.wait(BAR.MealRefreshSeconds)
+			for model, bar in bars do
+				if model:GetAttribute(Config.Feed.Meal.FoodAttribute) then
+					refreshMeal(model, bar)
+				end
+			end
+		end
+	end)
 end
 
 return XpBarController

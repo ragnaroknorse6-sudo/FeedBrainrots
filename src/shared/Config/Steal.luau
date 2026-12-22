@@ -25,6 +25,7 @@ return {
 	ProtectedAttribute = "ProtectedUntil", -- on the plot, server time
 	LockedAttribute = "RaidLocked", -- on the plot, true while locked (2.10)
 	CreatureAttribute = "CarryCreature", -- on the thief's character: creature id
+	SlowAttribute = "CarrySlow", -- on the thief's character: the creature's meal slows them
 	Highlight = Color3.fromRGB(255, 50, 50),
 
 	-- The carried creature rides above the thief's head.

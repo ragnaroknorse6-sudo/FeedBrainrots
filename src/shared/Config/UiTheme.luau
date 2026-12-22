@@ -6,6 +6,7 @@
 return {
 	Colors = {
 		Green = Color3.fromRGB(88, 204, 72),
+		Orange = Color3.fromRGB(255, 150, 40),
 		Yellow = Color3.fromRGB(255, 205, 50),
 		Red = Color3.fromRGB(235, 70, 70),
 		Blue = Color3.fromRGB(60, 150, 245),
@@ -30,6 +31,7 @@ return {
 	Padding = UDim.new(0, 10),
 	Sizes = {
 		Button = UDim2.fromOffset(180, 56),
+		Dot = UDim2.fromOffset(16, 16),
 		Tab = UDim2.fromOffset(130, 44),
 		Panel = UDim2.fromScale(0.55, 0.65),
 		PanelMin = Vector2.new(360, 280),

@@ -1,0 +1,452 @@
+{
+  "method": "FBX files re-imported into an empty Blender scene",
+  "full_fbx": {
+    "objects": [
+      "TACO_COLLISION",
+      "TACO_DECORATION",
+      "TACO_LETTUCE",
+      "TACO_MEAT_FILLING",
+      "TACO_SAUCE",
+      "TACO_SHELL",
+      "FOOD_TACO_V02_MAIN"
+    ],
+    "all_expected_present": true,
+    "TACO_COLLISION": {
+      "triangles": 68,
+      "dimensions_studs": [
+        1.4923,
+        0.7875,
+        0.9751
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 1,
+      "inward_shells": 0,
+      "materials": [],
+      "has_uv": false
+    },
+    "TACO_DECORATION": {
+      "triangles": 192,
+      "dimensions_studs": [
+        0.9551,
+        0.6988,
+        0.3157
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 12,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true
+    },
+    "TACO_LETTUCE": {
+      "triangles": 1192,
+      "dimensions_studs": [
+        1.4619,
+        0.7031,
+        0.4686
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 23,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true
+    },
+    "TACO_MEAT_FILLING": {
+      "triangles": 1712,
+      "dimensions_studs": [
+        1.4679,
+        0.6017,
+        0.7542
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 35,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true
+    },
+    "TACO_SAUCE": {
+      "triangles": 876,
+      "dimensions_studs": [
+        1.28,
+        0.3685,
+        0.4784
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 1,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true
+    },
+    "TACO_SHELL": {
+      "triangles": 1596,
+      "dimensions_studs": [
+        1.38,
+        0.7745,
+        0.78
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 1,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true
+    },
+    "overall_dimensions_studs": [
+      1.4757,
+      0.7745,
+      0.967
+    ],
+    "min_z": -0.0,
+    "visible_triangles": 5568,
+    "uv_overlapping_pixels_at_2048": 0,
+    "uv_used_pixels_at_2048": 1298041,
+    "embedded_images": [
+      "FOOD_TACO_V02_Color",
+      "FOOD_TACO_V02_Roughness"
+    ],
+    "collision_max_point_outside_studs": -0.00057,
+    "collision_convex": false
+  },
+  "component_fbx": {
+    "components/TACO_SHELL.fbx": {
+      "triangles": 1596,
+      "dimensions_studs": [
+        1.38,
+        0.7745,
+        0.78
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 1,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true,
+      "object_count": 1
+    },
+    "components/TACO_LETTUCE.fbx": {
+      "triangles": 1192,
+      "dimensions_studs": [
+        1.4619,
+        0.7031,
+        0.4686
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 23,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true,
+      "object_count": 1
+    },
+    "components/TACO_MEAT_FILLING.fbx": {
+      "triangles": 1712,
+      "dimensions_studs": [
+        1.4679,
+        0.6017,
+        0.7542
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 35,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true,
+      "object_count": 1
+    },
+    "components/TACO_SAUCE.fbx": {
+      "triangles": 876,
+      "dimensions_studs": [
+        1.28,
+        0.3685,
+        0.4784
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 1,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true,
+      "object_count": 1
+    },
+    "components/TACO_DECORATION.fbx": {
+      "triangles": 192,
+      "dimensions_studs": [
+        0.9551,
+        0.6988,
+        0.3157
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 12,
+      "inward_shells": 0,
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "has_uv": true,
+      "uv_in_0_1": true,
+      "object_count": 1
+    },
+    "collision/TACO_COLLISION.fbx": {
+      "triangles": 68,
+      "dimensions_studs": [
+        1.4923,
+        0.7875,
+        0.9751
+      ],
+      "world_location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "world_rotation_deg": [
+        -0.0,
+        -0.0,
+        0.0
+      ],
+      "loose_vertices": 0,
+      "loose_edges": 0,
+      "non_manifold_edges": 0,
+      "zero_area_faces": 0,
+      "duplicate_vertices": 0,
+      "mesh_shells": 1,
+      "inward_shells": 0,
+      "materials": [],
+      "has_uv": false,
+      "object_count": 1
+    }
+  }
+}

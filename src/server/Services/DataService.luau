@@ -22,6 +22,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Index = require(ReplicatedStorage.Shared.Math.Index)
+local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Login = require(ReplicatedStorage.Shared.Math.Login)
 local Pricing = require(ReplicatedStorage.Shared.Math.Pricing)
 local Quests = require(ReplicatedStorage.Shared.Math.Quests)
@@ -62,6 +63,14 @@ DataService.TearTokensChanged = Signal.new() :: Signal.Signal<Player, number>
 -- Fires when an equipped trail or skin changes: the slot ("Trail" or a
 -- weapon id) and the new catalog id ("" = none).
 DataService.CosmeticChanged = Signal.new() :: Signal.Signal<Player, string, string>
+-- Fires (player, "Cash" | "Gems", signed amount, source) for analytics (8.4b).
+DataService.CurrencyMoved = Signal.new() :: Signal.Signal<Player, string, number, string>
+
+local function moved(player: Player, currency: string, amount: number, source: string?)
+	if amount ~= 0 then
+		DataService.CurrencyMoved:Fire(player, currency, amount, source or "Other")
+	end
+end
 
 local store = ProfileStore.New(GAMEPLAY.DataStoreName, PlayerSchema.DEFAULTS)
 if RunService:IsStudio() and GAMEPLAY.DataMockInStudio then
@@ -216,7 +225,7 @@ end
 -- Takes `amount` if the player has it. Returns false, changing nothing, if
 -- the player isn't loaded, can't afford it, or `amount` isn't a finite
 -- number >= 0.
-function DataService.trySpend(player: Player, amount: number): boolean
+function DataService.trySpend(player: Player, amount: number, source: string?): boolean
 	local profile = activeProfile(player)
 	if profile == nil or not isValidAmount(amount) then
 		return false
@@ -227,12 +236,13 @@ function DataService.trySpend(player: Player, amount: number): boolean
 	end
 	data.cash -= amount
 	DataService.CashChanged:Fire(player, data.cash)
+	moved(player, "Cash", -amount, source)
 	return true
 end
 
 -- Gives `amount`. Returns false, changing nothing, if the player isn't
 -- loaded or `amount` isn't a finite number >= 0.
-function DataService.addCash(player: Player, amount: number): boolean
+function DataService.addCash(player: Player, amount: number, source: string?): boolean
 	local profile = activeProfile(player)
 	if profile == nil or not isValidAmount(amount) then
 		return false
@@ -240,6 +250,7 @@ function DataService.addCash(player: Player, amount: number): boolean
 	local data = profile.Data :: PlayerData
 	data.cash += amount
 	DataService.CashChanged:Fire(player, data.cash)
+	moved(player, "Cash", amount, source)
 	return true
 end
 
@@ -252,7 +263,7 @@ function DataService.getGems(player: Player): number
 end
 
 -- Takes `amount` Gems if the player has them (same rules as trySpend).
-function DataService.trySpendGems(player: Player, amount: number): boolean
+function DataService.trySpendGems(player: Player, amount: number, source: string?): boolean
 	local profile = activeProfile(player)
 	if profile == nil or not isValidAmount(amount) then
 		return false
@@ -263,11 +274,12 @@ function DataService.trySpendGems(player: Player, amount: number): boolean
 	end
 	data.gems -= amount
 	DataService.GemsChanged:Fire(player, data.gems)
+	moved(player, "Gems", -amount, source)
 	return true
 end
 
 -- Gives `amount` Gems (same rules as addCash).
-function DataService.addGems(player: Player, amount: number): boolean
+function DataService.addGems(player: Player, amount: number, source: string?): boolean
 	local profile = activeProfile(player)
 	if profile == nil or not isValidAmount(amount) then
 		return false
@@ -275,6 +287,7 @@ function DataService.addGems(player: Player, amount: number): boolean
 	local data = profile.Data :: PlayerData
 	data.gems += amount
 	DataService.GemsChanged:Fire(player, data.gems)
+	moved(player, "Gems", amount, source)
 	return true
 end
 
@@ -329,6 +342,7 @@ function DataService.applyReceipt(
 	end
 	data.gems += gems
 	DataService.GemsChanged:Fire(player, data.gems)
+	moved(player, "Gems", gems, "Robux")
 	return "granted"
 end
 
@@ -463,7 +477,7 @@ end
 -- Moves pending income into cash. Returns how much.
 function DataService.collectPendingCash(player: Player): number
 	local amount = pending[player] or 0
-	if amount <= 0 or not DataService.addCash(player, amount) then
+	if amount <= 0 or not DataService.addCash(player, amount, "Income") then
 		return 0
 	end
 	pending[player] = nil
@@ -880,6 +894,31 @@ function DataService.transformCreature(player: Player, uid: string, creatureId: 
 	return true
 end
 
+-- Feeds a base creature's meal slot (Math/Meal). Returns its meal now, if any.
+function DataService.feedMeal(player: Player, uid: string, foodId: string): Types.Meal?
+	local data = DataService.getData(player)
+	local index = if data then Collection.find(data.creatures, uid) else nil
+	if data == nil or index == nil then
+		return nil
+	end
+	local record = data.creatures[index]
+	record.meal = Meal.eat(record.meal, foodId)
+	return record.meal
+end
+
+-- Runs every base creature's meal down; `ended` gets the uid of each that ran out.
+function DataService.tickMeals(player: Player, seconds: number, ended: (uid: string) -> ())
+	local data = DataService.getData(player)
+	if data == nil or not isValidAmount(seconds) then
+		return
+	end
+	for _, record in data.creatures do
+		if Meal.tick(record, seconds) then
+			ended(record.uid)
+		end
+	end
+end
+
 -- Moves stashed creatures into free slots. Returns those moved.
 function DataService.refillFromStash(player: Player, slotCount: number): { Types.CreatureRecord }
 	local profile = activeProfile(player)
@@ -1138,9 +1177,94 @@ function DataService.addBoost(player: Player, key: string, seconds: number): boo
 	return true
 end
 
+-- Passes and perks (5.3) --------------------------------------------------------
+
+function DataService.hasPass(player: Player, id: string): boolean
+	local data = DataService.getData(player)
+	return data ~= nil and data.passes[id] == true
+end
+
+-- True if it changed.
+function DataService.setPass(player: Player, id: string, owned: boolean): boolean
+	local data = DataService.getData(player)
+	if data == nil or (data.passes[id] == true) == owned then
+		return false
+	end
+	data.passes[id] = if owned then true else nil
+	return true
+end
+
+function DataService.setPerk(player: Player, key: string, value: boolean | number): boolean
+	local data = DataService.getData(player)
+	if data == nil then
+		return false
+	end
+	local perks = data.perks :: { [string]: any }
+	assert(typeof(perks[key]) == typeof(value), `[DataService] no perk "{key}"`)
+	perks[key] = value
+	return true
+end
+
+function DataService.setStarterShown(player: Player, at: number)
+	local data = DataService.getData(player)
+	if data then
+		data.flags.starterPackShownAt = at
+	end
+end
+
+-- Stats and flags (3.1, 6.6, 6.7) -------------------------------------------------
+
+function DataService.addStat(player: Player, key: string, amount: number)
+	local data = DataService.getData(player)
+	if data and isValidAmount(amount) then
+		local stats = data.stats :: { [string]: number }
+		assert(stats[key], `[DataService] no stat "{key}"`)
+		stats[key] += amount
+	end
+end
+
+-- Steals this week; a new week starts from 0.
+function DataService.weeklySteals(data: PlayerData, week: number): number
+	return if data.stats.weekId == week then data.stats.weeklySteals else 0
+end
+
+function DataService.recordSteal(player: Player)
+	local data = DataService.getData(player)
+	if data then
+		local week = Quests.weekOf(Login.dayOf(os.time()))
+		data.stats.weeklySteals = DataService.weeklySteals(data, week) + 1
+		data.stats.weekId = week
+		data.stats.steals += 1
+	end
+end
+
+function DataService.setTutorialStep(player: Player, step: number)
+	local data = DataService.getData(player)
+	if data then
+		data.flags.tutorialStep = step
+	end
+end
+
+function DataService.setLastSeenVersion(player: Player, version: string)
+	local data = DataService.getData(player)
+	if data then
+		data.flags.lastSeenVersion = version
+	end
+end
+
+-- False if it was already claimed.
+function DataService.markGroupReward(player: Player): boolean
+	local data = DataService.getData(player)
+	if data == nil or data.flags.groupRewardClaimed then
+		return false
+	end
+	data.flags.groupRewardClaimed = true
+	return true
+end
+
 -- Cosmetics -------------------------------------------------------------------
 
--- Equips catalog item `id` in `slot` ("Trail", or a weapon id for its skin);
+-- Equips catalog item `id` in `slot` ("Trail", "Jetpack", or a weapon id for its skin);
 -- "" empties the slot. The caller (CosmeticService) has already checked that
 -- the player owns the item and that it fits the slot.
 function DataService.setCosmetic(player: Player, slot: string, id: string): boolean
@@ -1150,6 +1274,8 @@ function DataService.setCosmetic(player: Player, slot: string, id: string): bool
 	end
 	if slot == Config.Cosmetics.TrailSlot then
 		data.cosmetics.trail = id
+	elseif slot == Config.Jetpack.EquipSlot then
+		data.cosmetics.jetpack = id
 	else
 		data.cosmetics.skins[slot] = if id == Config.Cosmetics.None then nil else id
 	end

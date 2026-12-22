@@ -1,6 +1,6 @@
 --!strict
 -- Jetpack mechanics (step J1). Six paid jetpacks, one per rarity tier; a
--- player flies the best one they own. Hold Space (or the JET button) in the
+-- player flies the one they equipped, or the best they own. Hold Space (or the JET button) in the
 -- air to climb; fuel drains while thrusting and refills on the ground.
 -- The model comes later; until then the jetpack has no visual.
 --
@@ -64,6 +64,7 @@ local Items: { JetpackDef } = {
 }
 
 return {
+	EquipSlot = "Jetpack", -- EquipCosmetic slot
 	Items = Items,
 	Category = "Jetpack",
 

@@ -4,7 +4,6 @@
 
 return {
 	TickSeconds = 1,
-	PassMult = 1, -- until the 2x Cash pass (5.x)
 	-- Temporary 2x cash (login day 5): the PlayerData.boosts key and its size.
 	BoostKey = "DoubleCash",
 	BoostMult = 2,

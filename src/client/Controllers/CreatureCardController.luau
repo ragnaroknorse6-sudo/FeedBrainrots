@@ -1,7 +1,7 @@
 --!strict
 -- The creature info card (steps 4.5a, 4.5b). Tapping one of your own roaming
--- creatures opens its level, XP, mutation, income and favourite food, with
--- Feed and Sell buttons. With food in hand the tap throws it instead.
+-- creatures opens its level, XP, mutation, income and favourite food, with a
+-- food picker and Feed and Sell buttons. With food in hand the tap throws it instead.
 -- Everything shown is read from the model's attributes, which only the server
 -- writes; the buttons send intents (CreatureActionService).
 
@@ -21,6 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local GrowthMath = require(ReplicatedStorage.Shared.Math.Growth)
+local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -43,6 +44,10 @@ local barLabel: TextLabel
 local mutationLabel: TextLabel
 local incomeLabel: TextLabel
 local favouriteLabel: TextLabel
+local mealLabel: TextLabel
+local pickLabel: TextLabel
+local prevButton: Button.Button
+local nextButton: Button.Button
 local feedButton: Button.Button
 local sellButton: Button.Button
 
@@ -50,11 +55,48 @@ local shown: Model? = nil
 local watching = Trove.new() -- the shown model's connections
 local dismissSell: (() -> ())? = nil
 local foods: { [string]: number } = {}
+local chosen: string? = nil -- the food the player picked; nil = the best held
+
+-- The picker's order: weakest first.
+local foodOrder: { string } = {}
+for id in Config.Foods do
+	table.insert(foodOrder, id)
+end
+table.sort(foodOrder, function(a: string, b: string): boolean
+	local xpA, xpB = Config.Foods[a :: Types.FoodId].xp, Config.Foods[b :: Types.FoodId].xp
+	return if xpA ~= xpB then xpA < xpB else a < b
+end)
 
 -- Reading ------------------------------------------------------------------------
 
 local function sellValue(id: string): number?
 	return Collection.sellValue(Config.Creatures[id].price, Config.Collection.SellRatio)
+end
+
+-- Whether the player holds the food and it would do the creature any good.
+local function usable(record: Types.CreatureRecord, id: string): boolean
+	return (foods[id] or 0) >= 1 and Meal.helps(record, id)
+end
+
+-- The food the Feed button gives. A picked food that runs out stays picked, so
+-- tapping on never feeds a dearer one by surprise.
+local function pickedFood(record: Types.CreatureRecord): string?
+	return chosen
+		or FeedMath.best(
+			foods,
+			Config.Foods,
+			Config.Creatures[record.id].favouriteFood,
+			Config.Feed.FavouriteMult,
+			function(id: string): boolean
+				return usable(record, id)
+			end
+		)
+end
+
+local function otherFood(record: Types.CreatureRecord, direction: number): string?
+	return FeedMath.nextFood(foodOrder, pickedFood(record), direction, function(id: string): boolean
+		return usable(record, id)
+	end)
 end
 
 local function refresh()
@@ -95,18 +137,32 @@ local function refresh()
 		Config.Feed.FavouriteMult
 	)
 
-	local best = FeedMath.best(foods, Config.Foods, def.favouriteFood, Config.Feed.FavouriteMult)
-	feedButton:SetEnabled(best ~= nil and not isMax)
-	feedButton:SetText(
-		if isMax
-			then CARD.MaxText
-			elseif best then string.format(
-				CARD.FeedText,
-				Config.Foods[best :: Types.FoodId].displayName,
-				foods[best]
-			)
-			else CARD.NoFoodText
-	)
+	local meal = record.meal
+	mealLabel.Text = if meal
+		then string.format(CARD.MealText, Meal.describe(meal))
+		else CARD.NoMealText
+
+	local picked = pickedFood(record)
+	local food = if picked then Config.Foods[picked :: Types.FoodId] else nil
+	if picked and food then
+		local effect = food.meal
+		pickLabel.Text = string.format(
+			CARD.PickText,
+			food.displayName,
+			foods[picked] or 0,
+			if effect
+				then string.format(CARD.PickEffectText, effect.text, effect.seconds // 60)
+				else CARD.PickXpOnlyText
+		)
+		feedButton:SetText(string.format(CARD.FeedText, food.displayName))
+	else
+		pickLabel.Text = ""
+		feedButton:SetText(if isMax then CARD.MaxText else CARD.NoFoodText)
+	end
+	feedButton:SetEnabled(picked ~= nil and usable(record, picked))
+	local canSwitch = otherFood(record, 1) ~= nil
+	prevButton:SetEnabled(canSwitch)
+	nextButton:SetEnabled(canSwitch)
 	local value = sellValue(record.id)
 	sellButton:SetEnabled(value ~= nil)
 	sellButton:SetText(
@@ -128,10 +184,24 @@ local function show(model: Model)
 	watching:Clean()
 	if shown ~= model then
 		clearSell()
+		-- The pick carries over to the next card, unless it is no use there.
+		local record = recordOf(model)
+		if chosen and record and not usable(record, chosen) then
+			chosen = nil
+		end
 	end
 	shown = model
 	watching:Connect(model.AttributeChanged, refresh)
 	refresh()
+	-- The meal's countdown.
+	watching:Add(task.spawn(function()
+		while true do
+			task.wait(CARD.MealRefreshSeconds)
+			if model:GetAttribute(Config.Feed.Meal.FoodAttribute) then
+				refresh()
+			end
+		end
+	end))
 	panel:Open()
 end
 
@@ -208,20 +278,39 @@ local function label(position: number, height: number): TextLabel
 	return made
 end
 
+local function arrow(text: string, x: number, direction: number): Button.Button
+	return Button.new({
+		Text = text,
+		Color = CARD.PickColor,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(x, 0.7),
+		Size = UDim2.fromScale(0.15, 0.16),
+		OnClick = function()
+			local record = if shown then recordOf(shown) else nil
+			local other = if record then otherFood(record, direction) else nil
+			if other then
+				chosen = other
+				refresh()
+			end
+		end,
+		Parent = panel.Content,
+	})
+end
+
 local function build()
 	panel = Panel.new({ Name = "CreatureCard", Title = "", Size = CARD.Size })
-	rarityLabel = label(0, 0.11)
+	rarityLabel = label(0, 0.09)
 	rarityLabel.AnchorPoint = Vector2.new(0.5, 0)
 	rarityLabel.Position = UDim2.fromScale(0.5, 0)
-	rarityLabel.Size = UDim2.fromScale(0.5, 0.11)
+	rarityLabel.Size = UDim2.fromScale(0.5, 0.09)
 	rarityLabel.BackgroundTransparency = 0
 	Style.corner(rarityLabel, THEME.SmallCorner)
-	levelLabel = label(0.14, 0.1)
+	levelLabel = label(0.1, 0.08)
 
 	local bar = Instance.new("Frame")
 	bar.Name = "XpBar"
-	bar.Position = UDim2.fromScale(0.05, 0.26)
-	bar.Size = UDim2.fromScale(0.9, 0.1)
+	bar.Position = UDim2.fromScale(0.05, 0.19)
+	bar.Size = UDim2.fromScale(0.9, 0.08)
 	bar.BackgroundColor3 = CARD.BarBackColor
 	Style.corner(bar, THEME.SmallCorner)
 	barFill = Instance.new("Frame")
@@ -241,20 +330,33 @@ local function build()
 	barLabel.Parent = bar
 	bar.Parent = panel.Content
 
-	incomeLabel = label(0.4, 0.1)
-	mutationLabel = label(0.52, 0.1)
-	favouriteLabel = label(0.64, 0.1)
+	incomeLabel = label(0.29, 0.075)
+	mutationLabel = label(0.37, 0.075)
+	favouriteLabel = label(0.45, 0.075)
+	mealLabel = label(0.53, 0.075)
+
+	pickLabel = label(0.62, 0.16)
+	pickLabel.Position = UDim2.fromScale(0.18, 0.62)
+	pickLabel.Size = UDim2.fromScale(0.64, 0.16)
+	pickLabel.TextWrapped = true
+	local pickLimit = pickLabel:FindFirstChildOfClass("UITextSizeConstraint")
+	if pickLimit then
+		pickLimit.MaxTextSize = CARD.PickTextSize
+	end
+	prevButton = arrow(CARD.PickPrevText, 0.09, -1)
+	nextButton = arrow(CARD.PickNextText, 0.91, 1)
 
 	-- Centred, because a button grows when hovered.
 	feedButton = Button.new({
 		Color = CARD.FeedColor,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.29, 0.89),
-		Size = UDim2.fromScale(0.52, 0.18),
+		Position = UDim2.fromScale(0.29, 0.9),
+		Size = UDim2.fromScale(0.52, 0.16),
 		OnClick = function()
 			local record = if shown then recordOf(shown) else nil
-			if record then
-				Net.send("CreatureAction", { action = "Feed", uid = record.uid })
+			local picked = if record then pickedFood(record) else nil
+			if record and picked then
+				Net.send("CreatureAction", { action = "Feed", uid = record.uid, foodId = picked })
 			end
 		end,
 		Parent = panel.Content,
@@ -262,8 +364,8 @@ local function build()
 	sellButton = Button.new({
 		Color = CARD.SellColor,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.79, 0.89),
-		Size = UDim2.fromScale(0.38, 0.18),
+		Position = UDim2.fromScale(0.79, 0.9),
+		Size = UDim2.fromScale(0.38, 0.16),
 		OnClick = function()
 			local record = if shown then recordOf(shown) else nil
 			local value = if record then sellValue(record.id) else nil

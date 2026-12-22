@@ -78,6 +78,9 @@ local BUILDERS: { [ClientStateKey]: (data: PlayerData) -> any } = {
 	tutorialStep = function(data)
 		return data.flags.tutorialStep
 	end,
+	passes = function(data)
+		return data.passes
+	end,
 	owned = function(data)
 		return data.owned
 	end,

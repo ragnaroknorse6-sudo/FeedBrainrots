@@ -14,6 +14,7 @@ export type Tables = {
 	mutations: { [string]: any }, -- incomeMult
 	rebirths: { [number]: any }, -- incomeMult by count (2.13a)
 	passMult: number,
+	mealMult: ((record: CreatureRecord) -> number)?, -- nil = without meals
 }
 
 local Income = {}
@@ -34,6 +35,7 @@ function Income.creature(record: CreatureRecord, rebirths: number, tables: Table
 		* multOf(if mutation then tables.mutations[mutation] else nil)
 		* multOf(tables.rebirths[rebirths])
 		* tables.passMult
+		* if tables.mealMult then tables.mealMult(record) else 1
 end
 
 function Income.total(creatures: { CreatureRecord }, rebirths: number, tables: Tables): number

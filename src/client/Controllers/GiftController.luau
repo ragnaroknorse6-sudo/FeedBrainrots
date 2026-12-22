@@ -56,6 +56,7 @@ end
 local function refreshHud(claimed: number, played: number)
 	local ready = Gifts.anyReady(LIST, claimed, played)
 	local nextIndex = Gifts.nextLocked(LIST, played)
+	hudButton:SetDot(ready)
 	hudButton:SetColor(if ready then LOOK.ReadyColor else LOOK.ButtonColor)
 	fill.Visible = nextIndex ~= nil and not ready
 	if ready then

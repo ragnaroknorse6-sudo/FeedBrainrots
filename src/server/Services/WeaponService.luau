@@ -51,7 +51,7 @@ local BOW_ID = "SkyBow"
 local QUIVER = WEAPONS.Quiver
 local SKY = Config.SkyBow
 local EQUIP = Config.Equip
-local ID_ATTRIBUTE = "WeaponId"
+local ID_ATTRIBUTE = Config.Weapons.IdAttribute
 local TEMPLATE_FOLDER = "Weapons"
 
 local WeaponService = {}
@@ -397,7 +397,7 @@ end
 -- A new skin: rebuild that weapon's Tool so every client (and its rig) sees
 -- the new colours from the start, and hold it again if it was in hand.
 local function onCosmeticChanged(player: Player, slot: string)
-	if slot == Config.Cosmetics.TrailSlot then
+	if slot == Config.Cosmetics.TrailSlot or slot == Config.Jetpack.EquipSlot then
 		return
 	end
 	local held = false

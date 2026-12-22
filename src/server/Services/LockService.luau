@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
@@ -32,6 +33,9 @@ type Door = {
 }
 
 local LockService = {}
+
+-- Fires when an owner locks their base with the button.
+LockService.Locked = Signal.new() :: Signal.Signal<Player>
 
 local doors: { [Player]: Door } = {}
 
@@ -59,6 +63,35 @@ local function lockSeconds(player: Player): number
 	return track.seconds[1]
 end
 
+-- Locks for `seconds` from now. An already longer lock is kept.
+local function lockFor(player: Player, door: Door, seconds: number, cooldown: number)
+	local now = Workspace:GetServerTimeNow()
+	local running = door.plot:GetAttribute(LOCK.UntilAttribute)
+	if typeof(running) == "number" then
+		seconds = math.max(seconds, running - now)
+	end
+	door.token += 1
+	local token = door.token
+	door.plot:SetAttribute(LOCK.UntilAttribute, now + seconds)
+	door.plot:SetAttribute(LOCK.ReadyAttribute, now + seconds + cooldown)
+	setLocked(door, true)
+	door.trove:Add(task.delay(seconds, function()
+		if doors[player] == door and door.token == token then
+			setLocked(door, false)
+		end
+	end))
+end
+
+-- A bought lock (5.2): works during the cooldown too.
+function LockService.lockNow(player: Player, seconds: number): boolean
+	local door = doors[player]
+	if door == nil then
+		return false
+	end
+	lockFor(player, door, seconds, LOCK.CooldownSeconds)
+	return true
+end
+
 local function press(player: Player, owner: Player, door: Door, button: BasePart)
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
@@ -74,18 +107,9 @@ local function press(player: Player, owner: Player, door: Door, button: BasePart
 		toast(player, LOCK.CooldownToast)
 		return
 	end
-	local seconds = lockSeconds(player)
-	door.token += 1
-	local token = door.token
-	door.plot:SetAttribute(LOCK.UntilAttribute, now + seconds)
-	door.plot:SetAttribute(LOCK.ReadyAttribute, now + seconds + LOCK.CooldownSeconds)
-	setLocked(door, true)
+	lockFor(player, door, lockSeconds(player), LOCK.CooldownSeconds)
+	LockService.Locked:Fire(player)
 	toast(player, LOCK.LockedToast)
-	door.trove:Add(task.delay(seconds, function()
-		if doors[owner] == door and door.token == token then
-			setLocked(door, false)
-		end
-	end))
 end
 
 local function clear(plot: Model, wall: BasePart?)

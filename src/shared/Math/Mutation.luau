@@ -9,8 +9,18 @@ type Table = { [string]: MutationDef }
 
 local Mutation = {}
 
--- `mutations` with the food's own mutation made likelier by its chance.
-function Mutation.withFood(mutations: Table, food: Types.FoodDef?): Table
+-- `mutations` with the food's own mutation made likelier by its chance, and
+-- all of them by its mutationMult or the creature's meal (`mealMult`),
+-- whichever is higher: a Lucky Taco gives both, and they don't multiply.
+function Mutation.withFood(mutations: Table, food: Types.FoodDef?, mealMult: number?): Table
+	local mult = math.max(if food then food.mutationMult or 1 else 1, mealMult or 1)
+	if mult ~= 1 then
+		local lucky = {}
+		for key, row in mutations do
+			lucky[key] = { chance = row.chance * mult, incomeMult = row.incomeMult }
+		end
+		mutations = lucky
+	end
 	local id = if food then food.mutation else nil
 	local def = if id then mutations[id] else nil
 	if food == nil or id == nil or def == nil or food.mutationChance <= 0 then

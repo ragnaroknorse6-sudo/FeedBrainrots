@@ -40,7 +40,7 @@ local BLASTER = WEAPONS.Blaster
 local BLASTER_ID = "BubbleBlaster"
 local BOW = WEAPONS.Bow
 local BOW_ID = "SkyBow"
-local ID_ATTRIBUTE = "WeaponId"
+local ID_ATTRIBUTE = Config.Weapons.IdAttribute
 
 local WeaponController = {}
 

@@ -25,6 +25,14 @@ return function(t: any)
 		expect.near(Income.creature(record("a", 3, "Golden"), 1, TABLES), 120)
 	end)
 
+	t.test("meals count only when asked for", function()
+		local withMeals = table.clone(TABLES)
+		withMeals.mealMult = function()
+			return 1.25
+		end
+		expect.near(Income.creature(record("a", 1, nil), 0, withMeals), 25)
+	end)
+
 	t.test("sums a base; unknown creatures earn nothing", function()
 		local list = { record("a", 1, nil), record("zzz", 1, nil), record("a", 1, "Golden") }
 		expect.near(Income.total(list, 0, TABLES), 60)

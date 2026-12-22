@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
+local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Net = require(ReplicatedStorage.Shared.Net)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Steal = require(ReplicatedStorage.Shared.Math.Steal)
@@ -22,6 +23,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local CarryService = require(ServerScriptService.Server.Services.CarryService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local DefenceService = require(ServerScriptService.Server.Services.DefenceService)
+local Moments = require(ServerScriptService.Server.Services.Moments)
 local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
@@ -214,6 +216,7 @@ local function carryItem(thief: Player): CarryService.Item
 			end
 			QuestEvents.report(player, "Steal", 1)
 			Net.fire(player, "Toast", { text = "Stolen! It is yours now." })
+			Moments.report(raid.victim, "Robbed")
 			DefenceService.onRobbed(raid.victim, player) -- Tear Tokens, Revenge Mark (X2)
 			Net.fire(
 				raid.victim,
@@ -309,11 +312,14 @@ local function trySteal(thief: Player, victimId: number, uid: string)
 	end
 	local raid: Active = { victim = victim, uid = uid, model = stolen, extras = extras }
 	active[thief] = raid
+	local character = thief.Character
+	if character then
+		character:SetAttribute(STEAL.SlowAttribute, Meal.bonus(record, "steal"))
+	end
 	SpeedService.refresh(thief) -- the 60% carry speed, at once
 	PlotService.lockCreature(uid, true)
 	thiefReadyAt[thief] = os.clock() + STEAL.ThiefCooldown
 	victimReadyAt[victim] = os.clock() + STEAL.VictimCooldown
-	local character = thief.Character
 	if character then
 		character:SetAttribute(STEAL.CreatureAttribute, record.id)
 	end
@@ -352,7 +358,10 @@ local function onIntent(player: Player, payload: any)
 	if began == nil or began.uid ~= payload.uid or began.victimId ~= payload.victimId then
 		return
 	end
-	if not Steal.heldLongEnough(os.clock() - began.at, STEAL.HoldSeconds, STEAL.HoldSlack) then
+	-- The Fast Steal pass shortens the hold (5.3c); only the server sets this.
+	local hold = player:GetAttribute(Config.Passes.StealHoldAttribute)
+	local needed = if typeof(hold) == "number" then hold else STEAL.HoldSeconds
+	if not Steal.heldLongEnough(os.clock() - began.at, needed, STEAL.HoldSlack) then
 		return
 	end
 	trySteal(player, payload.victimId, payload.uid)

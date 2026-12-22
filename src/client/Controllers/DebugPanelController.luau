@@ -246,6 +246,35 @@ local function build()
 		setStatus("Sent index")
 	end)
 
+	makeButton(frame, nextOrder(), "Level all creatures up", dailyColor, function()
+		Net.send("DebugCommand", { cmd = "LevelAll", args = {} })
+		setStatus("Sent level up")
+	end)
+
+	makeLabel(frame, nextOrder(), "Money")
+	local function list(rows: { [string]: any }, cmd: string, prefix: string)
+		local ids: { string } = {}
+		for id in rows do
+			table.insert(ids, id)
+		end
+		table.sort(ids)
+		for _, id in ids do
+			makeButton(
+				frame,
+				nextOrder(),
+				`{prefix} {id}`,
+				Color3.fromRGB(140, 230, 190),
+				function()
+					Net.send("DebugCommand", { cmd = cmd, args = { id } })
+					setStatus(`Sent {id}`)
+				end
+			)
+		end
+	end
+	list(Config.Passes.Passes, "GivePass", "Pass:")
+	list(Config.Monetization.Consumables, "UseBoost", "Use:")
+	list(Config.Offers.Moments, "ShowOffer", "Offer:")
+
 	makeLabel(frame, nextOrder(), "Plots")
 
 	local plotColor = Color3.fromRGB(255, 205, 120)

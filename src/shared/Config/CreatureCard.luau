@@ -7,7 +7,7 @@ return {
 	FeedRange = 100, -- studs from the player, most of a base; the server refuses further ones
 	TapRadiusFactor = 0.5, -- of the model's longest side; the tap sphere
 
-	Size = UDim2.fromScale(0.4, 0.62),
+	Size = UDim2.fromScale(0.4, 0.8),
 	TextSize = 26,
 	BarTextSize = 20,
 	BarBackColor = Color3.fromRGB(120, 100, 90),
@@ -23,7 +23,18 @@ return {
 	MutationText = "%s (%sx income)",
 	NoMutationText = "No mutation",
 	FavouriteText = "Favourite food: %s (%dx XP)",
-	FeedText = "FEED %s (%d)",
+	FeedText = "FEED %s",
+	-- The food picker: arrows either side of the picked food.
+	PickText = "%s (%d)\n%s", -- food, held, what its meal does
+	PickEffectText = "%s, %d min",
+	PickXpOnlyText = "XP only",
+	PickTextSize = 18,
+	PickColor = "Yellow",
+	PickPrevText = "<",
+	PickNextText = ">",
+	MealText = "Meal: %s",
+	NoMealText = "No meal",
+	MealRefreshSeconds = 1,
 	NoFoodText = "NO FOOD",
 	SellText = "SELL $%s",
 	NotSoldText = "CAN'T SELL",
@@ -33,5 +44,6 @@ return {
 	SellCancel = "KEEP",
 
 	TooFarText = "Go closer to feed it.",
+	CantFeedToast = "You can't feed it that now.",
 	NoFoodToast = "You have no food. Buy some in the shop.",
 }

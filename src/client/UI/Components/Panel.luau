@@ -38,6 +38,8 @@ export type Panel = {
 	Destroy: (self: Panel) -> (),
 }
 
+local openPanels: { [any]: boolean } = {}
+
 local Panel = {}
 Panel.__index = Panel
 
@@ -130,6 +132,7 @@ function Panel.Open(self: any)
 		return
 	end
 	self._open = true
+	openPanels[self] = true
 	UiSound.play(THEME.Sounds.Open)
 	ButtonFx.openPanel(self.Frame)
 	self.Opened:Fire()
@@ -140,19 +143,41 @@ function Panel.Close(self: any)
 		return
 	end
 	self._open = false
+	openPanels[self] = nil
 	ButtonFx.closePanel(self.Frame)
 	self.Closed:Fire()
 end
 
+-- For windows not built with Panel (the Shop): closes the others and counts
+-- `window` as open until release, so another panel can close it.
+function Panel.claim(window: { Close: (any) -> () })
+	for other in table.clone(openPanels) do
+		if other ~= window then
+			other:Close()
+		end
+	end
+	openPanels[window] = true
+end
+
+function Panel.release(window: { Close: (any) -> () })
+	openPanels[window] = nil
+end
+
+-- For HUD buttons: opening this way closes the other windows. Open() does not,
+-- so windows that come up by themselves never close each other.
 function Panel.Toggle(self: any)
 	if self._open then
 		self:Close()
 	else
+		for other in table.clone(openPanels) do
+			other:Close()
+		end
 		self:Open()
 	end
 end
 
 function Panel.Destroy(self: any)
+	openPanels[self] = nil
 	self._close:Destroy()
 	self.Opened:Destroy()
 	self.Closed:Destroy()

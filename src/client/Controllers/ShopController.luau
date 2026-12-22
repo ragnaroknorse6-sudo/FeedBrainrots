@@ -10,11 +10,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Panel = require(script.Parent.Parent.UI.Components.Panel)
 local Config = require(ReplicatedStorage.Shared.Config)
+local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pricing = require(ReplicatedStorage.Shared.Math.Pricing)
 local Receipts = require(ReplicatedStorage.Shared.Math.Receipts)
+local SpeedTiers = require(ReplicatedStorage.Shared.Math.SpeedTiers)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 type CatalogItem = Types.CatalogItem
@@ -25,15 +28,18 @@ local FEED = Config.Feed
 
 local ShopController = {}
 
+-- The shop as other panels see it, so they can close it (Panel.claim).
+local window = {} :: { Close: (any) -> () }
+
 local owned: { [string]: boolean } = {}
-local cosmetics: Types.Cosmetics = { trail = "", skins = {} }
 local foods: { [string]: number } = {}
+local passes: { [string]: boolean } = {}
 local activeTab: string = ""
 local tabs: { string } = {}
 
 local panel: Frame
 local panelScale: UIScale
-local tabList: Frame
+local tabList: ScrollingFrame
 local grid: ScrollingFrame
 local emptyLabel: TextLabel
 local balanceLabel: TextLabel
@@ -131,23 +137,6 @@ local function buyButton(
 	end
 end
 
--- The equip slot of a trail or skin item; nil for anything else.
-local function slotOf(item: CatalogItem): string?
-	if item.category == Config.Cosmetics.TrailCategory then
-		return Config.Cosmetics.TrailSlot
-	elseif item.category == Config.Cosmetics.SkinCategory then
-		return item.weapon
-	end
-	return nil
-end
-
-local function isEquipped(item: CatalogItem, slot: string): boolean
-	if slot == Config.Cosmetics.TrailSlot then
-		return cosmetics.trail == item.id
-	end
-	return cosmetics.skins[slot] == item.id
-end
-
 -- The colour shown on a trail or skin card's tile.
 local function previewColor(item: CatalogItem, fallback: Color3): Color3
 	local trail = Config.Cosmetics.Trails[item.id]
@@ -201,28 +190,19 @@ local function buildCard(item: CatalogItem)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = buttons
 
-	local slot = slotOf(item)
-	if slot and isOwned(item) then
-		local on = isEquipped(item, slot)
-		buyButton(
-			buttons,
-			1,
-			if on then SHOP.EquippedText else SHOP.EquipText,
-			SHOP.OwnedColor,
-			true,
-			function()
-				Net.send(
-					"EquipCosmetic",
-					{ slot = slot, id = if on then Config.Cosmetics.None else item.id }
-				)
-			end
-		)
+	if isOwned(item) then
+		-- Equipped in the Inventory. Free items are owned from the start.
+		buyButton(buttons, 1, SHOP.OwnedText, SHOP.OwnedColor, false, nil)
 		card.Parent = grid
 		return
 	end
-	if isOwned(item) then
-		-- Free items are owned from the start, so they read "Owned" too.
-		buyButton(buttons, 1, SHOP.OwnedText, SHOP.OwnedColor, false, nil)
+
+	local tier = Players.LocalPlayer:GetAttribute(Config.Speed.TierAttribute)
+	if
+		typeof(tier) == "number"
+		and SpeedTiers.reached(item.id, Config.Speed.Ladder.ItemPrefix, tier)
+	then
+		buyButton(buttons, 1, SHOP.ReachedText, SHOP.OwnedColor, false, nil)
 		card.Parent = grid
 		return
 	end
@@ -320,7 +300,99 @@ local function buildPackCard(pack: Types.GemPack)
 	card.Parent = grid
 end
 
--- A food card: one buy button per amount, for Cash only.
+-- A card for a pass or a one-use purchase: name, text and one Robux button.
+local function buildRobuxCard(
+	order: number,
+	name: string,
+	text: string,
+	price: string,
+	enabled: boolean,
+	onBuy: () -> ()
+)
+	local card = Instance.new("Frame")
+	card.Name = name
+	card.LayoutOrder = order
+	card.BackgroundColor3 = SHOP.CardColor
+	card.Size = SHOP.CardSize
+	corner(card)
+
+	local title = Instance.new("TextLabel")
+	title.Position = UDim2.fromOffset(8, 8)
+	title.Size = UDim2.new(1, -16, 0, 70)
+	title.Text = name
+	title.TextWrapped = true
+	style(title, SHOP.TabActiveColor)
+	title.Parent = card
+
+	local body = Instance.new("TextLabel")
+	body.BackgroundTransparency = 1
+	body.Position = UDim2.fromOffset(8, 84)
+	body.Size = UDim2.new(1, -16, 1, -130)
+	body.Text = text
+	body.TextWrapped = true
+	body.Font = Enum.Font.FredokaOne
+	body.TextColor3 = SHOP.TextColor
+	body.TextSize = SHOP.BodyTextSize
+	body.TextYAlignment = Enum.TextYAlignment.Top
+	body.Parent = card
+
+	local buttons = Instance.new("Frame")
+	buttons.BackgroundTransparency = 1
+	buttons.AnchorPoint = Vector2.new(0, 1)
+	buttons.Position = UDim2.new(0, 8, 1, -8)
+	buttons.Size = UDim2.new(1, -16, 0, 30)
+	buttons.Parent = card
+	buyButton(buttons, 1, price, SHOP.RobuxColor, enabled, onBuy)
+	card.Parent = grid
+end
+
+local function robuxText(robux: number, available: boolean): string
+	return if available then `R$ {robux}` else `R$ {robux} - {SHOP.RobuxSoonText}`
+end
+
+local function buildPassCards(): number
+	local count = 0
+	for id, def in Config.Passes.Passes do
+		local has = passes[id] == true
+		local available = def.passId > 0
+		buildRobuxCard(
+			def.order,
+			def.name,
+			def.text,
+			if has then Config.Passes.Shop.OwnedText else robuxText(def.robux, available),
+			available and not has,
+			function()
+				Net.send("BuyPass", { id = id })
+			end
+		)
+		count += 1
+	end
+	return count
+end
+
+local function buildBoostCards(): number
+	local count = 0
+	for id, def in Config.Monetization.Consumables do
+		if def.order == nil then
+			continue
+		end
+		local available = Receipts.productFor(Config.Monetization.ItemTiers, def.robux) ~= nil
+		buildRobuxCard(
+			def.order,
+			def.name,
+			Config.Boosts.Texts[id] or "",
+			robuxText(def.robux, available),
+			available,
+			function()
+				Net.send("BuyShopItem", { id = id, currency = "Robux" })
+			end
+		)
+		count += 1
+	end
+	return count
+end
+
+-- A food card: its passive and one buy button per pack, for Cash only.
 local function buildFoodCard(foodId: string, food: Types.FoodDef)
 	local card = Instance.new("Frame")
 	card.Name = foodId
@@ -330,7 +402,7 @@ local function buildFoodCard(foodId: string, food: Types.FoodDef)
 	corner(card)
 
 	local icon = Instance.new("TextLabel")
-	icon.Size = UDim2.new(1, -16, 0, 70)
+	icon.Size = UDim2.new(1, -16, 0, 44)
 	icon.Position = UDim2.fromOffset(8, 8)
 	icon.Text = `+{food.xp} XP`
 	style(icon, FEED.HandleColors[foodId] or FEED.DefaultHandleColor)
@@ -339,7 +411,7 @@ local function buildFoodCard(foodId: string, food: Types.FoodDef)
 
 	local name = Instance.new("TextLabel")
 	name.BackgroundTransparency = 1
-	name.Position = UDim2.fromOffset(8, 82)
+	name.Position = UDim2.fromOffset(8, 54)
 	name.Size = UDim2.new(1, -16, 0, 22)
 	name.Text = `{food.displayName} (have {foods[foodId] or 0})`
 	name.Font = Enum.Font.FredokaOne
@@ -349,9 +421,18 @@ local function buildFoodCard(foodId: string, food: Types.FoodDef)
 
 	local note = Instance.new("TextLabel")
 	note.BackgroundTransparency = 1
-	note.Position = UDim2.fromOffset(8, 106)
-	note.Size = UDim2.new(1, -16, 0, 18)
-	note.Text = if food.mutation then `{food.mutation} chance up` else ""
+	note.Position = UDim2.fromOffset(8, 78)
+	note.Size = UDim2.new(1, -16, 0, 46)
+	local meal = food.meal
+	local lines = {}
+	if meal then
+		table.insert(lines, `{meal.name}: {meal.text}, {meal.seconds // 60} min`)
+	end
+	if food.mutation then
+		table.insert(lines, `{food.mutation} chance up`)
+	end
+	note.Text = table.concat(lines, "\n")
+	note.TextWrapped = true
 	note.Font = Enum.Font.FredokaOne
 	note.TextColor3 = SHOP.MutedColor
 	note.TextScaled = true
@@ -359,19 +440,23 @@ local function buildFoodCard(foodId: string, food: Types.FoodDef)
 
 	local buttons = Instance.new("Frame")
 	buttons.BackgroundTransparency = 1
-	buttons.Position = UDim2.fromOffset(8, 132)
-	buttons.Size = UDim2.new(1, -16, 1, -140)
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
+	buttons.Position = UDim2.fromOffset(8, 130)
+	buttons.Size = UDim2.new(1, -16, 1, -138)
+	-- Two by two, so each stays big enough to tap on a phone.
+	local gap = FEED.Shop.ButtonGap
+	local layout = Instance.new("UIGridLayout")
+	layout.CellPadding = UDim2.fromOffset(gap, gap)
+	layout.CellSize = UDim2.new(0.5, -gap / 2, 0.5, -gap / 2)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = buttons
 	buttons.Parent = card
-	for index, count in FEED.Shop.Counts do
-		local price = food.cost * count
+	for index, pack in FEED.Shop.Packs do
+		local count = pack.count
+		local price = FeedMath.packPrice(food.cost, count, FEED.Shop.Packs) or 0
 		buyButton(
 			buttons,
 			index,
-			`{count} for ${Format.abbreviate(price)}`,
+			`x{count}\n${Format.abbreviate(price)}`,
 			SHOP.CashColor,
 			balance("Cash") >= price,
 			function()
@@ -397,6 +482,10 @@ local function refreshCards()
 			buildPackCard(pack)
 			count += 1
 		end
+	elseif activeTab == Config.Passes.Shop.TabName then
+		count = buildPassCards()
+	elseif activeTab == Config.Boosts.Shop.TabName then
+		count = buildBoostCards()
 	elseif activeTab == FEED.Shop.TabName then
 		for foodId, food in Config.Foods do
 			if food.cost > 0 then
@@ -428,13 +517,19 @@ local function setOpen(open: boolean)
 		return
 	end
 	if open then
+		Panel.claim(window)
 		panel.Visible = true
 		panelScale.Scale = SHOP.OpenFromScale
 		TweenService:Create(panelScale, TweenInfo.new(SHOP.OpenSeconds), { Scale = 1 }):Play()
 		refreshCards()
 	else
+		Panel.release(window)
 		panel.Visible = false
 	end
+end
+
+function window.Close(_: any)
+	setOpen(false)
 end
 
 local function build()
@@ -484,7 +579,11 @@ local function build()
 	balanceLabel.TextXAlignment = Enum.TextXAlignment.Right
 	balanceLabel.Parent = panel
 
-	tabList = Instance.new("Frame")
+	tabList = Instance.new("ScrollingFrame")
+	tabList.BorderSizePixel = 0
+	tabList.ScrollBarThickness = 4
+	tabList.CanvasSize = UDim2.new()
+	tabList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	tabList.BackgroundTransparency = 1
 	tabList.Position = UDim2.fromOffset(8, 8)
 	tabList.Size = UDim2.new(SHOP.TabWidth, -8, 1, -16)
@@ -521,7 +620,11 @@ local function build()
 	emptyLabel.Parent = panel
 
 	tabs = categories()
-	table.insert(tabs, FEED.Shop.TabIndex, FEED.Shop.TabName)
+	if FEED.Shop.ShowTab then
+		table.insert(tabs, FEED.Shop.TabIndex, FEED.Shop.TabName)
+	end
+	table.insert(tabs, Config.Boosts.Shop.TabName)
+	table.insert(tabs, Config.Passes.Shop.TabName)
 	table.insert(tabs, SHOP.GemsTabName)
 	for index, category in tabs do
 		local button = Instance.new("TextButton")
@@ -550,15 +653,15 @@ local function onState(delta: Types.StateDelta)
 		owned = delta.owned
 		refreshCards()
 	end
+	if delta.passes then
+		passes = delta.passes
+		refreshCards()
+	end
 	if delta.foods then
 		foods = delta.foods
 		if activeTab == FEED.Shop.TabName then
 			refreshCards()
 		end
-	end
-	if delta.cosmetics then
-		cosmetics = delta.cosmetics
-		refreshCards()
 	end
 end
 
@@ -571,6 +674,7 @@ function ShopController.start()
 	local player = Players.LocalPlayer
 	player:GetAttributeChangedSignal("Cash"):Connect(refreshCards)
 	player:GetAttributeChangedSignal("Gems"):Connect(refreshCards)
+	player:GetAttributeChangedSignal(Config.Speed.TierAttribute):Connect(refreshCards)
 end
 
 return ShopController

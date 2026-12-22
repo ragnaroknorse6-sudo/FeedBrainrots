@@ -9,7 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Combo = require(ReplicatedStorage.Shared.Math.Combo)
 
 local ComboRecipes: { Combo.Recipe } = {
-	-- Needs a Golden Burger (boss or event food), so it can't be bought early.
+	-- Needs a Golden Burger, whose Cash price (Config.Foods) keeps this late.
 	{
 		foods = { "BreadCrumb", "IceCream", "HotSauce", "GoldenBurger" },
 		creatureId = "CroissantinoReale",

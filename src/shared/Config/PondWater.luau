@@ -98,4 +98,45 @@ return {
 
 		LoosePondRadius = 20, -- smaller ponds get no floating log and crate
 	},
+
+	-- Bigger ponds turned to follow the island's edge (server/World/PondUpgrade).
+	Upgrade = {
+		Radius = 60, -- was 51
+		Spill = 40, -- half the lip's width
+		Search = 48, -- how far each side of the lip the island's edge is followed
+		Cliff = 50, -- depth of the rock under the ground that is filled in
+		BridgeLength = 134,
+		RootHeight = 3, -- a trunk's points this near the water are its foot
+		RootBank = 5, -- flat ground kept round a tree that stands in the pond
+		-- Studs each end of the bridge stands back from the pond's middle, away from
+		-- the falls (first the end on the right, facing the falls), and how far the
+		-- whole bridge moves towards that right end: to miss the trees
+		-- and bushes baked into the island. Below zero is the other way.
+		Inland = {
+			Arena1 = {
+				Pond1 = { 0, 22 },
+				Pond2 = { 22, 0 },
+				Pond3 = { 57, -30, -9 },
+				Pond4 = { 22, 0 },
+			},
+			Arena2 = {
+				Pond1 = { 22, 0 },
+				Pond2 = { 22, 0 },
+				Pond3 = { 0, 22 },
+				Pond4 = { 57, -30, -9 },
+			},
+			Arena3 = {
+				Pond1 = { 0, 22 },
+				Pond2 = { 57, -30, -9 },
+				Pond3 = { 22, 0 },
+				Pond4 = { 22, 0 },
+			},
+		},
+		OldOverhang = 9, -- how far the plank bridge ran past the water
+		LandingGap = 4, -- from the new bridge's end to its first stone
+		BridgeHalf = 19, -- half the arched bridge and a margin, kept clear of rocks
+		PierAlong = 16, -- its stone piers, from the pond's middle
+		PierAcross = 34,
+		PierClear = 11, -- no lily pads this close to them
+	},
 }

@@ -73,6 +73,7 @@ end
 
 local function refresh()
 	hudButton:SetText(if count > 0 then `{LOOK.ButtonText} ({count})` else LOOK.ButtonText)
+	hudButton:SetDot(count > 0)
 	hudButton:SetColor(if count > 0 then LOOK.ReadyColor else LOOK.ButtonColor)
 	spinButton:SetEnabled(count > 0 and not spinning)
 	spinButton:SetText(

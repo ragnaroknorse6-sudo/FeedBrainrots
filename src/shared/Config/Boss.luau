@@ -7,6 +7,7 @@
 -- Placeholder numbers to tune; ModelId 0 = a placeholder burger of parts.
 
 return {
+	ModelName = "BossBrainrot", -- the model in the world
 	EventId = "BossBrainrot",
 	HungerPerPlayer = 1_000_000, -- design: 1M x players in the server at spawn
 	XpMult = 1, -- hunger per food XP

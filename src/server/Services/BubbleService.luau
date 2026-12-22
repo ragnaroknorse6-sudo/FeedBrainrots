@@ -44,6 +44,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
+local Availability = require(ReplicatedStorage.Shared.Math.Availability)
 local BubblePath = require(ReplicatedStorage.Shared.Math.BubblePath)
 local BubbleRoll = require(ReplicatedStorage.Shared.Math.BubbleRoll)
 local BubbleSpec = require(ReplicatedStorage.Shared.Math.BubbleSpec)
@@ -57,6 +58,7 @@ local DataService = require(ServerScriptService.Server.Services.DataService)
 local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
+local Moments = require(ServerScriptService.Server.Services.Moments)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local PlaceholderGenerator = require(ServerScriptService.Server.World.PlaceholderGenerator)
 
@@ -86,6 +88,7 @@ type Wave = {
 }
 
 local BUBBLES = Config.Bubbles
+local LUCK = Config.Boosts
 local CONTRACT = BUBBLES.Generator
 local WORLD = Config.World
 local LIFETIME = BubblePath.lifetime(BUBBLES.Path)
@@ -93,7 +96,7 @@ local LIFETIME = BubblePath.lifetime(BUBBLES.Path)
 local BubbleService = {}
 
 local rng = Random.new()
-local entries: { BubbleRoll.Entry } = {} -- rarities that have creatures
+local entries: { BubbleRoll.Entry } = {} -- rarities that have creatures out now
 local skinIds: { string } = {}
 
 local generators: { Generator } = {}
@@ -107,10 +110,16 @@ local nextBubbleId = 0
 
 -- Setup ------------------------------------------------------------------------
 
--- The rarities a bubble can hold, and the skins it can wear.
-local function buildTables()
+-- The rarities a bubble can hold today. Limited-time creatures come and go
+-- with their dates (6.7b), so this runs again now and then.
+local function buildEntries()
+	local now = os.time()
+	local built: { BubbleRoll.Entry } = {}
 	local byRarity: { [string]: { string } } = {}
 	for creatureId, def in Config.Creatures do
+		if not Availability.isOpen(def, now) then
+			continue
+		end
 		local list = byRarity[def.rarity]
 		if list == nil then
 			list = {}
@@ -124,7 +133,7 @@ local function buildTables()
 		-- A rarity with no creatures can't fill a bubble, so it never rolls.
 		if creatures and def.spawnWeight > 0 then
 			table.sort(creatures)
-			table.insert(entries, {
+			table.insert(built, {
 				id = id :: string,
 				order = def.order,
 				weight = def.spawnWeight,
@@ -132,11 +141,24 @@ local function buildTables()
 			})
 		end
 	end
-	table.sort(entries, function(a, b)
+	table.sort(built, function(a, b)
 		return a.order < b.order
 	end)
-	assert(#entries > 0, "[BubbleService] no rarity can spawn: check Config.Rarities and Creatures")
+	assert(#built > 0, "[BubbleService] no rarity can spawn: check Config.Rarities and Creatures")
+	entries = built
+end
 
+-- What this moment's bubbles roll from: the running event, then Server Luck.
+local function currentEntries(): { BubbleRoll.Entry }
+	local list = EventModifiers.rarityEntries(entries, EventModifiers.current())
+	local luckUntil = ReplicatedStorage:GetAttribute(LUCK.LuckAttribute)
+	if typeof(luckUntil) == "number" and luckUntil > Workspace:GetServerTimeNow() then
+		return EventModifiers.withLuck(list, LUCK.LuckMult)
+	end
+	return list
+end
+
+local function buildSkins()
 	for id in Config.BubbleSkins do
 		table.insert(skinIds, id)
 	end
@@ -275,14 +297,7 @@ local function spawnBubble(generator: Generator, spawnTime: number)
 		end
 	end
 	local forced: string? = DebugService.takeForcedRarity()
-	local spawn = BubbleRoll.spawn(
-		rng,
-		EventModifiers.rarityEntries(entries, currentEventId()),
-		Config.Pop,
-		skinIds,
-		aurasAlive,
-		forced
-	)
+	local spawn = BubbleRoll.spawn(rng, currentEntries(), Config.Pop, skinIds, aurasAlive, forced)
 	nextBubbleId += 1
 	local origin = generator.nozzle.WorldCFrame
 	local payload = BubbleRoll.payload(spawn, nextBubbleId, generator.id, spawnTime, origin)
@@ -312,6 +327,19 @@ local function nearestBubble(position: Vector3): number?
 	return best
 end
 
+-- An aura bubble got away: offer a better weapon to those who watched (5.4a).
+local function auraEscaped(from: Vector3)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if
+			character
+			and (character:GetPivot().Position - from).Magnitude <= Config.Offers.AuraRange
+		then
+			Moments.report(player, "AuraEscaped")
+		end
+	end
+end
+
 -- Per frame ----------------------------------------------------------------------
 
 local function step()
@@ -321,6 +349,9 @@ local function step()
 	local index = 1
 	while index <= #live do
 		if now >= live[index].expiresAt then
+			if live[index].payload.aura then
+				auraEscaped(live[index].payload.origin.Position)
+			end
 			live[index] = live[#live]
 			live[#live] = nil
 		else
@@ -435,7 +466,7 @@ function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 		end
 		local result = BubbleRoll.pop(
 			rng,
-			EventModifiers.rarityEntries(entries, currentEventId()),
+			currentEntries(),
 			Config.Pop,
 			EventModifiers.mutations(Config.Mutations, currentEventId()),
 			bubble.rarity,
@@ -480,7 +511,8 @@ end
 
 function BubbleService.init()
 	BubblePath.validate(BUBBLES.Path)
-	buildTables()
+	buildEntries()
+	buildSkins()
 	shareCreatureModels()
 end
 
@@ -505,6 +537,10 @@ function BubbleService.start()
 	Players.PlayerAdded:Connect(sendSnapshot)
 	DebugService.PopRequested:Connect(popNearest)
 	RunService.Heartbeat:Connect(step)
+	while true do
+		task.wait(BUBBLES.PoolRefreshSeconds)
+		buildEntries()
+	end
 end
 
 return BubbleService

@@ -49,6 +49,16 @@ local Monetization: {
 			-- Random contents: SpinService refuses it where PolicyService says so.
 			ExtraSpin = { name = "Extra Spin", robux = 15 },
 			OfflineDouble = { name = "2x Offline Cash", robux = 10 },
+			-- The Boosts tab (5.2): what each gives is in Config.Boosts.
+			BaseLock = { name = "Base Lock (60 s)", robux = 25, order = 1 },
+			LuckyFood = { name = "5 Lucky Tacos (3x mutations)", robux = 25, order = 2 },
+			GoldenBurger = { name = "Golden Burger", robux = 25, order = 3 },
+			CashSmall = { name = "Bag of Cash", robux = 25, order = 4 },
+			CashMedium = { name = "Chest of Cash", robux = 99, order = 5 },
+			CashLarge = { name = "Vault of Cash", robux = 199, order = 6 },
+			ServerLuck = { name = "Server Luck x2 (15 min)", robux = 49, order = 7 },
+			-- Sold by its popup only (5.3g).
+			StarterPack = { name = "Starter Pack", robux = 49 },
 		},
 		-- A saved choice older than this is ignored: the receipt then pays Gems.
 		IntentSeconds = 900,

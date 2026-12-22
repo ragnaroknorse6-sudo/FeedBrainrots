@@ -1,0 +1,178 @@
+{
+  "asset": "FOOD_TACO_V02",
+  "root": {
+    "id": "FOOD_TACO_V02_MAIN",
+    "object": "FOOD_TACO_V02_MAIN",
+    "type": "Empty",
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  "units": "1 Blender unit = 1 Roblox stud; X length, Y thickness, Z up",
+  "overall_dimensions_studs": [
+    1.4757,
+    0.7745,
+    0.967
+  ],
+  "retired": [
+    {
+      "id": "FOOD_TACO_V02_SHELL_STUDS",
+      "object": "TACO_SHELL_STUDS",
+      "status": "retired: smooth shell requested; never reuse this ID"
+    }
+  ],
+  "min_z": 0.0,
+  "visible_triangles": 5568,
+  "textures": [
+    "textures/FOOD_TACO_V02_Color.png",
+    "textures/FOOD_TACO_V02_Roughness.png"
+  ],
+  "components": [
+    {
+      "id": "FOOD_TACO_V02_SHELL",
+      "object": "TACO_SHELL",
+      "collection": "FOOD_ITEM_TACO_V02/SHELL",
+      "mesh": "FOOD_TACO_V02_SHELL",
+      "triangles": 1596,
+      "dimensions_studs": [
+        1.38,
+        0.7745,
+        0.78
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fbx": "components/TACO_SHELL.fbx",
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "source_materials_baked_into_atlas": [
+        "MAT_TACO_SHELL_YELLOW",
+        "MAT_TACO_SHELL_BAND",
+        "MAT_TACO_SHELL_RIM"
+      ]
+    },
+    {
+      "id": "FOOD_TACO_V02_LETTUCE",
+      "object": "TACO_LETTUCE",
+      "collection": "FOOD_ITEM_TACO_V02/LETTUCE",
+      "mesh": "FOOD_TACO_V02_LETTUCE",
+      "triangles": 1192,
+      "dimensions_studs": [
+        1.4619,
+        0.7031,
+        0.4686
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fbx": "components/TACO_LETTUCE.fbx",
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "source_materials_baked_into_atlas": [
+        "MAT_TACO_LETTUCE_GREEN"
+      ]
+    },
+    {
+      "id": "FOOD_TACO_V02_MEAT",
+      "object": "TACO_MEAT_FILLING",
+      "collection": "FOOD_ITEM_TACO_V02/MEAT",
+      "mesh": "FOOD_TACO_V02_MEAT",
+      "triangles": 1712,
+      "dimensions_studs": [
+        1.4679,
+        0.6017,
+        0.7542
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fbx": "components/TACO_MEAT_FILLING.fbx",
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "source_materials_baked_into_atlas": [
+        "MAT_TACO_MEAT_DARK",
+        "MAT_TACO_MEAT_LIGHT",
+        "MAT_TACO_MEAT_MID"
+      ]
+    },
+    {
+      "id": "FOOD_TACO_V02_SAUCE",
+      "object": "TACO_SAUCE",
+      "collection": "FOOD_ITEM_TACO_V02/SAUCE",
+      "mesh": "FOOD_TACO_V02_SAUCE",
+      "triangles": 876,
+      "dimensions_studs": [
+        1.28,
+        0.3685,
+        0.4784
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fbx": "components/TACO_SAUCE.fbx",
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "source_materials_baked_into_atlas": [
+        "MAT_TACO_SAUCE_RED"
+      ]
+    },
+    {
+      "id": "FOOD_TACO_V02_DECORATION",
+      "object": "TACO_DECORATION",
+      "collection": "FOOD_ITEM_TACO_V02/DECORATION",
+      "mesh": "FOOD_TACO_V02_DECORATION",
+      "triangles": 192,
+      "dimensions_studs": [
+        0.9551,
+        0.6988,
+        0.3157
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fbx": "components/TACO_DECORATION.fbx",
+      "materials": [
+        "MAT_TACO_ATLAS"
+      ],
+      "source_materials_baked_into_atlas": [
+        "MAT_TACO_TOAST_YELLOW"
+      ]
+    },
+    {
+      "id": "FOOD_TACO_V02_COLLISION",
+      "object": "TACO_COLLISION",
+      "collection": "FOOD_ITEM_TACO_V02/COLLISION",
+      "mesh": "FOOD_TACO_V02_COLLISION",
+      "triangles": 68,
+      "dimensions_studs": [
+        1.4923,
+        0.7875,
+        0.9751
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fbx": "collision/TACO_COLLISION.fbx",
+      "materials": [],
+      "source_materials_baked_into_atlas": []
+    }
+  ]
+}

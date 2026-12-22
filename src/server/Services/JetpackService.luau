@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Inventory = require(ReplicatedStorage.Shared.Math.Inventory)
 local Net = require(ReplicatedStorage.Shared.Net)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 
@@ -19,20 +20,22 @@ local JETPACK = Config.Jetpack
 local FLYING = Config.Drop.FlyingAttribute
 local FUEL_EPSILON = 0.02 -- fuel changes smaller than this aren't sent
 
-type State = { on: boolean, fuel: number, sent: number }
+type State = { on: boolean, fuel: number, sent: number, tier: number }
 
 local JetpackService = {}
 
 local states: { [Player]: State } = {}
 
--- The best jetpack the player owns: its index in Config.Jetpack.Items, or 0.
+-- The jetpack the player flies: its index in Config.Jetpack.Items, or 0. The
+-- one they equipped, or the best they own if they never chose.
 function JetpackService.tierOf(player: Player): number
-	for index = #JETPACK.Items, 1, -1 do
-		if DataService.owns(player, JETPACK.Items[index].id) then
-			return index
-		end
+	local data = DataService.getData(player)
+	if data == nil then
+		return 0
 	end
-	return 0
+	return Inventory.jetpackTier(JETPACK.Items, function(id: string): boolean
+		return DataService.owns(player, id)
+	end, data.cosmetics.jetpack)
 end
 
 local function humanoidOf(player: Player): Humanoid?
@@ -65,6 +68,7 @@ local function syncTier(player: Player)
 		return
 	end
 	local tier = JetpackService.tierOf(player)
+	state.tier = tier
 	player:SetAttribute(JETPACK.TierAttribute, tier)
 	if tier == 0 and state.on then
 		setOn(player, state, false)
@@ -96,9 +100,8 @@ end
 
 local function step(dt: number)
 	for player, state in states do
-		local tier = JetpackService.tierOf(player)
 		if state.on then
-			local def = JETPACK.Items[tier]
+			local def = JETPACK.Items[state.tier]
 			local humanoid = humanoidOf(player)
 			if def == nil or humanoid == nil then
 				setOn(player, state, false)
@@ -118,9 +121,18 @@ local function step(dt: number)
 	end
 end
 
+-- A meal (Config.Eat): `amount` of a full tank.
+function JetpackService.addFuel(player: Player, amount: number)
+	local state = states[player]
+	if state then
+		state.fuel = math.min(1, state.fuel + amount)
+		publish(player, state, true)
+	end
+end
+
 function JetpackService.init()
 	DataService.ProfileLoaded:Connect(function(player: Player)
-		local state: State = { on = false, fuel = 1, sent = 1 }
+		local state: State = { on = false, fuel = 1, sent = 1, tier = 0 }
 		states[player] = state
 		syncTier(player)
 		publish(player, state, true)
@@ -128,7 +140,20 @@ function JetpackService.init()
 			state.on = false
 		end)
 	end)
-	DataService.ItemGranted:Connect(syncTier)
+	DataService.ItemGranted:Connect(function(player: Player, id: string)
+		-- A new jetpack better than the one in use is put on, as before.
+		for tier, item in JETPACK.Items do
+			if item.id == id and tier > JetpackService.tierOf(player) then
+				DataService.setCosmetic(player, JETPACK.EquipSlot, id)
+			end
+		end
+		syncTier(player)
+	end)
+	DataService.CosmeticChanged:Connect(function(player: Player, slot: string)
+		if slot == JETPACK.EquipSlot then
+			syncTier(player)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		states[player] = nil
 	end)

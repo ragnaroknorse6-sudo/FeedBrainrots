@@ -17,6 +17,7 @@ local BubbleRoll = require(ReplicatedStorage.Shared.Math.BubbleRoll)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
 local GrowthMath = require(ReplicatedStorage.Shared.Math.Growth)
+local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Mutation = require(ReplicatedStorage.Shared.Math.Mutation)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
@@ -39,7 +40,7 @@ local forcedMutation: string? = nil -- Studio debug: the next level-up rolls thi
 -- Mutations (step 2.11a) -----------------------------------------------------
 
 -- One roll per level gained: the base chances, raised by the running event and
--- by the food that caused the level-up. A creature has one mutation; only a
+-- by the food that caused the level-up or the creature's meal. A creature has one mutation; only a
 -- better one replaces it.
 local function rollMutation(
 	owner: Player,
@@ -50,7 +51,8 @@ local function rollMutation(
 )
 	local chances = Mutation.withFood(
 		EventModifiers.mutations(Config.Mutations, EventModifiers.current()),
-		if foodId then Config.Foods[foodId] else nil
+		if foodId then Config.Foods[foodId] else nil,
+		1 + Meal.bonus(record, "luck")
 	)
 	local best: string? = nil
 	for _ = 1, rolls do

@@ -1,7 +1,7 @@
 --!strict
 -- What a player may do to one of their own creatures from its card (4.5b) or
 -- the creature list (C4): the CreatureAction remote. The client names only the
--- action and the creature; PlotService and FeedService check everything else.
+-- action, the creature and the food to feed; PlotService and FeedService check everything else.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -14,9 +14,11 @@ local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
 local MAX_UID_LENGTH = 64
 
-local ACTIONS: { [string]: (Player, string) -> boolean } = {
-	Sell = PlotService.sellCreature,
-	Feed = FeedService.feedBest,
+local ACTIONS: { [string]: (Player, string, string?) -> boolean } = {
+	Sell = function(player: Player, uid: string): boolean
+		return PlotService.sellCreature(player, uid)
+	end,
+	Feed = FeedService.feedByHand,
 }
 
 local CreatureActionService = {}
@@ -30,6 +32,10 @@ local function isCreatureAction(value: unknown): boolean
 		and ACTIONS[payload.action] ~= nil
 		and typeof(payload.uid) == "string"
 		and #payload.uid <= MAX_UID_LENGTH
+		and (
+			payload.foodId == nil
+			or (typeof(payload.foodId) == "string" and Config.Foods[payload.foodId :: any] ~= nil)
+		)
 end
 
 function CreatureActionService.init()
@@ -38,7 +44,7 @@ function CreatureActionService.init()
 		burst = Config.Collection.ActionBurst,
 		validate = isCreatureAction,
 	}, function(player: Player, payload: Types.CreatureActionPayload)
-		ACTIONS[payload.action](player, payload.uid)
+		ACTIONS[payload.action](player, payload.uid, payload.foodId)
 	end)
 end
 

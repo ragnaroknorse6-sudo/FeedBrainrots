@@ -12,6 +12,7 @@
 -- TextureID so the colour shows. Parts that match nothing are untouched.
 
 local CollectionService = game:GetService("CollectionService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(script.Parent.Config)
 local Types = require(script.Parent.Types)
@@ -80,6 +81,16 @@ function CreatureVisuals.setMutation(model: Model, mutation: string?)
 	else
 		CollectionService:RemoveTag(model, Config.MutationFx.Tag)
 	end
+end
+
+-- Server: shows clients a creature's running meal (nil = none).
+function CreatureVisuals.setMeal(model: Model, meal: Types.Meal?)
+	local names = Config.Feed.Meal
+	model:SetAttribute(
+		names.EndsAtAttribute,
+		if meal then Workspace:GetServerTimeNow() + meal.secondsLeft else nil
+	)
+	model:SetAttribute(names.FoodAttribute, if meal then meal.foodId else nil)
 end
 
 return CreatureVisuals

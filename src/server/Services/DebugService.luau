@@ -16,6 +16,10 @@
 --   ForceEvent { eventId }           starts that event now (3.4e)
 --   EndEvent {}                      ends the running event
 --   FeedBoss {}                      fills Config.Boss.DebugFillShare of the boss bar
+--   LevelAll    {}                   every base creature gains one level
+--   GivePass    { passId }           turns a game pass on or off until the rejoin
+--   UseBoost    { consumableId }     applies a one-use purchase for free
+--   ShowOffer   { moment }           shows that smart offer now
 --   FillPlots   { "ridge" | "all" }  dummy plots on the free sockets of your arena or all
 --   ClearPlots  {}                   empties the dummy plots
 --   PopNearest  {}                   pops the bubble nearest the player
@@ -49,6 +53,9 @@ local LoginService = require(ServerScriptService.Server.Services.LoginService)
 local OfflineService = require(ServerScriptService.Server.Services.OfflineService)
 local QuestService = require(ServerScriptService.Server.Services.QuestService)
 local SpinService = require(ServerScriptService.Server.Services.SpinService)
+local OfferService = require(ServerScriptService.Server.Services.OfferService)
+local PassService = require(ServerScriptService.Server.Services.PassService)
+local PurchaseService = require(ServerScriptService.Server.Services.PurchaseService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
 type RarityId = Types.RarityId
@@ -86,6 +93,18 @@ end
 -- One checker per command. Each gets the args array and returns true only
 -- if the args are exactly right.
 local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
+	LevelAll = function(args)
+		return #args == 0
+	end,
+	GivePass = function(args)
+		return typeof(args[1]) == "string" and Config.Passes.Passes[args[1]] ~= nil
+	end,
+	UseBoost = function(args)
+		return typeof(args[1]) == "string" and Config.Monetization.Consumables[args[1]] ~= nil
+	end,
+	ShowOffer = function(args)
+		return typeof(args[1]) == "string" and Config.Offers.Moments[args[1]] ~= nil
+	end,
 	GiveCash = function(args)
 		local amount = args[1]
 		return #args == 1
@@ -264,6 +283,19 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 	elseif cmd == "EndEvent" then
 		EventService.stop()
 		print(`[DebugService] {player.Name} ended the event`)
+	elseif cmd == "LevelAll" then
+		FeedService.debugLevelAll(player)
+		print(`[DebugService] {player.Name} levelled every creature up`)
+	elseif cmd == "GivePass" then
+		local id = args[1] :: string
+		local owned = not DataService.hasPass(player, id)
+		PassService.set(player, id, owned)
+		print(`[DebugService] {player.Name} pass {id}: {owned}`)
+	elseif cmd == "UseBoost" then
+		local used = PurchaseService.debugApply(player, args[1] :: string)
+		print(`[DebugService] {player.Name} boost {args[1]}: {used}`)
+	elseif cmd == "ShowOffer" then
+		OfferService.show(player, args[1] :: string, true)
 	elseif cmd == "FeedBoss" then
 		BossService.debugFeed(player)
 		print(`[DebugService] {player.Name} fed the boss`)

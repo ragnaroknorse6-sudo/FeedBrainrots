@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 export type ClientToServer =
 	"ThrowFood"
 	| "EquipFood"
+	| "EatFood"
 	| "Dash"
 	| "BuyShopItem"
 	| "BuyGemPack"
@@ -47,6 +48,7 @@ export type ClientToServer =
 	| "DefenceAction"
 	| "BuyBoost"
 	| "BuyFood"
+	| "BuyPass"
 
 export type ServerToClient =
 	"StateDelta"
@@ -69,6 +71,7 @@ export type ServerToClient =
 	| "CapsuleSpawned"
 	| "CapsuleRemoved"
 	| "Knockback"
+	| "Offer"
 
 export type RemoteName = ClientToServer | ServerToClient
 export type Direction = "ClientToServer" | "ServerToClient"
@@ -77,6 +80,7 @@ export type Direction = "ClientToServer" | "ServerToClient"
 local CLIENT_TO_SERVER: { ClientToServer } = {
 	"ThrowFood",
 	"EquipFood",
+	"EatFood",
 	"Dash",
 	"BuyShopItem",
 	"BuyGemPack",
@@ -105,6 +109,7 @@ local CLIENT_TO_SERVER: { ClientToServer } = {
 	"DefenceAction",
 	"BuyBoost",
 	"BuyFood",
+	"BuyPass",
 }
 
 -- Server -> client messages.
@@ -129,6 +134,7 @@ local SERVER_TO_CLIENT: { ServerToClient } = {
 	"CapsuleSpawned",
 	"CapsuleRemoved",
 	"Knockback",
+	"Offer",
 }
 
 local directions: { [string]: Direction } = {}

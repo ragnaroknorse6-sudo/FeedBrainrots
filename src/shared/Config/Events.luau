@@ -112,9 +112,7 @@ return {
 		DropHeight = 60, -- studs above the player
 		LifeSeconds = 12,
 		MaxLive = 60, -- server-wide
-		Size = Vector3.new(1.6, 1.2, 1.6),
-		Color = Color3.fromRGB(240, 180, 60),
-		ModelId = 0, -- placeholder until the 2.6a taco model exists
+		Scale = 1.5, -- times the taco in a hand
 		PickupRange = 5, -- studs from the root, checked by the server
 		CheckSeconds = 0.25,
 	},

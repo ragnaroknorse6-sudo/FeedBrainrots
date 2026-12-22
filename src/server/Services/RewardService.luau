@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Availability = require(ReplicatedStorage.Shared.Math.Availability)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
@@ -23,7 +24,7 @@ local random = Random.new()
 local function pickCreature(rarity: string?): string
 	local ids: { string } = {}
 	for id, def in Config.Creatures do
-		if def.rarity == rarity then
+		if def.rarity == rarity and Availability.isOpen(def, os.time()) then
 			table.insert(ids, id)
 		end
 	end
@@ -53,9 +54,9 @@ function RewardService.grant(player: Player, reward: Types.Reward, creatureId: s
 	if reward.kind == "Income" then
 		local seconds = (reward.minutes or 0) * SECONDS_PER_MINUTE
 		local cash = math.max(IncomeService.baseRate(data) * seconds, reward.minCash or 0)
-		DataService.addCash(player, cash)
+		DataService.addCash(player, cash, "Reward")
 	elseif reward.kind == "Gems" then
-		DataService.addGems(player, reward.count or 0)
+		DataService.addGems(player, reward.count or 0, "Reward")
 	elseif reward.kind == "Spins" then
 		DataService.addSpins(player, reward.count or 0)
 		StateService.markDirty(player, "spins")

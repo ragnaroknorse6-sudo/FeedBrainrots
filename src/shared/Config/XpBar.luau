@@ -8,6 +8,9 @@ return {
 	MarginStuds = 1.2, -- above the creature's top
 	LevelWidth = 52, -- px, the "Lv 3" badge
 	BarHeight = 16, -- px
+	MealHeight = 22, -- px, the running meal's line above the bar
+	MealGap = 2, -- px
+	MealRefreshSeconds = 1,
 	FillSeconds = 0.25, -- the bar's ease to a new value
 	RefreshAfterGrowSeconds = 0.1, -- extra wait after the size tween before re-placing
 	LevelText = "Lv %d",

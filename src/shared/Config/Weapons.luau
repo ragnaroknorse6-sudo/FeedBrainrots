@@ -3,6 +3,7 @@
 -- rate, charge and draw numbers come with C2 and C3.
 
 return {
+	IdAttribute = "WeaponId", -- on a weapon Tool: its Config.Catalog id
 	Default = "BubbleBlaster", -- held by a new player
 
 	-- Shots. The client sends weapon, aim direction and time only.

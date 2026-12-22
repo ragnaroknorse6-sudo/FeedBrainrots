@@ -2,6 +2,7 @@
 -- Creature Index rules (step 4.4). Pure: the caller passes the creatures and
 -- what the player has found.
 
+local Availability = require(script.Parent.Availability)
 local Types = require(script.Parent.Parent.Types)
 
 type Creatures = { [string]: Types.CreatureDef }
@@ -50,7 +51,8 @@ function Index.progress(
 ): (number, number)
 	local found, total = 0, 0
 	for id, def in creatures do
-		if def.rarity == rarity then
+		-- A limited-time creature is a bonus: it must not block the row.
+		if def.rarity == rarity and not Availability.isLimited(def) then
 			total += 1
 			if discovered[id] then
 				found += 1

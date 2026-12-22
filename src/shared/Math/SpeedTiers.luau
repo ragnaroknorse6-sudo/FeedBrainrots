@@ -70,4 +70,15 @@ function SpeedTiers.allowedDistance(
 	return math.max(walkSpeed * slack, minSpeed) * dt
 end
 
+-- The tier a catalog id sells ("SpeedTier3" = 3), or nil for any other item.
+function SpeedTiers.itemTier(id: string, prefix: string): number?
+	return if id:sub(1, #prefix) == prefix then tonumber(id:sub(#prefix + 1)) else nil
+end
+
+-- Whether `id` sells a tier the player is already at or past.
+function SpeedTiers.reached(id: string, prefix: string, tier: number): boolean
+	local sold = SpeedTiers.itemTier(id, prefix)
+	return sold ~= nil and tier >= sold
+end
+
 return SpeedTiers

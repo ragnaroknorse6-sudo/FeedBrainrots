@@ -31,7 +31,9 @@ local NONE: Resolved = table.freeze({
 })
 
 local resolved: { [string]: Resolved } = {}
-local entryCache: { [any]: { [string]: any } } = {}
+local WEAK = { __mode = "k" }
+local entryCache: { [any]: { [string]: any } } = setmetatable({}, WEAK) :: any
+local luckCache: { [any]: any } = setmetatable({}, WEAK) :: any
 local mutationCache: { [any]: { [string]: any } } = {}
 
 function EventModifiers.current(): string?
@@ -88,6 +90,23 @@ function EventModifiers.rarityEntries<T>(entries: { T }, eventId: string?): { T 
 	end
 	byEvent[eventId] = scaled
 	return scaled :: any
+end
+
+-- `entries` with the rarer ones' weights x `mult` (Server Luck, 5.2).
+function EventModifiers.withLuck<T>(entries: { T }, mult: number): { T }
+	local hit = luckCache[entries]
+	if hit == nil then
+		hit = {}
+		for _, entry in entries do
+			local copy = table.clone(entry :: any)
+			if copy.order >= Events.RareMinOrder then
+				copy.weight *= mult
+			end
+			table.insert(hit, copy)
+		end
+		luckCache[entries] = hit
+	end
+	return hit :: any
 end
 
 -- `base` is Config.Mutations: id -> { chance, ... }.

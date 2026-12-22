@@ -19,7 +19,7 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 9
+PlayerSchema.VERSION = 12
 
 -- MIGRATIONS[v] upgrades a profile from version v to v + 1.
 PlayerSchema.MIGRATIONS = {
@@ -31,6 +31,20 @@ PlayerSchema.MIGRATIONS = {
 	-- v2 -> v3 (E1): total play time, for the free-Gems curve.
 	[2] = function(data: any)
 		data.playtime.totalSeconds = data.playtime.totalSeconds or 0
+		return data
+	end,
+	-- v11 -> v12: cosmetics.jetpack. Optional: nil flies the best one owned.
+	[11] = function(data: any)
+		return data
+	end,
+	-- v10 -> v11: creatures may hold a meal. Optional, so old ones have none.
+	[10] = function(data: any)
+		return data
+	end,
+	-- v9 -> v10 (5.3, 6.6e): Starter Pack, daily perks and weekly rewards.
+	[9] = function(data: any)
+		data.perks = data.perks
+			or { starterBought = false, vipDay = 0, premiumDay = 0, weeklyPaid = 0 }
 		return data
 	end,
 	-- v8 -> v9 (6.1, 6.2): the savable streak and uncollected offline cash.
@@ -136,6 +150,7 @@ local DEFAULTS: PlayerData = deepFreeze({
 		tutorialStep = 0,
 		lastSeenVersion = "",
 	},
+	perks = { starterBought = false, vipDay = 0, premiumDay = 0, weeklyPaid = 0 },
 	firstJoin = 0,
 })
 

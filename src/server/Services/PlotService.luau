@@ -39,6 +39,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local GemService = require(ServerScriptService.Server.Services.GemService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
+local Moments = require(ServerScriptService.Server.Services.Moments)
 local StateService = require(ServerScriptService.Server.Services.StateService)
 
 type CreatureRecord = Types.CreatureRecord
@@ -84,6 +85,7 @@ local function slotCountFor(data: PlayerData): number
 		SLOTS.startSlots
 			+ SLOTS.slotsPerLevel * data.upgrades.slots
 			+ Rebirth.slotBonus(data.rebirths, Config.Rebirths)
+			+ if data.passes.ExtraSlots then Config.Passes.Passes.ExtraSlots.slots or 0 else 0
 	)
 end
 
@@ -138,6 +140,7 @@ local function buildCreatureModel(record: CreatureRecord, ownerId: number): Mode
 	model:SetAttribute("Level", record.level)
 	model:SetAttribute(Config.XpBar.XpAttribute, record.xp)
 	CreatureVisuals.setMutation(model, record.mutation)
+	CreatureVisuals.setMeal(model, record.meal)
 	model:SetAttribute("OwnerUserId", ownerId)
 	return model
 end
@@ -519,6 +522,7 @@ function PlotService.receiveCreature(
 		return nil, false
 	end
 	creaturesChanged(player)
+	Moments.report(player, "PlotFull")
 	return record, true
 end
 
@@ -651,6 +655,7 @@ function PlotService.transferCreature(from: Player, to: Player, uid: string): bo
 		DataService.addCreature(from, record)
 		return false
 	end
+	record.meal = nil -- a stolen creature loses its meal
 	local old = fromState.creatureModels[uid]
 	fromState.creatureModels[uid] = nil
 	if old then
@@ -682,7 +687,7 @@ function PlotService.sellCreature(player: Player, uid: string): boolean
 	if value == nil or DataService.removeCreature(player, uid) == nil then
 		return false
 	end
-	DataService.addCash(player, value)
+	DataService.addCash(player, value, "Sell")
 	local rarity = if def then Config.Rarities[def.rarity] else nil
 	if rarity then
 		GemService.grant(player, rarity.order * Config.Gems.SellPerTier, "selling", true)
@@ -695,6 +700,16 @@ function PlotService.sellCreature(player: Player, uid: string): boolean
 	creaturesChanged(player)
 	refill(player)
 	return true
+end
+
+-- After a pass changed the slot count (5.3e).
+function PlotService.refreshSlots(player: Player)
+	local state = plots[player]
+	local data = DataService.getData(player)
+	if state and data then
+		setSlotCount(state, slotCountFor(data))
+		refill(player)
+	end
 end
 
 -- Buys the next slot upgrade (+slotsPerLevel slots) at its Config price.
@@ -710,7 +725,7 @@ function PlotService.tryUpgradeSlots(player: Player): (boolean, string?)
 	if price == nil or slotCountFor(data) >= SLOTS.maxSlots then
 		return false, "Max"
 	end
-	if not DataService.trySpend(player, price) then
+	if not DataService.trySpend(player, price, "Slots") then
 		return false, "NoCash"
 	end
 	DataService.addUpgradeLevel(player, "slots")

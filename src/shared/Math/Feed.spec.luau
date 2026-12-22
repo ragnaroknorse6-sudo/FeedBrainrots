@@ -17,6 +17,34 @@ return function(t: any)
 		expect.equal(Feed.best({ Taco = 1, Ice = 1 }, foods, "Taco", 2), "Taco")
 		expect.equal(Feed.best({ Crumb = 1, Ice = 0 }, foods, "Ice", 2), "Crumb")
 		expect.equal(Feed.best({ Old = 3 }, foods, "Taco", 2), nil)
+		local function notIce(id: string): boolean
+			return id ~= "Ice"
+		end
+		expect.equal(Feed.best({ Taco = 1, Ice = 1 }, foods, "Ice", 2, notIce), "Taco")
+	end)
+
+	t.test("the picker goes round the usable foods", function()
+		local order = { "Crumb", "Taco", "Ice" }
+		local function notTaco(id: string): boolean
+			return id ~= "Taco"
+		end
+		expect.equal(Feed.nextFood(order, "Crumb", 1, notTaco), "Ice")
+		expect.equal(Feed.nextFood(order, "Crumb", -1, notTaco), "Ice")
+		expect.equal(Feed.nextFood(order, "Ice", 1, notTaco), "Crumb")
+		expect.equal(
+			Feed.nextFood(order, "Ice", 1, function(id: string): boolean
+				return id == "Ice"
+			end),
+			nil
+		)
+	end)
+
+	t.test("only listed packs have a price", function()
+		local packs = { { count = 1, mult = 1 }, { count = 5, mult = 0.9 } }
+		expect.equal(Feed.packPrice(500, 1, packs), 500)
+		expect.equal(Feed.packPrice(500, 5, packs), 2250)
+		expect.equal(Feed.packPrice(500, 2, packs), nil)
+		expect.equal(Feed.packPrice(500, -1, packs), nil)
 	end)
 
 	t.test("the arc falls under gravity", function()

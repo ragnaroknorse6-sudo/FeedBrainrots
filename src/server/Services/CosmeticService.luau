@@ -1,10 +1,10 @@
 --!strict
--- Equipping trails and weapon skins (step E3). The client sends an intent
+-- Equipping trails, jetpacks and weapon skins (step E3). The client sends an intent
 -- ({ slot, id }); the server checks the player owns the item and that it fits
 -- the slot, saves it, and replicates it: the trail as a player attribute
 -- every client draws, skins by recolouring the weapon Tool on the server.
 --
--- slot: "Trail", or a weapon id for that weapon's skin. id "" empties it.
+-- slot: "Trail", "Jetpack" (JetpackService flies it), or a weapon id for that weapon's skin. id "" empties it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -39,13 +39,17 @@ local function fits(slot: string, id: string): boolean
 	end
 	if slot == COSMETICS.TrailSlot then
 		return item.category == COSMETICS.TrailCategory
+	elseif slot == Config.Jetpack.EquipSlot then
+		return item.category == Config.Jetpack.Category
 	end
 	return item.category == COSMETICS.SkinCategory and item.weapon == slot
 end
 
--- Is `slot` a real slot: "Trail" or a weapon that has skins?
+-- Is `slot` a real slot: "Trail", "Jetpack" or a weapon that has skins?
 local function isSlot(slot: string): boolean
-	return slot == COSMETICS.TrailSlot or table.find(COSMETICS.SkinWeapons, slot) ~= nil
+	return slot == COSMETICS.TrailSlot
+		or slot == Config.Jetpack.EquipSlot
+		or table.find(COSMETICS.SkinWeapons, slot) ~= nil
 end
 
 function CosmeticService.equip(player: Player, slot: string, id: string): boolean

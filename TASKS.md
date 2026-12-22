@@ -150,8 +150,68 @@
 - Playtested solo on a throwaway save: switches by mouse, a typed code, used, unknown, malformed and flooded requests, particles and sounds off and back on.
 - Not tested: settings surviving a rejoin on a real save, a full food bag, phone keyboard and layout.
 
+## All remaining mechanics (2026-12-23)
+- Money: `PassService` (6 passes), `BoostService`, `OfferService` (smart offers), Premium bonus, Shop tabs Boosts and Passes, `TelemetryService`. Schema v10.
+- Social: `TutorialService` (free first creature, 4 steps), `SocialRewardService` (group gift, friend boost, update log), 5 rotating leaderboards with weekly rewards.
+- Running the game: `AdminService` (kick, ban, cash, events), live codes, `WebhookService` (bug reports). Admins: `Config.Events.AdminUserIds`; the owner always is.
+- Polish: loading screen (`src/first`), glow, food trail and splat, eat wobble, banner slide, no shadows on low graphics, sound hooks, HUD buttons close other windows.
+- RESTART ROJO once: `default.project.json` changed, the loading screen is not in Studio until then.
+- Real data: live codes and bans always use the live DataStores, even with `DataMockInStudio`. Leaderboards no longer do.
+- Tested solo on a throwaway save, 202/202 unit tests. NOT tested: a real purchase, 2 players (steal, robbed offer, friend boost), kick/ban/unban, phones and the touch Throw button, a sent webhook, weekly reset, tutorial's last step in order.
+- Left out: Move slot button, VIP lounge (map work). A ban reaches a player on another server at their next join.
+- NEEDED models: Taco (also Lucky Taco, rain), other foods, boss burger, defence items, CroissantinoReale, monthly creature.
+- NEEDED ids: 6 passes, all developer products, group, logo, every `Config.Sounds` entry and music, icons and UI kit PNGs, webhook proxy (`src/server/Data/WebhookUrl.luau`).
+- NEEDED values: prices, boosts, rewards, odds, limited dates, codes.
+
+## Taco model, 2.6a (2026-12-23)
+- Done: assets/food/Taco (build_taco.py, .blend, .fbx, .glb, preview), 1,478 triangles, one 512 texture; copies in Downloads/Brainrot Models/Taco.
+- Code done, NOT playtested: Shared/FoodModels.luau makes food for the hand, throws and Taco Rain; a food without a model stays a coloured ball. Lucky Taco uses the same model.
+- ON HOLD: made without a reference and not imported. WAITING for the user's taco reference, then rebuild from it. Every model: ask for a reference first.
+- After that: import Taco.fbx with the 3D Importer (needs play stopped), put the MeshPart in ReplicatedStorage.FoodModels as Taco, 1.59 studs wide, fold along X; check grip and spin; SAVE THE PLACE.
+
+## Eating + studded taco (2026-12-23)
+- Reference: assets/food/FOOD_ITEM_TACO_V02/reference. Replaces the no-reference taco in assets/food/Taco.
+- Code done: EatService, EatController, Config/Eat, remote EatFood. F / gamepad B / EAT button. Energy (jetpack fuel) is 0 = off until the user sets it; the speed boost is the existing Config.Speed.Boosts.Taco.
+- Approved model: Hunyuan remake (assets/food/FOOD_ITEM_TACO_V02/hy3d/Taco.fbx), imported, in ReplicatedStorage.FoodModels.Taco (place instance, save/publish the place).
+- Playtested solo on a throwaway save: hand, F eat (speed boost), throw, Taco Rain spawn. Not tested: phone, gamepad, 2 players, walking onto a rain taco.
+- TODO: energy value in Config/Eat (0 = off); licence check for Hunyuan3D before release.
+
 ## Floating Waterpark Island (2026-12-23)
 - Plan approved: `docs/waterpark/PRODUCTION_PLAN.md` (78 assets, all in Blender; Studio import and Luau on hold).
 - Stage 1 done: grey block-out (`Master_Island_BLOCKOUT.blend`) and the finished A-frame water wheel with sheets and spin preview, in `Downloads\Brainrot Models\Floating_Waterpark_Project`.
 - Build scripts: `assets/waterpark/` (run with Blender 5.3 in background; the MCP add-on is not needed).
-- Next: user checks layout, scale and style, then stage 2 (terrain, cliffs, river, waterfalls).
+- Enlarged to 400 studs with 8 empty places for hidden content later; old version kept as `Master_Island_BLOCKOUT_240studs.blend`. Fishing dock moved to the calm lower pool.
+- Stage 2 done: `Master_Island.blend` (127k triangles of terrain and water), 9 reusable terrain/water pieces plus the island base, sheets, water flow preview. Scripts: `wp_terrain.py`, `build_terrain.py`, `build_modules.py`.
+- Not done: FBX export, Roblox import, walking test in Roblox.
+- Stage 3 done: 8 bridge assets and `WATERPARK_WATER_WHEEL_V01`; main and log bridges placed in `Master_Island.blend`. Four-way bridge and second wheel are spare variants, not placed. Scripts: `build_bridges.py`, `place_assets.py`.
+- Stage 4 done: 8 slide, diving and tube assets. Dual slide tower, diving platform and 4 tubes placed in `Master_Island.blend`; the enclosed-tube tower is a spare variant. Bank beside the waterfall widened so the diving tower can be reached on foot. Scripts: `build_slides.py`, `wp_timber.py`.
+- Stage 5 done: 8 obstacle assets (two trampolines, jump mats, logs, stones, lily pads, cargo net) placed on the lake. Script: `build_obby.py`. The mat dip is a two-bone rig, played only when a player lands; `_CLIMB_COL` shapes mark where climb trusses go in Roblox.
+- Stage 6 done: 16 social assets (dock, ladder, gear, crate, snacks shop with sign, awning, aircon and counter, picnic table, bench, campfire, seat log) placed on the island. Script: `build_social.py`. Lids, doors and the reel have one-shot actions, stored in their own files and played by script.
+- Stage 7 done: 10 assets (bubble cannon pedestal, barrel, target, projectile; jetpack launch pad, console, charging arm, fuel cell; two assembled sets) placed on the island. Script: `build_tech.py`. Cannon tilt limit for the game: -10 to +25 degrees. Aim, tilt and arm-serve moves are one-shot actions kept in their own files.
+- Stage 8 done: 16 assets (trees, bush, flowers, vine, crystals, crystal rock, signboard, fence, lantern post, water lily, mini island, cloud, four assembled sets) placed; vines added to the path tile. Script: `build_nature.py`. No grey stand-ins left except the 5-stud scale figures.
+- Stage 8 fixes: cave path headroom, dock bucket moved off the walkway, clifftop tree clear of the waterfall rocks, vines hang in front of the cliffs.
+- Stage 9 done: 39 looping clips in `05_Animations/Moving_Parts`, one labelled reel, one island film. Waterfall mist and splash added; lower dock crates stay shut; moving parts listed in ANIMATION_RIGS. Scripts: `render_motion.py`, `render_reel.py`.
+- Stage 10 done: island is 454k triangles (was 493k), 202 collision shapes. Lake and river floor, cliff rocks, stairs, water wheel, tower roof and awning now have collision. Build order: `build_*.py`, then `optimise_assets.py`, then `build_terrain.py`. Not tested in Roblox yet.
+- Stage 11 done: 78 asset FBX files, 8 island FBX files, 40 animation rigs, palette textures, asset list, import guides, Studio setup script. All reopened and checked in Blender.
+- Waterpark import tested in a blank place (`06_Roblox_Studio/Models/Waterpark_Import_Test.rbxl`), 2026-12-23: all 926 pieces match, walking and slides work. Fixed in the setup script: cut-off long names, hard edge on the fading waterfalls. Uploaded 902 meshes and 23 images.
+- Waterpark next: not in the live game yet. Roblox's route-finder needs a jump to cross the bridges (matters for creatures, not players). Not tested: animation rigs, phones. Gameplay scripts not started.
+
+## Arched gazebo bridge and bigger ponds (2026-12-23)
+- All 12 arena ponds: radius 51 to 60, turned to follow the island's edge, gap filled with rock and ground, plank bridge replaced by the arched gazebo bridge.
+- Model and scripts: `assets/waterpark/bridge/` (README has rebuild and import steps); copies in `Downloads\Brainrot Models\ArchedBridge`. Template in Studio: `ServerStorage.ArchedBridge`.
+- Code: `World/PondUpgrade`, `World/ArchedBridge` (+Data), `Config/ArchedBridge`, `Config/PondWater.Upgrade`, `BridgeController` (lanterns 18:00 to 6:30, bunting sway).
+- `WorldDress.apply()` would undo the ponds: run PondUpgrade after it.
+- Playtested solo on a throwaway save: walked across two bridges, railings hold, lanterns light at night, bunting sways. No holes in any pond.
+- Not tested: phones, 2 clients, walking the other ten bridges.
+
+## Food models (2026-12-23)
+- Golden Burger, Ice Cream, Hot Sauce, Bread Crumb built (assets/food/*_V01, FBX in assets/food/bulk_import). Config.Feed.Models set. Imported, in ReplicatedStorage.FoodModels, seen textured in play (save the place). Hot Sauce label hides the S from an angle. REMIND the user: sort foods into tiers.
+
+## Meals and food packs (2026-12-23)
+- Timed food passives on creatures (Math/Meal, Config.Foods[..].meal, Config.Feed.Meal; save v11), new cash prices, shop packs of 1/5/25/50, food picker on the creature card. Not playtested yet.
+- Shop Food tab hidden (Config.Feed.Shop.ShowTab = false): food is to be sold on the island being built. BuyFood remote and packs 1/5/25/50 stay for its stalls.
+
+## Inventory (2026-12-23)
+- Inventory panel (InventoryController, Config.Inventory, Math/Inventory): owned items by category, equip/hold there; the Shop only sells. Jetpacks can be chosen or taken off (cosmetics.jetpack, save v12). Not playtested yet.
+- Speed tiers already reached can no longer be bought (server refuses, card says "Reached"). Still open: BuyFood needs a distance check once the island stalls exist.
+- Inventory playtested solo (hold, equip, unequip, jetpack switch, unowned equip refused, panels close each other). Not tested: phone, skins, owned passes.

@@ -20,6 +20,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pricing = require(ReplicatedStorage.Shared.Math.Pricing)
 local Receipts = require(ReplicatedStorage.Shared.Math.Receipts)
+local SpeedTiers = require(ReplicatedStorage.Shared.Math.SpeedTiers)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 
@@ -38,12 +40,20 @@ export type ConsumableHandler = {
 
 local PurchaseService = {}
 
+-- Fires (player, id, Robux price) once a Robux purchase is granted. Must not yield.
+PurchaseService.Bought = Signal.new() :: Signal.Signal<Player, string, number>
+
 local consumables: { [string]: ConsumableHandler } = {}
 
 -- Called from init() by the service that owns a Config.Monetization.Consumables id.
 function PurchaseService.registerConsumable(id: string, handler: ConsumableHandler)
 	assert(MONEY.Consumables[id], `[PurchaseService] unknown consumable "{id}"`)
 	consumables[id] = handler
+end
+
+function PurchaseService.canUse(player: Player, id: string): boolean
+	local handler = consumables[id]
+	return handler ~= nil and DataService.isLoaded(player) and handler.canUse(player)
 end
 
 -- The price of a catalog item, or nil for an unknown id.
@@ -78,6 +88,13 @@ function PurchaseService.missingRequirement(player: Player, id: string): string?
 	return if required then required.name else needs
 end
 
+-- Whether `id` is a speed tier the player has already reached, so buying it
+-- would change nothing.
+local function isReachedTier(player: Player, id: string): boolean
+	local data = DataService.getData(player)
+	return data ~= nil and SpeedTiers.reached(id, Config.Speed.Ladder.ItemPrefix, data.speedTier)
+end
+
 -- Buys `id` for `currency`. Returns true if the player now owns it because
 -- of this call. Says why not through a Toast.
 function PurchaseService.tryBuy(player: Player, id: string, currency: Currency): boolean
@@ -93,6 +110,9 @@ function PurchaseService.tryBuy(player: Player, id: string, currency: Currency):
 	if DataService.owns(player, id) then
 		return refuse("You already own that.")
 	end
+	if isReachedTier(player, id) then
+		return refuse("You already reached that speed tier.")
+	end
 	local needs = PurchaseService.missingRequirement(player, id)
 	if needs then
 		return refuse(`Buy {needs} first.`)
@@ -102,8 +122,8 @@ function PurchaseService.tryBuy(player: Player, id: string, currency: Currency):
 		return refuse(`That can't be bought with {currency}.`)
 	end
 	local paid = if currency == "Cash"
-		then DataService.trySpend(player, price)
-		else DataService.trySpendGems(player, price)
+		then DataService.trySpend(player, price, "Shop")
+		else DataService.trySpendGems(player, price, "Shop")
 	if not paid then
 		return refuse(`Not enough {currency}.`)
 	end
@@ -195,6 +215,9 @@ function PurchaseService.promptItem(player: Player, id: string)
 	if DataService.owns(player, id) then
 		return refuse("You already own that.")
 	end
+	if isReachedTier(player, id) then
+		return refuse("You already reached that speed tier.")
+	end
 	local needs = PurchaseService.missingRequirement(player, id)
 	if needs then
 		return refuse(`Buy {needs} first.`)
@@ -274,6 +297,9 @@ local function receiptForItem(
 			elseif handler then `{item.name} had nothing to use it on: +{refund} Gems instead.`
 			else `You already had {item.name}: +{refund} Gems instead.`
 		Net.fire(player, "Toast", { text = text })
+		if result == "granted" then
+			PurchaseService.Bought:Fire(player, intent.id, item.robux or 0)
+		end
 	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
@@ -313,8 +339,19 @@ function PurchaseService.processReceipt(info: { [string]: any }): Enum.ProductPu
 	if result == "granted" then
 		DataService.saveNow(player)
 		Net.fire(player, "Toast", { text = `+{gems} Gems. Thank you!` })
+		PurchaseService.Bought:Fire(
+			player,
+			if pack then pack.id else "Fallback",
+			info.CurrencySpent or 0
+		)
 	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+-- Studio only (DebugService): what a paid receipt would do.
+function PurchaseService.debugApply(player: Player, id: string): boolean
+	local handler = consumables[id]
+	return handler ~= nil and DataService.isLoaded(player) and handler.apply(player)
 end
 
 function PurchaseService.init()

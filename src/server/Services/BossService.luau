@@ -83,7 +83,7 @@ end
 -- ModelId 0: a stacked-burger placeholder until the 3.5a model exists.
 local function buildModel(at: CFrame): Model
 	local model = Instance.new("Model")
-	model.Name = "BossBrainrot"
+	model.Name = BOSS.ModelName
 	local s = BOSS.Size
 	layer(model, "BottomBun", s * 0.2, s * 0.1, BOSS.BunColor)
 	layer(model, "Patty", s * 0.15, s * 0.27, BOSS.PattyColor)

@@ -8,6 +8,7 @@
 -- What an instance had before is kept in an attribute on it.
 
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
@@ -26,6 +27,7 @@ local SettingsEffects = {}
 local muted: SoundGroup
 local current: Types.Settings? = nil
 local connections: { RBXScriptConnection } = {}
+local shadowsBefore: boolean? = nil -- while low graphics is on
 
 local function applyParticles(emitter: ParticleEmitter, off: boolean)
 	local before = emitter:GetAttribute(LIFETIME)
@@ -105,6 +107,14 @@ function SettingsEffects.apply(settings: Types.Settings)
 		for _, root in ROOTS do
 			table.insert(connections, root.DescendantAdded:Connect(applyTo))
 		end
+	end
+	-- Low graphics: no shadows either (7.3d).
+	if settings.lowGraphics and shadowsBefore == nil then
+		shadowsBefore = Lighting.GlobalShadows
+		Lighting.GlobalShadows = false
+	elseif not settings.lowGraphics and shadowsBefore ~= nil then
+		Lighting.GlobalShadows = shadowsBefore
+		shadowsBefore = nil
 	end
 	for _, root in ROOTS do
 		for _, item in root:GetDescendants() do

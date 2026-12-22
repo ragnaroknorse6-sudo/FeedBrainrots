@@ -35,6 +35,7 @@ export type Button = {
 	SetText: (self: Button, text: string) -> (),
 	SetColor: (self: Button, color: string) -> (),
 	SetEnabled: (self: Button, enabled: boolean) -> (),
+	SetDot: (self: Button, on: boolean) -> (), -- the red notification dot (4.2b)
 	Shake: (self: Button) -> (),
 	Destroy: (self: Button) -> (),
 }
@@ -136,6 +137,27 @@ end
 function Button.SetEnabled(self: any, enabled: boolean)
 	self._enabled = enabled
 	self.Instance.BackgroundColor3 = if enabled then colorOf(self._color) else THEME.Colors.Grey
+end
+
+function Button.SetDot(self: any, on: boolean)
+	local dot = self._dot
+	if dot == nil then
+		if not on then
+			return
+		end
+		dot = Instance.new("Frame")
+		dot.Name = "Dot"
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.new(1, -4, 0, 4)
+		dot.Size = THEME.Sizes.Dot
+		dot.BackgroundColor3 = THEME.Colors.Red
+		dot.ZIndex = 5
+		Style.corner(dot, UDim.new(1, 0))
+		Style.outline(dot)
+		dot.Parent = self.Instance
+		self._dot = dot
+	end
+	dot.Visible = on
 end
 
 function Button.Shake(self: any)

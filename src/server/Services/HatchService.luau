@@ -21,6 +21,7 @@ local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CarryService = require(ServerScriptService.Server.Services.CarryService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local Moments = require(ServerScriptService.Server.Services.Moments)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local StateService = require(ServerScriptService.Server.Services.StateService)
@@ -70,6 +71,7 @@ local function warnFull(player: Player)
 	if now - (warnedAt[player] or -math.huge) >= Config.Collection.FullWarningSeconds then
 		warnedAt[player] = now
 		toast(player, "Base and stash full! Sell a creature.")
+		Moments.report(player, "PlotFull")
 	end
 end
 

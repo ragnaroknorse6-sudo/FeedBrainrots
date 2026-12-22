@@ -53,4 +53,12 @@ return function(t: any)
 		expect.near(SpeedTiers.allowedDistance(16, 0.5, 1.6, 20), 12.8)
 		expect.near(SpeedTiers.allowedDistance(8, 1, 1.6, 20), 20)
 	end)
+
+	t.test("a tier item counts as reached at or past its tier", function()
+		expect.equal(SpeedTiers.itemTier("SpeedTier12", "SpeedTier"), 12)
+		expect.equal(SpeedTiers.itemTier("SkyBow", "SpeedTier"), nil)
+		expect.equal(SpeedTiers.reached("SpeedTier3", "SpeedTier", 3), true)
+		expect.equal(SpeedTiers.reached("SpeedTier3", "SpeedTier", 2), false)
+		expect.equal(SpeedTiers.reached("SkyBow", "SpeedTier", 16), false)
+	end)
 end

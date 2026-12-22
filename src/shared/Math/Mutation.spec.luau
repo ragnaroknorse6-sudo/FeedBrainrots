@@ -21,6 +21,16 @@ return function(t: any)
 		expect.equal(Mutation.withFood(Config.Mutations, nil), Config.Mutations)
 	end)
 
+	t.test("a Lucky Taco multiplies every chance", function()
+		local lucky = Mutation.withFood(Config.Mutations, Config.Foods.LuckyTaco)
+		for id, def in Config.Mutations do
+			expect.near(lucky[id].chance, def.chance * (Config.Foods.LuckyTaco.mutationMult or 1))
+			local fed = Mutation.withFood(Config.Mutations, Config.Foods.LuckyTaco, 4)
+			expect.near(fed[id].chance, def.chance * 4) -- the higher one, not both
+			expect.equal(lucky[id].incomeMult, def.incomeMult)
+		end
+	end)
+
 	t.test("only a better mutation replaces one", function()
 		expect.truthy(Mutation.isBetter(nil, "Golden", Config.Mutations))
 		expect.truthy(Mutation.isBetter("Golden", "Rainbow", Config.Mutations))

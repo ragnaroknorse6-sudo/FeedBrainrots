@@ -145,9 +145,13 @@ local function targetSpeed(player: Player, humanoid: Humanoid): number
 		speed *= revenge
 	end
 	if character and character:GetAttribute(CARRY.Attribute) ~= nil then
-		speed *= if character:GetAttribute(CARRY.Attribute) == Config.Steal.CarryKind
-			then Config.Steal.SpeedFactor
-			else CARRY.SpeedFactor
+		if character:GetAttribute(CARRY.Attribute) == Config.Steal.CarryKind then
+			-- The stolen creature's meal can slow the thief further (StealService).
+			local slow = character:GetAttribute(Config.Steal.SlowAttribute)
+			speed *= Config.Steal.SpeedFactor * (1 - if typeof(slow) == "number" then slow else 0)
+		else
+			speed *= CARRY.SpeedFactor
+		end
 	end
 	return speed
 end
@@ -217,11 +221,7 @@ end
 
 -- A Robux (catalog) purchase of "SpeedTier<n>" jumps to tier n.
 local function onItemGranted(player: Player, id: string)
-	local prefix = LADDER.ItemPrefix
-	if id:sub(1, #prefix) ~= prefix then
-		return
-	end
-	local tier = tonumber(id:sub(#prefix + 1))
+	local tier = SpeedTiers.itemTier(id, LADDER.ItemPrefix)
 	if tier and tier >= 1 and tier <= LADDER.Count then
 		DataService.raiseSpeedTier(player, tier)
 		applySpeed(player)

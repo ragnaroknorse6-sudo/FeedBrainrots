@@ -61,6 +61,7 @@ local function refresh()
 	end
 	local ready = Login.canClaim(login)
 	hudButton:SetText(if ready then LOOK.ButtonReadyText else LOOK.ButtonText)
+	hudButton:SetDot(ready)
 	hudButton:SetColor(if ready then LOOK.ReadyColor else LOOK.ButtonColor)
 
 	local today = Login.rewardDay(login.streak, #DAYS)

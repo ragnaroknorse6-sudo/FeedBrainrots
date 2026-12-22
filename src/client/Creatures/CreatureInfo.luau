@@ -4,9 +4,11 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Income = require(ReplicatedStorage.Shared.Math.Income)
+local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local TABLES: Income.Tables = {
@@ -14,7 +16,8 @@ local TABLES: Income.Tables = {
 	growth = Config.Growth :: any,
 	mutations = Config.Mutations :: any,
 	rebirths = Config.Rebirths :: any,
-	passMult = Config.Income.PassMult,
+	passMult = 1, -- the server sends passes and friends as one attribute
+	mealMult = Meal.incomeMult,
 }
 
 local CreatureInfo = {}
@@ -27,6 +30,15 @@ end
 function CreatureInfo.isMine(instance: Instance): boolean
 	return instance:IsA("Model")
 		and instance:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId
+end
+
+-- The creature's running meal, or nil.
+function CreatureInfo.mealOf(model: Model): Types.Meal?
+	local foodId = model:GetAttribute(Config.Feed.Meal.FoodAttribute)
+	local left = numberOf(model, Config.Feed.Meal.EndsAtAttribute) - Workspace:GetServerTimeNow()
+	return if typeof(foodId) == "string" and left > 0
+		then { foodId = foodId, secondsLeft = left }
+		else nil
 end
 
 -- The creature as its model describes it, or nil if it isn't one.
@@ -45,12 +57,16 @@ function CreatureInfo.recordOf(model: Model): Types.CreatureRecord?
 			then mutation
 			else nil,
 		slot = 0,
+		meal = CreatureInfo.mealOf(model),
 	}
 end
 
--- Cash per second of one of the local player's creatures, without boosts.
+-- Cash per second of one of the local player's creatures, with their passes,
+-- Premium and friends but without the 2x boost.
 function CreatureInfo.incomeOf(record: Types.CreatureRecord): number
+	local bonus = numberOf(Players.LocalPlayer, Config.Passes.BonusAttribute)
 	return Income.creature(record, numberOf(Players.LocalPlayer, "Rebirths"), TABLES)
+		* if bonus > 0 then bonus else 1
 end
 
 return CreatureInfo

@@ -13,6 +13,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local FoodModels = require(ReplicatedStorage.Shared.FoodModels)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -120,17 +121,12 @@ local function rootOf(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
--- ModelId 0: a placeholder block until the 2.6a taco model exists.
 local function dropTaco(near: Vector3)
 	local angle = rng:NextNumber() * math.pi * 2
 	local distance = math.sqrt(rng:NextNumber()) * RAIN.Radius
-	local part = Instance.new("Part")
+	local part = FoodModels.make(RAIN.FoodId, RAIN.Scale)
 	part.Name = "RainTaco"
-	part.Size = RAIN.Size
-	part.Color = RAIN.Color
-	part.Material = Enum.Material.SmoothPlastic
-	part.CanTouch = false -- picked up by the server's distance check
-	part.CanQuery = false
+	part.CanCollide = true -- lands; picked up by the server's distance check
 	part.Position = near
 		+ Vector3.new(math.cos(angle) * distance, RAIN.DropHeight, math.sin(angle) * distance)
 	part.Parent = tacoFolder
@@ -169,52 +165,12 @@ local function rainTick()
 	end
 end
 
--- Admin (3.4e) ---------------------------------------------------------------------
-
-local function isAdmin(player: Player): boolean
-	if game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId then
-		return true
-	end
-	return table.find(EVENTS.AdminUserIds, player.UserId) ~= nil
-end
-
-local function isAdminIntent(payload: unknown): boolean
-	if typeof(payload) ~= "table" then
-		return false
-	end
-	local p = payload :: { [string]: unknown }
-	if p.cmd == "EndEvent" then
-		return true
-	end
-	return p.cmd == "ForceEvent"
-		and typeof(p.id) == "string"
-		and EVENTS.Events[p.id :: string] ~= nil
-end
-
-local function onAdmin(player: Player, payload: any)
-	if not isAdmin(player) then
-		warn(`[EventService] {player.Name} ({player.UserId}) sent an AdminCommand without access`)
-		return
-	end
-	print(`[EventService] admin {player.Name}: {payload.cmd} {payload.id or ""}`)
-	if payload.cmd == "ForceEvent" then
-		EventService.force(payload.id)
-	else
-		EventService.stop()
-	end
-end
-
 -- Lifecycle ------------------------------------------------------------------------
 
 function EventService.init()
 	tacoFolder = Instance.new("Folder")
 	tacoFolder.Name = "TacoRain"
 	tacoFolder.Parent = Workspace
-	Net.on("AdminCommand", {
-		rate = EVENTS.AdminRate,
-		burst = EVENTS.AdminBurst,
-		validate = isAdminIntent,
-	}, onAdmin)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		nextDrop[player] = nil
 	end)

@@ -221,6 +221,7 @@ local function refresh()
 	hudButton:SetText(
 		if ready > 0 then string.format(LOOK.ButtonReadyText, ready) else LOOK.ButtonText
 	)
+	hudButton:SetDot(ready > 0)
 	hudButton:SetColor(if ready > 0 then LOOK.ReadyColor else LOOK.ButtonColor)
 	refreshPreview()
 end

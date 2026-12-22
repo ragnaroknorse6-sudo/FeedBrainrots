@@ -33,6 +33,9 @@ local title: TextLabel
 local subtitle: TextLabel
 local note: TextLabel
 local banner: TextLabel
+local BANNER_SHOWN = UDim2.fromScale(0.5, 0.12)
+local BANNER_HIDDEN = UDim2.fromScale(0.5, -0.1)
+local bannerSlide = TweenInfo.new(FX.BannerSlideSeconds, Enum.EasingStyle.Quad)
 local toast: TextLabel
 local revealUse, bannerUse, toastUse = 0, 0, 0
 local baseFov: number? = nil
@@ -286,12 +289,15 @@ local function onAnnouncement(payload: Types.AnnouncementPayload)
 			`{payload.playerName} caught a {prefix}{rarity.displayName} {def.displayName}!`
 	end
 	banner.TextColor3 = color or rarity.color
+	-- Slides in, holds, slides out (4.2e).
+	banner.Position = BANNER_HIDDEN
 	banner.Visible = true
+	TweenService:Create(banner, bannerSlide, { Position = BANNER_SHOWN }):Play()
 	bannerUse += 1
 	local use = bannerUse
 	task.delay(FX.BannerSeconds, function()
 		if use == bannerUse then
-			banner.Visible = false
+			TweenService:Create(banner, bannerSlide, { Position = BANNER_HIDDEN }):Play()
 		end
 	end)
 end

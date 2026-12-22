@@ -15,6 +15,16 @@ local Sounds: { [string]: string } = {
 	BubblePop = "rbxassetid://0",
 	RarePop = "rbxassetid://0",
 	Collect = "rbxassetid://0",
+	-- 8.1e: played by SoundController and FoodController.
+	Music = "rbxassetid://0", -- loops
+	Throw = "rbxassetid://0",
+	Splat = "rbxassetid://0",
+	Chomp = "rbxassetid://0",
+	LevelUp = "rbxassetid://0",
+	CashDing = "rbxassetid://0",
+	Lock = "rbxassetid://0",
+	Mutation = "rbxassetid://0",
+	BossRoar = "rbxassetid://0",
 	UiClick = "rbxassetid://0",
 	UiOpen = "rbxassetid://0",
 	UiClose = "rbxassetid://0",

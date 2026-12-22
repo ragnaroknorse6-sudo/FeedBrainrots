@@ -34,11 +34,11 @@ return {
 	DisabledColor = Color3.fromRGB(110, 100, 125),
 	OwnedColor = Color3.fromRGB(255, 215, 110),
 
+	BodyTextSize = 16, -- the text of a pass or boost card
 	GemsTabName = "Gems", -- the Robux Gem packs tab, after the catalog tabs
 	RobuxSoonText = "Soon", -- shown on the Robux button until E2
 	OwnedText = "Owned",
-	EquipText = "Equip",
-	EquippedText = "Equipped (tap to remove)",
+	ReachedText = "Reached", -- a speed tier the player is already at or past
 	FreeText = "Free",
 	EmptyText = "Nothing for sale here yet.",
 }
