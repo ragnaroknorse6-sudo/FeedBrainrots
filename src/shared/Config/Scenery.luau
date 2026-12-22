@@ -245,30 +245,39 @@ return {
 		EnvironmentSpecularScale = 1,
 		-- Soft shadows: blurrier the further they fall.
 		ShadowSoftness = 0.4,
-		-- Film-style exposure.
-		ExposureCompensation = 0,
+		-- Pulled down so looking into the sun doesn't wash the screen out.
+		ExposureCompensation = -0.25,
 	},
-	-- No Glare: it covers the water in the sky below. Density and Offset give the
-	-- height fog, thickest low down.
+	-- Rayleigh-style aerial haze: distant islands fade to blue. No Glare: it covers
+	-- the water in the sky below. No Haze: it draws a navy band along the horizon.
 	Atmosphere = {
-		Density = 0.27,
+		Density = 0.3,
 		Offset = 0,
 		Haze = 0,
 		Glare = 0,
-		Color = Color3.fromRGB(196, 214, 228),
-		Decay = Color3.fromRGB(170, 150, 120),
+		Color = Color3.fromRGB(158, 196, 240),
+		Decay = Color3.fromRGB(150, 150, 165),
 	},
-	-- Film-style grade: lifted contrast, warm highlights.
+	-- Smaller sun disc, so less of the screen is pure white.
+	Sky = { SunAngularSize = 11 },
+	-- Film-style grade: deeper contrast, slightly warm.
 	ColorCorrection = {
-		Brightness = 0.02,
-		Contrast = 0.08,
-		Saturation = 0.12,
-		TintColor = Color3.fromRGB(255, 248, 236),
+		Brightness = -0.02,
+		Contrast = 0.12,
+		Saturation = 0.16,
+		TintColor = Color3.fromRGB(255, 249, 240),
 	},
 	-- Bright lights (lanterns) bloom; the sun and sky stay under the threshold.
-	Bloom = { Intensity = 0.35, Size = 24, Threshold = 1.6 },
-	-- Light shafts through the trees.
-	SunRays = { Intensity = 0.12, Spread = 0.7 },
+	Bloom = { Intensity = 0.2, Size = 18, Threshold = 2.2 },
+	-- Faint light shafts: they add light, so keep them low.
+	SunRays = { Intensity = 0.035, Spread = 0.5 },
+	-- Only the far background softens; the play area stays sharp.
+	DepthOfField = {
+		FocusDistance = 60,
+		InFocusRadius = 140,
+		NearIntensity = 0,
+		FarIntensity = 0.15,
+	},
 
 	-- Lanterns: glow harder and throw light, so bloom picks them up.
 	Lantern = { Name = "lantern", Material = Enum.Material.Neon, Brightness = 2.2, Range = 22 },

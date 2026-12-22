@@ -20,6 +20,13 @@
 --   ClearPlots  {}                   empties the dummy plots
 --   PopNearest  {}                   pops the bubble nearest the player
 --   GiveWeapon  { weaponId }         gives a catalog weapon for free
+--   ForceMutation { mutationId }     the next level-up rolls this mutation
+--   SkipDays    { days: 1 | 2 }        as if the last login was that many days earlier
+--   EarnSpin    {}                   an hour of play time towards a free spin
+--   NextGift    {}                   play time jumps to the next playtime gift
+--   FinishQuests {}                  fills every quest's bar
+--   SkipQuests  { days: 1 | 7 }      as if the quests were rolled that many days earlier
+--   SkipAway    {}                   offline cash for Config.Offline.DebugAwayHours
 --   GiveFood    { foodId }           gives Config.Feed.DebugGiveCount of a food
 
 local Players = game:GetService("Players")
@@ -35,6 +42,12 @@ local DataService = require(ServerScriptService.Server.Services.DataService)
 local BossService = require(ServerScriptService.Server.Services.BossService)
 local EventService = require(ServerScriptService.Server.Services.EventService)
 local FeedService = require(ServerScriptService.Server.Services.FeedService)
+local GiftService = require(ServerScriptService.Server.Services.GiftService)
+local GrowthService = require(ServerScriptService.Server.Services.GrowthService)
+local LoginService = require(ServerScriptService.Server.Services.LoginService)
+local OfflineService = require(ServerScriptService.Server.Services.OfflineService)
+local QuestService = require(ServerScriptService.Server.Services.QuestService)
+local SpinService = require(ServerScriptService.Server.Services.SpinService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
 type RarityId = Types.RarityId
@@ -115,9 +128,31 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	PopNearest = function(args)
 		return next(args) == nil
 	end,
+	ForceMutation = function(args)
+		local id = args[1]
+		return #args == 1 and typeof(id) == "string" and Config.Mutations[id] ~= nil
+	end,
 	GiveFood = function(args)
 		local foodId = args[1]
 		return #args == 1 and typeof(foodId) == "string" and Config.Foods[foodId :: any] ~= nil
+	end,
+	SkipDays = function(args)
+		return #args == 1 and (args[1] == 1 or args[1] == 2)
+	end,
+	EarnSpin = function(args)
+		return next(args) == nil
+	end,
+	NextGift = function(args)
+		return next(args) == nil
+	end,
+	FinishQuests = function(args)
+		return next(args) == nil
+	end,
+	SkipQuests = function(args)
+		return #args == 1 and (args[1] == 1 or args[1] == 7)
+	end,
+	SkipAway = function(args)
+		return next(args) == nil
 	end,
 	GiveCreature = function(args)
 		local creatureId = args[1]
@@ -166,6 +201,27 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		local added =
 			FeedService.giveFood(player, args[1] :: Types.FoodId, Config.Feed.DebugGiveCount)
 		print(`[DebugService] {player.Name} got {added} {args[1]}`)
+	elseif cmd == "ForceMutation" then
+		GrowthService.forceNextMutation(args[1] :: string)
+		print(`[DebugService] {player.Name} forced next mutation: {args[1]}`)
+	elseif cmd == "SkipDays" then
+		LoginService.debugSkip(player, args[1] :: number)
+		print(`[DebugService] {player.Name} skipped {args[1]} login day(s)`)
+	elseif cmd == "EarnSpin" then
+		SpinService.debugEarn(player)
+		print(`[DebugService] {player.Name} earned a spin`)
+	elseif cmd == "NextGift" then
+		GiftService.debugSkip(player)
+		print(`[DebugService] {player.Name} skipped to the next gift`)
+	elseif cmd == "FinishQuests" then
+		QuestService.debugFinish(player)
+		print(`[DebugService] {player.Name} finished all quests`)
+	elseif cmd == "SkipQuests" then
+		QuestService.debugAge(player, args[1] :: number)
+		print(`[DebugService] {player.Name} aged the quests {args[1]} day(s)`)
+	elseif cmd == "SkipAway" then
+		OfflineService.debugAway(player, Config.Offline.DebugAwayHours)
+		print(`[DebugService] {player.Name} away for {Config.Offline.DebugAwayHours} h`)
 	elseif cmd == "FillPlots" then
 		local ridge = if args[1] == "ridge" then PlotService.getRidge(player) else nil
 		if args[1] == "ridge" and ridge == nil then

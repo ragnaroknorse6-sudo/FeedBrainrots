@@ -32,4 +32,12 @@ function LaunchPads.under(position: Vector3, margin: number): Model?
 	return nil
 end
 
+-- A base's pad works only for its owner, so a raider can't launch away with a
+-- creature. The hub's pads and those of empty bases (owner 0) work for everyone.
+function LaunchPads.canUse(pad: Model, player: Player): boolean
+	local plot = pad.Parent
+	local owner = if plot then plot:GetAttribute("OwnerUserId") else nil
+	return owner == nil or owner == 0 or owner == player.UserId
+end
+
 return LaunchPads

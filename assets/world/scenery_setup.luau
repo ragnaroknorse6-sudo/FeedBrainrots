@@ -696,6 +696,12 @@ apply(
 apply(effect("ColorCorrectionEffect", "SceneryColour"), Scenery.ColorCorrection)
 apply(effect("BloomEffect", "SceneryBloom"), Scenery.Bloom)
 apply(effect("SunRaysEffect", "ScenerySunRays"), Scenery.SunRays)
+apply(effect("DepthOfFieldEffect", "SceneryDepth"), Scenery.DepthOfField)
+for _, child in Lighting:GetChildren() do
+	if child:IsA("Sky") then
+		apply(child, Scenery.Sky)
+	end
+end
 
 configCopy:Destroy()
 game:GetService("ChangeHistoryService"):SetWaypoint("Build floating islands")

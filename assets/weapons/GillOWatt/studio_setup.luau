@@ -18,7 +18,45 @@ local GRIP = Vector3.new(0, -0.856, 0.716)
 local MUZZLE = Vector3.new(0, 0.145, -1.632)
 
 -- Size in the hand, and where the hand sits on the pistol grip.
-local SCALE = 0.7
+local SCALE = 0.5
+local SKIN = "rbxassetid://84589513180069" -- GillOWatt_Color.png
+-- The back, from build_meshes: a closed hide (hide()) and six scales with
+-- their spines (scale(i)), each turning about its hinge in GillRig. They
+-- replace the import's DorsalPlates, which was one lump. Offsets as GRIP.
+type Plate = { mesh: string, at: Vector3, hinge: Vector3? }
+local PLATES: { [string]: Plate } = {
+	DorsalPlates = { mesh = "rbxassetid://86743314549785", at = Vector3.new(0, 0.7032, 0.19) },
+	Spine1 = {
+		mesh = "rbxassetid://81789893721948",
+		at = Vector3.new(0, 0.9578, -0.3846),
+		hinge = Vector3.new(0, 0.93, -0.66),
+	},
+	Spine2 = {
+		mesh = "rbxassetid://128756813601333",
+		at = Vector3.new(0, 1.0943, 0.0139),
+		hinge = Vector3.new(0, 1.0552, -0.22),
+	},
+	Spine3 = {
+		mesh = "rbxassetid://94983587187730",
+		at = Vector3.new(0, 1.1424, 0.3838),
+		hinge = Vector3.new(0, 1.1126, 0.13),
+	},
+	Spine4 = {
+		mesh = "rbxassetid://105782394447665",
+		at = Vector3.new(0, 1.0802, 0.6489),
+		hinge = Vector3.new(0, 1.0995, 0.42),
+	},
+	Spine5 = {
+		mesh = "rbxassetid://98405796994543",
+		at = Vector3.new(0, 1.0255, 0.822),
+		hinge = Vector3.new(0, 1.059, 0.66),
+	},
+	Spine6 = {
+		mesh = "rbxassetid://110238297304856",
+		at = Vector3.new(0, 0.9342, 0.9767),
+		hinge = Vector3.new(0, 1.0133, 0.84),
+	},
+}
 local TOOL_GRIP = CFrame.new(0, 0.08, -0.1)
 
 local SMOOTH, NEON, GLASS = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Glass
@@ -109,6 +147,7 @@ for _, part in parts do
 	if part == root then
 		part.Transparency = 1
 	elseif part:IsA("MeshPart") then
+		part.RenderFidelity = Enum.RenderFidelity.Precise -- keeps its edges far off
 		part.Color, part.Material = WHITE, SMOOTH
 		for prefix, look in LOOKS do
 			if string.sub(part.Name, 1, #prefix) == prefix then
@@ -120,7 +159,7 @@ for _, part in parts do
 		-- The import's SurfaceAppearance shows grey; a plain TextureID does not.
 		local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
 		if appearance then
-			part.TextureID = appearance.ColorMap
+			part.TextureID = SKIN
 			appearance:Destroy()
 		end
 		count += 1
@@ -133,6 +172,27 @@ for _, part in parts do
 	else
 		weld(handle, part, "Weld", "Joint")
 	end
+end
+local lump = tool:FindFirstChild("DorsalPlates")
+assert(lump, "the import has no DorsalPlates")
+lump:Destroy()
+for name, plate in PLATES do
+	local part = game:GetService("AssetService"):CreateMeshPartAsync(
+		Content.fromUri(plate.mesh),
+		{ RenderFidelity = Enum.RenderFidelity.Precise }
+	)
+	part.Name = name
+	part.Size *= SCALE
+	part.CFrame = handle.CFrame * CFrame.new((plate.at - GRIP) * SCALE)
+	part.TextureID = SKIN
+	part.Color, part.Material = WHITE, SMOOTH
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	part.Massless = true
+	if plate.hinge then
+		part:SetAttribute("Hinge", (plate.hinge - GRIP) * SCALE)
+	end
+	part.Parent = tool
+	weld(handle, part, "Weld", "Joint")
 end
 model:Destroy()
 

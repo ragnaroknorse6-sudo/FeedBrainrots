@@ -1,0 +1,29 @@
+{
+  "name": "MainWorldPreview",
+  "servePort": 34874,
+  "tree": {
+    "$className": "DataModel",
+    "$ignoreUnknownInstances": true,
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "PondWater": { "$path": "src/PondWater.luau" }
+    },
+    "ServerStorage": {
+      "$ignoreUnknownInstances": true,
+      "ApplyLook": { "$path": "src/ApplyLook.luau" },
+      "Optimise": { "$path": "src/Optimise.luau" },
+      "RebuildPaths": { "$path": "src/RebuildPaths.luau" }
+    },
+    "ServerScriptService": {
+      "$ignoreUnknownInstances": true,
+      "PondCurrents": { "$path": "src/PondCurrents.server.luau" }
+    },
+    "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
+      "StarterPlayerScripts": {
+        "$ignoreUnknownInstances": true,
+        "PondWaterFx": { "$path": "src/PondWaterFx.client.luau" }
+      }
+    }
+  }
+}

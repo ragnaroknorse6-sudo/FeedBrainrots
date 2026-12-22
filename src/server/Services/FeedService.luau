@@ -4,9 +4,10 @@
 -- arc, and tests it against the thrower's OWN creatures only (so "owned by
 -- the thrower" holds by construction). A hit adds growth XP to the creature's
 -- saved record (2x for its favourite food, scaled by its rarity), stamps the
--- model so every client plays the Eat clip, and destroys the food. Levels,
--- scale and mutations are later steps (2.7, 2.11a): this only adds XP.
--- Food comes from giveFood, called by the stand (2.6e) and the shop.
+-- model so every client plays the Eat clip, and destroys the food. Then
+-- ComboService checks for a food combo and GrowthService for a level-up.
+-- Food is saved (PlayerData.foods). It comes from giveFood, called by the stand
+-- (2.6e), events and the boss, and from the shop's Food tab (BuyFood, Cash).
 -- The Food tool (2.6c): each food held shows as a Tool in the Backpack whose
 -- Count attribute mirrors the held amount; a throw needs that tool equipped.
 
@@ -22,14 +23,17 @@ local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local Net = require(ReplicatedStorage.Shared.Net)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Types = require(ReplicatedStorage.Shared.Types)
+local ComboService = require(ServerScriptService.Server.Services.ComboService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local GrowthService = require(ServerScriptService.Server.Services.GrowthService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
+local StateService = require(ServerScriptService.Server.Services.StateService)
 
 local FEED = Config.Feed
 local ROAM = Config.Plot.Roam
-local CREATURE_BODY_HEIGHT = 2 -- studs above the ground point, for hit tests
+local CREATURE_BODY_HEIGHT = 2 -- studs above the ground point at level 1, for hit tests
 
 type Flight = {
 	owner: Player,
@@ -42,7 +46,6 @@ type Flight = {
 
 local FeedService = {}
 
-local held: { [Player]: { [string]: number } } = {}
 local flights: { Flight } = {}
 local flightCount: { [Player]: number } = {}
 local accumulator = 0
@@ -85,8 +88,7 @@ end
 -- Makes the tool match what the player holds: made when they have some,
 -- removed when they have none.
 local function syncTool(player: Player, foodId: Types.FoodId)
-	local bag = held[player]
-	local count = if bag then bag[foodId] or 0 else 0
+	local count = FeedService.getHeld(player, foodId)
 	local tool = findTool(player, foodId)
 	if count <= 0 then
 		if tool then
@@ -130,46 +132,73 @@ end
 -- Food in hand ------------------------------------------------------------------
 
 -- Gives `count` of a food, up to Config.Feed.MaxHeld. Returns how many were
--- actually added. Server-side callers only (the food stand, the shop).
+-- actually added. Server-side callers only.
 function FeedService.giveFood(player: Player, foodId: Types.FoodId, count: number): number
-	local bag = held[player]
-	if bag == nil or Config.Foods[foodId] == nil or count ~= count or count < 1 then
-		return 0
+	local added = DataService.addFood(player, foodId, count)
+	if added > 0 then
+		syncTool(player, foodId)
+		StateService.markDirty(player, "foods")
 	end
-	local have = bag[foodId] or 0
-	local added = math.min(math.floor(count), FEED.MaxHeld - have)
-	if added <= 0 then
-		return 0
-	end
-	bag[foodId] = have + added
-	syncTool(player, foodId)
 	return added
 end
 
 function FeedService.getHeld(player: Player, foodId: Types.FoodId): number
-	local bag = held[player]
-	return if bag then bag[foodId] or 0 else 0
+	local data = DataService.getData(player)
+	return if data then data.foods[foodId] or 0 else 0
+end
+
+-- Buys food for Cash. Takes the full price or nothing.
+local function onBuy(player: Player, payload: Types.BuyFoodPayload)
+	local foodId = payload.foodId :: Types.FoodId
+	local count = payload.count
+	local food = Config.Foods[foodId]
+	if not DataService.isLoaded(player) then
+		return
+	end
+	if FeedService.getHeld(player, foodId) + count > FEED.MaxHeld then
+		Net.fire(player, "Toast", { text = `You can only hold {FEED.MaxHeld} {food.displayName}.` })
+		return
+	end
+	if not DataService.trySpend(player, food.cost * count) then
+		Net.fire(player, "Toast", { text = "Not enough Cash." })
+		return
+	end
+	FeedService.giveFood(player, foodId, count)
+end
+
+local function isBuyIntent(payload: unknown): boolean
+	if typeof(payload) ~= "table" then
+		return false
+	end
+	local intent = payload :: { [string]: unknown }
+	local food = if typeof(intent.foodId) == "string"
+		then Config.Foods[intent.foodId :: any]
+		else nil
+	return food ~= nil
+		and food.cost > 0 -- 0 = never sold for Cash
+		and table.find(FEED.Shop.Counts, intent.count :: any) ~= nil
 end
 
 -- Hitting ----------------------------------------------------------------------
 
 -- Where a base creature is right now, from its roam seed (clients walk it from
--- the same numbers), or nil.
-local function creaturePosition(model: Model): Vector3?
+-- the same numbers), or nil. `scale` is its size: a grown one is hit higher up.
+local function creaturePosition(model: Model, scale: number): Vector3?
 	local seed = model:GetAttribute(ROAM.SeedAttribute)
 	local origin = model:GetAttribute(ROAM.OriginAttribute)
 	if typeof(seed) ~= "number" or typeof(origin) ~= "CFrame" then
 		return nil
 	end
 	local x, z = RoamPath.sample(CreatureRoam.params, seed, Workspace:GetServerTimeNow())
-	return (origin * CFrame.new(x, CREATURE_BODY_HEIGHT, z)).Position
+	return (origin * CFrame.new(x, CREATURE_BODY_HEIGHT * scale, z)).Position
 end
 
 local function applyFeed(
 	owner: Player,
 	record: Types.CreatureRecord,
 	model: Model,
-	foodId: Types.FoodId
+	foodId: Types.FoodId,
+	position: Vector3
 )
 	local food = Config.Foods[foodId]
 	local def = Config.Creatures[record.id]
@@ -183,10 +212,14 @@ local function applyFeed(
 	if total == nil then
 		return
 	end
+	QuestEvents.report(owner, "Feed", 1, foodId)
 	model:SetAttribute(Config.XpBar.XpAttribute, total)
 	model:SetAttribute(FEED.EatAttribute, Workspace:GetServerTimeNow())
 	Net.fire(owner, "Fx", { kind = FEED.EatEffect, uid = record.uid, foodId = foodId, xp = xp })
-	GrowthService.check(owner, record, model)
+	-- A finished combo replaces the creature, so there is nothing left to grow.
+	if not ComboService.fed(owner, record, foodId, position) then
+		GrowthService.check(owner, record, model, foodId)
+	end
 end
 
 -- The thrower's creature this segment hits, if any.
@@ -197,10 +230,16 @@ local function findHit(flight: Flight, from: Vector3, to: Vector3): (Types.Creat
 	end
 	for _, record in data.creatures do
 		local model = PlotService.getCreatureModel(flight.owner, record.uid)
+		local growth = Config.Growth[record.level]
+		local scale = if growth then growth.scale else 1
 		local position = if model and not PlotService.isLocked(record.uid)
-			then creaturePosition(model)
+			then creaturePosition(model, scale)
 			else nil
-		if model and position and FeedMath.segmentHits(from, to, position, FEED.HitRadius) then
+		if
+			model
+			and position
+			and FeedMath.segmentHits(from, to, position, FEED.HitRadius * scale)
+		then
 			return record, model
 		end
 	end
@@ -251,7 +290,7 @@ local function step(dt: number)
 		local record, model = findHit(flight, flight.last, nextPos)
 		local done = hitTarget(flight, flight.last, nextPos)
 		if not done and record and model then
-			applyFeed(flight.owner, record, model, flight.foodId)
+			applyFeed(flight.owner, record, model, flight.foodId, nextPos)
 			done = true
 		end
 		if done or flight.age >= FEED.MaxFlightSeconds or flight.owner.Parent ~= Players then
@@ -298,16 +337,18 @@ end
 
 local function onThrow(player: Player, payload: any)
 	local foodId: Types.FoodId = payload.foodId
-	local bag = held[player]
 	local root = rootOf(player)
-	if bag == nil or root == nil or (bag[foodId] or 0) < 1 or not holdsTool(player, foodId) then
+	if root == nil or not holdsTool(player, foodId) then
 		return
 	end
 	if (flightCount[player] or 0) >= FEED.MaxInFlight then
 		return
 	end
-	bag[foodId] -= 1
+	if not DataService.takeFood(player, foodId) then
+		return
+	end
 	syncTool(player, foodId)
+	StateService.markDirty(player, "foods")
 	flightCount[player] = (flightCount[player] or 0) + 1
 	local origin = root.Position + FEED.HandOffset
 	table.insert(flights, {
@@ -327,7 +368,6 @@ end
 -- Lifecycle --------------------------------------------------------------------
 
 local function onPlayerRemoving(player: Player)
-	held[player] = nil
 	flightCount[player] = nil
 	for index = #flights, 1, -1 do
 		if flights[index].owner == player then
@@ -339,7 +379,6 @@ end
 
 function FeedService.init()
 	local function watch(player: Player)
-		held[player] = {}
 		-- A respawn brings a new, empty Backpack; the new one exists by the next resume.
 		player.CharacterAdded:Connect(function()
 			task.defer(syncAllTools, player)
@@ -350,6 +389,12 @@ function FeedService.init()
 		watch(player)
 	end
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	DataService.ProfileLoaded:Connect(syncAllTools)
+	Net.on("BuyFood", {
+		rate = FEED.Shop.Rate,
+		burst = FEED.Shop.Burst,
+		validate = isBuyIntent,
+	}, onBuy)
 	Net.on("ThrowFood", {
 		rate = FEED.Rate,
 		burst = FEED.Burst,

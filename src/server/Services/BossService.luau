@@ -22,6 +22,7 @@ local DataService = require(ServerScriptService.Server.Services.DataService)
 local EventService = require(ServerScriptService.Server.Services.EventService)
 local FeedService = require(ServerScriptService.Server.Services.FeedService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 
 local BOSS = Config.Boss
 
@@ -42,13 +43,24 @@ local rng = Random.new()
 
 -- Placement ---------------------------------------------------------------------
 
+-- Half of a part's height in the world, whichever way it is turned (the hub's
+-- disc is a cylinder on its side).
+local function halfHeight(part: BasePart): number
+	local frame, size = part.CFrame, part.Size
+	return (
+		math.abs(frame.RightVector.Y) * size.X
+		+ math.abs(frame.UpVector.Y) * size.Y
+		+ math.abs(frame.LookVector.Y) * size.Z
+	) / 2
+end
+
 local function hubTop(): CFrame
 	local node: Instance? = Workspace
 	for _, name in BOSS.HubPath do
 		node = if node then node:FindFirstChild(name) else nil
 	end
 	if node and node:IsA("BasePart") then
-		local top = node.Position + Vector3.new(0, node.Size.Y / 2, 0)
+		local top = node.Position + Vector3.new(0, halfHeight(node), 0)
 		return CFrame.new(top + BOSS.SpawnOffset)
 	end
 	warn(`[BossService] no hub part at {table.concat(BOSS.HubPath, ".")}; boss at the origin`)
@@ -77,7 +89,8 @@ local function buildModel(at: CFrame): Model
 	layer(model, "Patty", s * 0.15, s * 0.27, BOSS.PattyColor)
 	layer(model, "Lettuce", s * 0.05, s * 0.37, BOSS.LettuceColor)
 	layer(model, "TopBun", s * 0.3, s * 0.55, BOSS.BunColor)
-	model.PrimaryPart = model:FindFirstChild("BottomBun") :: BasePart
+	-- Placed by its base, not by a layer: those are cylinders on their side.
+	model.WorldPivot = CFrame.new()
 	model:PivotTo(at)
 	model.Parent = Workspace
 	return model
@@ -197,6 +210,7 @@ local function spawn()
 		onHit = function(player: Player, foodId: Types.FoodId)
 			local food = Config.Foods[foodId]
 			if food then
+				QuestEvents.report(player, "BossHit", 1)
 				addHunger(player, food.xp * BOSS.XpMult)
 			end
 		end,

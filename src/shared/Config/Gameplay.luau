@@ -19,6 +19,11 @@ return {
 	-- Warn if a profile is still loading after this long (another session
 	-- holds the lock; ProfileStore steals it after about 40 s).
 	DataLoadWarnSeconds = 10,
+	-- Studio only: take over a lock left by the last playtest after about 10 s
+	-- (5 s, then Repeat). Live servers keep ProfileStore's longer wait, which
+	-- gives the old server time to save.
+	StudioLockRepeatSeconds = 5,
+	StudioLockStealSeconds = 5,
 
 	-- Studio debug commands (minimal 7.4a).
 	DebugRate = 5, -- DebugCommand messages per second per player

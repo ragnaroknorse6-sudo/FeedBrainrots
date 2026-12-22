@@ -57,6 +57,7 @@ local DataService = require(ServerScriptService.Server.Services.DataService)
 local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
+local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local PlaceholderGenerator = require(ServerScriptService.Server.World.PlaceholderGenerator)
 
 type WaveIncomingPayload = Types.WaveIncomingPayload
@@ -443,6 +444,7 @@ function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 		live[index] = live[#live]
 		live[#live] = nil
 		DataService.recordPop(player, result.pity)
+		QuestEvents.report(player, "Pop", 1, result.rarity)
 		Net.fireAll("BubblePopped", { id = bubbleId })
 		local age = Workspace:GetServerTimeNow() - bubble.payload.spawnTime
 		CapsuleService.spawn(

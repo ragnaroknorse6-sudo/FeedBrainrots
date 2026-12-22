@@ -20,6 +20,8 @@ export type Arm = {
 	grip: CFrame, -- the grip attachment, on the hand
 }
 
+export type Pose = { shoulder: CFrame, elbow: CFrame, wrist: CFrame }
+
 local ArmSolver = {}
 
 local EPSILON = 1e-4
@@ -53,6 +55,26 @@ function ArmSolver.joint(item: Instance?): Joint?
 				end,
 			}
 		end
+	end
+	return nil
+end
+
+-- The joint called `name` in a character's part, waiting up to `wait` seconds
+-- for a fresh character's parts to arrive.
+function ArmSolver.find(character: Model, part: string, name: string, wait: number): Joint?
+	local parent = character:WaitForChild(part, wait)
+	return ArmSolver.joint(if parent then parent:WaitForChild(name, wait) else nil)
+end
+
+-- `names`: Upper, Lower, Hand (parts), Shoulder, Elbow, Wrist (joints), Grip.
+function ArmSolver.arm(character: Model, names: { [string]: string }, wait: number): Arm?
+	local shoulder = ArmSolver.find(character, names.Upper, names.Shoulder, wait)
+	local elbow = ArmSolver.find(character, names.Lower, names.Elbow, wait)
+	local wrist = ArmSolver.find(character, names.Hand, names.Wrist, wait)
+	local hand = character:FindFirstChild(names.Hand)
+	local grip = if hand then hand:WaitForChild(names.Grip, wait) else nil
+	if shoulder and elbow and wrist and grip and grip:IsA("Attachment") then
+		return { shoulder = shoulder, elbow = elbow, wrist = wrist, grip = grip.CFrame }
 	end
 	return nil
 end
@@ -101,6 +123,15 @@ local function reach(arm: Arm, torso: CFrame, target: Vector3, pole: Vector3, ti
 	return lower
 end
 
+-- Where the shoulder must be to hold the grip on `target` with the arm out
+-- along `along` (a unit vector), `stretch` of its full length.
+function ArmSolver.shoulderFor(arm: Arm, target: CFrame, along: Vector3, stretch: number): Vector3
+	local shoulder, elbow, wrist = arm.shoulder, arm.elbow, arm.wrist
+	local length = (elbow.c0.Position - shoulder.c1.Position).Magnitude
+		+ (wrist.c0.Position - elbow.c1.Position).Magnitude
+	return (target * arm.grip:Inverse() * wrist.c1).Position - along * length * stretch
+end
+
 -- Puts the grip on `target`, position and rotation; the wrist takes up the turn.
 function ArmSolver.hold(arm: Arm, torso: CFrame, target: CFrame, pole: Vector3)
 	local wrist = arm.wrist
@@ -117,13 +148,28 @@ function ArmSolver.touch(arm: Arm, torso: CFrame, target: Vector3, pole: Vector3
 	wrist.set(CFrame.identity)
 end
 
--- Where the grip is with the joints as they are posed now.
-function ArmSolver.gripAt(arm: Arm, torso: CFrame): Vector3
+-- The arm's joints as they are now, and a mix of two such poses.
+function ArmSolver.read(arm: Arm): Pose
+	return { shoulder = arm.shoulder.get(), elbow = arm.elbow.get(), wrist = arm.wrist.get() }
+end
+
+function ArmSolver.blend(arm: Arm, from: Pose, to: Pose, share: number)
+	arm.shoulder.set(from.shoulder:Lerp(to.shoulder, share))
+	arm.elbow.set(from.elbow:Lerp(to.elbow, share))
+	arm.wrist.set(from.wrist:Lerp(to.wrist, share))
+end
+
+-- The grip's frame with the joints as they are posed now.
+function ArmSolver.gripFrame(arm: Arm, torso: CFrame): CFrame
 	local at = torso
 	at *= arm.shoulder.c0 * arm.shoulder.get() * arm.shoulder.c1:Inverse()
 	at *= arm.elbow.c0 * arm.elbow.get() * arm.elbow.c1:Inverse()
 	at *= arm.wrist.c0 * arm.wrist.get() * arm.wrist.c1:Inverse()
-	return (at * arm.grip).Position
+	return at * arm.grip
+end
+
+function ArmSolver.gripAt(arm: Arm, torso: CFrame): Vector3
+	return ArmSolver.gripFrame(arm, torso).Position
 end
 
 return ArmSolver

@@ -37,13 +37,13 @@ local function drop(userId: number)
 	end
 end
 
-local function take(userId: number, tool: Tool)
+local function take(userId: number, character: Model, tool: Tool)
 	drop(userId)
 	local entry: Held = { tool = tool, rig = nil }
 	held[userId] = entry
 	-- Building waits for the Tool's parts to arrive.
 	task.spawn(function()
-		local rig = GillRig.new(tool)
+		local rig = GillRig.new(tool, character)
 		if held[userId] ~= entry then
 			if rig then
 				rig:destroy()
@@ -68,7 +68,7 @@ local function onCharacter(player: Player, character: Model)
 
 	local function watch(child: Instance)
 		if child:IsA("Tool") and child:GetAttribute("WeaponId") == GUN_ID then
-			take(userId, child)
+			take(userId, character, child)
 		end
 	end
 	trove:Connect(character.ChildAdded, watch)

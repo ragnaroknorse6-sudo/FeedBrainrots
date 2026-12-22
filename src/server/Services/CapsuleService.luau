@@ -21,6 +21,7 @@ local CarryService = require(ServerScriptService.Server.Services.CarryService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local HatchService = require(ServerScriptService.Server.Services.HatchService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 
 local CAPSULE = Config.Capsule
 local scatterRng = Random.new()
@@ -79,7 +80,11 @@ end
 -- Delivered capsules are not opened: they go in the player's bag at the base
 -- (HatchService), and are opened and hatched there.
 local function deliver(player: Player, contents: Contents): boolean
-	return HatchService.addCapsule(player, contents)
+	local added = HatchService.addCapsule(player, contents)
+	if added then
+		QuestEvents.report(player, "Deliver", 1)
+	end
+	return added
 end
 
 local function carryItem(contents: Contents, aura: string?): CarryService.Item

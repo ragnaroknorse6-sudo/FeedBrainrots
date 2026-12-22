@@ -21,11 +21,13 @@ type CatalogItem = Types.CatalogItem
 type PriceQuote = Types.PriceQuote
 
 local SHOP = Config.Shop
+local FEED = Config.Feed
 
 local ShopController = {}
 
 local owned: { [string]: boolean } = {}
 local cosmetics: Types.Cosmetics = { trail = "", skins = {} }
+local foods: { [string]: number } = {}
 local activeTab: string = ""
 local tabs: { string } = {}
 
@@ -318,6 +320,68 @@ local function buildPackCard(pack: Types.GemPack)
 	card.Parent = grid
 end
 
+-- A food card: one buy button per amount, for Cash only.
+local function buildFoodCard(foodId: string, food: Types.FoodDef)
+	local card = Instance.new("Frame")
+	card.Name = foodId
+	card.LayoutOrder = food.cost
+	card.BackgroundColor3 = SHOP.CardColor
+	card.Size = SHOP.CardSize
+	corner(card)
+
+	local icon = Instance.new("TextLabel")
+	icon.Size = UDim2.new(1, -16, 0, 70)
+	icon.Position = UDim2.fromOffset(8, 8)
+	icon.Text = `+{food.xp} XP`
+	style(icon, FEED.HandleColors[foodId] or FEED.DefaultHandleColor)
+	icon.TextStrokeTransparency = 0.4
+	icon.Parent = card
+
+	local name = Instance.new("TextLabel")
+	name.BackgroundTransparency = 1
+	name.Position = UDim2.fromOffset(8, 82)
+	name.Size = UDim2.new(1, -16, 0, 22)
+	name.Text = `{food.displayName} (have {foods[foodId] or 0})`
+	name.Font = Enum.Font.FredokaOne
+	name.TextColor3 = SHOP.TextColor
+	name.TextScaled = true
+	name.Parent = card
+
+	local note = Instance.new("TextLabel")
+	note.BackgroundTransparency = 1
+	note.Position = UDim2.fromOffset(8, 106)
+	note.Size = UDim2.new(1, -16, 0, 18)
+	note.Text = if food.mutation then `{food.mutation} chance up` else ""
+	note.Font = Enum.Font.FredokaOne
+	note.TextColor3 = SHOP.MutedColor
+	note.TextScaled = true
+	note.Parent = card
+
+	local buttons = Instance.new("Frame")
+	buttons.BackgroundTransparency = 1
+	buttons.Position = UDim2.fromOffset(8, 132)
+	buttons.Size = UDim2.new(1, -16, 1, -140)
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = buttons
+	buttons.Parent = card
+	for index, count in FEED.Shop.Counts do
+		local price = food.cost * count
+		buyButton(
+			buttons,
+			index,
+			`{count} for ${Format.abbreviate(price)}`,
+			SHOP.CashColor,
+			balance("Cash") >= price,
+			function()
+				Net.send("BuyFood", { foodId = foodId, count = count })
+			end
+		)
+	end
+	card.Parent = grid
+end
+
 local function refreshCards()
 	if not panel.Visible then
 		return
@@ -332,6 +396,13 @@ local function refreshCards()
 		for _, pack in Config.Monetization.GemPacks do
 			buildPackCard(pack)
 			count += 1
+		end
+	elseif activeTab == FEED.Shop.TabName then
+		for foodId, food in Config.Foods do
+			if food.cost > 0 then
+				buildFoodCard(foodId, food)
+				count += 1
+			end
 		end
 	else
 		local items = itemsOf(activeTab)
@@ -450,6 +521,7 @@ local function build()
 	emptyLabel.Parent = panel
 
 	tabs = categories()
+	table.insert(tabs, FEED.Shop.TabIndex, FEED.Shop.TabName)
 	table.insert(tabs, SHOP.GemsTabName)
 	for index, category in tabs do
 		local button = Instance.new("TextButton")
@@ -477,6 +549,12 @@ local function onState(delta: Types.StateDelta)
 	if delta.owned then
 		owned = delta.owned
 		refreshCards()
+	end
+	if delta.foods then
+		foods = delta.foods
+		if activeTab == FEED.Shop.TabName then
+			refreshCards()
+		end
 	end
 	if delta.cosmetics then
 		cosmetics = delta.cosmetics

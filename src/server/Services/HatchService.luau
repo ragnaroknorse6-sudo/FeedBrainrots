@@ -22,6 +22,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local CarryService = require(ServerScriptService.Server.Services.CarryService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local StateService = require(ServerScriptService.Server.Services.StateService)
 
 local HATCH = Config.Hatch
@@ -247,6 +248,7 @@ local function hatch(player: Player, setup: Setup, index: number, egg: Types.Egg
 		return
 	end
 	hideEgg(setup, index)
+	QuestEvents.report(player, "Hatch", 1)
 	Net.fire(player, "PopReveal", {
 		creatureId = egg.creatureId,
 		rarity = egg.rarity,
@@ -254,11 +256,16 @@ local function hatch(player: Player, setup: Setup, index: number, egg: Types.Egg
 		stashed = stashed,
 		stashCount = #data.stash,
 	})
-	if Config.Collection.AnnounceRarities[egg.rarity] then
+	local mutation = egg.mutation
+	if
+		Config.Collection.AnnounceRarities[egg.rarity]
+		or (mutation ~= nil and Config.MutationFx.Announce[mutation])
+	then
 		Net.fireAll("Announcement", {
 			playerName = player.DisplayName,
 			userId = player.UserId,
 			creatureId = egg.creatureId,
+			mutation = mutation,
 		})
 	end
 end

@@ -1,10 +1,10 @@
 --!strict
--- The level-up moment (step 2.7b). Server: GrowthService (size tween).
--- Client: LevelUpController (the floating label). Placeholders to tune.
+-- The level-up moment (step 2.7b). Server: GrowthService. Client:
+-- RoamController (size tween) and LevelUpController (the floating label). Placeholders to tune.
 
 return {
 	TweenSeconds = 0.8, -- the size change
-	TweenStepSeconds = 1 / 20, -- server ScaleTo rate while growing
+	TweenStepSeconds = 1 / 20, -- ScaleTo rate while growing
 	-- The tween overshoots then settles. Names are Enum.EasingStyle items.
 	EasingStyle = "Back",
 	EasingDirection = "Out",

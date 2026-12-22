@@ -17,13 +17,13 @@ return function(t: any)
 	end)
 
 	t.test("launch direction lands on a reachable target", function()
-		local origin, target = Vector3.new(0, 1.5, 0), Vector3.new(30, 0, 40)
+		local origin, target = Vector3.new(0, 1.5, 0), Vector3.new(18, 0, 24) -- 30 studs away; the reach is about 41
 		local speed, gravity = 70, 120
 		local dir = Feed.launchDirection(origin, target, speed, gravity)
 		expect.truthy(math.abs(dir.Magnitude - 1) < 1e-6)
 		-- flight time to the target's horizontal distance, then compare height
 		local flat = Vector3.new(dir.X, 0, dir.Z).Magnitude * speed
-		local time = 50 / flat
+		local time = 30 / flat
 		local landed = Feed.position(origin, dir * speed, gravity, time)
 		expect.truthy((landed - target).Magnitude < 0.01)
 	end)

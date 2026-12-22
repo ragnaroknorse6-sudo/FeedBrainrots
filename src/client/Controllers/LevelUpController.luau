@@ -1,7 +1,7 @@
 --!strict
 -- The level-up effect (step 2.7b): a label that floats up from the creature
 -- that grew. The server sends a LevelUp Fx to the owner only; the size change
--- itself is the server's Model:ScaleTo, seen by everyone.
+-- itself is RoamController's, on every client.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

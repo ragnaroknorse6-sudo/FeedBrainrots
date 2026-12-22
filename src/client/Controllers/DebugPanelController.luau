@@ -176,6 +176,71 @@ local function build()
 		Net.send("DebugCommand", { cmd = "GiveFood", args = { "GoldenBurger" } })
 		setStatus("Sent burgers")
 	end)
+	makeButton(frame, nextOrder(), "Give 20 Ice Creams", foodColor, function()
+		Net.send("DebugCommand", { cmd = "GiveFood", args = { "IceCream" } })
+		setStatus("Sent ice creams")
+	end)
+	makeButton(frame, nextOrder(), "Give 20 Hot Sauces", foodColor, function()
+		Net.send("DebugCommand", { cmd = "GiveFood", args = { "HotSauce" } })
+		setStatus("Sent hot sauces")
+	end)
+
+	-- Each press picks the next mutation; feed a creature to a new level to see it.
+	local mutationIds: { string } = {}
+	for id in Config.Mutations do
+		table.insert(mutationIds, id)
+	end
+	table.sort(mutationIds)
+	local mutationIndex = 0
+	makeButton(frame, nextOrder(), "Force next mutation", Color3.fromRGB(230, 170, 255), function()
+		mutationIndex = mutationIndex % #mutationIds + 1
+		local id = mutationIds[mutationIndex]
+		Net.send("DebugCommand", { cmd = "ForceMutation", args = { id } })
+		setStatus(`Next level-up: {id}`)
+	end)
+
+	makeLabel(frame, nextOrder(), "Daily")
+
+	local dailyColor = Color3.fromRGB(190, 235, 160)
+	makeButton(frame, nextOrder(), "Next login day", dailyColor, function()
+		Net.send("DebugCommand", { cmd = "SkipDays", args = { 1 } })
+		setStatus("Sent next day")
+	end)
+	makeButton(frame, nextOrder(), "Miss a login day", dailyColor, function()
+		Net.send("DebugCommand", { cmd = "SkipDays", args = { 2 } })
+		setStatus("Sent missed day")
+	end)
+	makeButton(
+		frame,
+		nextOrder(),
+		`Away for {Config.Offline.DebugAwayHours} h`,
+		dailyColor,
+		function()
+			Net.send("DebugCommand", { cmd = "SkipAway", args = {} })
+			setStatus("Sent time away")
+		end
+	)
+
+	makeButton(frame, nextOrder(), "Earn a free spin", dailyColor, function()
+		Net.send("DebugCommand", { cmd = "EarnSpin", args = {} })
+		setStatus("Sent spin")
+	end)
+	makeButton(frame, nextOrder(), "Skip to next gift", dailyColor, function()
+		Net.send("DebugCommand", { cmd = "NextGift", args = {} })
+		setStatus("Sent gift skip")
+	end)
+	makeButton(frame, nextOrder(), "Finish all quests", dailyColor, function()
+		Net.send("DebugCommand", { cmd = "FinishQuests", args = {} })
+		setStatus("Sent quest finish")
+	end)
+	makeButton(frame, nextOrder(), "New daily quests", dailyColor, function()
+		Net.send("DebugCommand", { cmd = "SkipQuests", args = { 1 } })
+		setStatus("Sent quest day")
+	end)
+	makeButton(frame, nextOrder(), "New weekly quests", dailyColor, function()
+		Net.send("DebugCommand", { cmd = "SkipQuests", args = { 7 } })
+		setStatus("Sent quest week")
+	end)
 
 	makeLabel(frame, nextOrder(), "Plots")
 

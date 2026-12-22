@@ -103,10 +103,14 @@ end
 -- sliding along whatever it meets. Every slide is swept again: a slide off one
 -- rock face can lead straight into the next, and a sweep that starts inside a
 -- surface no longer sees it, so the flight would sink into the island.
--- The second value is true if it met a ceiling.
-local function sweep(from: Vector3, step: Vector3, params: RaycastParams): (Vector3, boolean)
+-- The second value is true if it met a ceiling, the third if it met a floor.
+local function sweep(
+	from: Vector3,
+	step: Vector3,
+	params: RaycastParams
+): (Vector3, boolean, boolean)
 	local moved = Vector3.zero
-	local ceiling = false
+	local ceiling, floor = false, false
 	for _ = 1, FLIGHT.SlideSteps do
 		local length = step.Magnitude
 		if length < 1e-4 then
@@ -123,8 +127,39 @@ local function sweep(from: Vector3, step: Vector3, params: RaycastParams): (Vect
 		step -= travel
 		step -= hit.Normal * math.min(step:Dot(hit.Normal), 0)
 		ceiling = ceiling or hit.Normal.Y < 0
+		floor = floor or hit.Normal.Y >= FLIGHT.FloorNormalY
 	end
-	return moved, ceiling
+	return moved, ceiling, floor
+end
+
+-- Casts cannot see a surface from behind, so a flight that ends up inside an
+-- island (it streamed in around the player) would sink through it. If `at` is
+-- inside something solid, returns the ground on top of it.
+local probe: Part? = nil
+local function groundAbove(at: Vector3, params: RaycastParams): RaycastResult?
+	local part: Part = probe or Instance.new("Part")
+	if probe == nil then
+		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
+		part.Size = Vector3.one * FLIGHT.StuckProbe
+		probe = part
+	end
+	part.CFrame = CFrame.new(at)
+	local overlap = OverlapParams.new()
+	overlap.FilterType = params.FilterType
+	overlap.FilterDescendantsInstances = params.FilterDescendantsInstances
+	overlap.RespectCanCollide = true
+	local solid = Workspace:GetPartsInPart(part, overlap)[1]
+	if solid == nil then
+		return nil
+	end
+	-- The whole island, not only the rock: its grass lies on top.
+	local whole = RaycastParams.new()
+	whole.FilterType = Enum.RaycastFilterType.Include
+	whole.FilterDescendantsInstances =
+		{ if solid.Parent == Workspace then solid else solid.Parent :: Instance, Workspace.Terrain }
+	whole.RespectCanCollide = true
+	local lift = Vector3.yAxis * FLIGHT.StuckLift
+	return Workspace:Raycast(at + lift, -lift, whole)
 end
 
 -- Moves `value` towards `target`, `response` per second.
@@ -157,6 +192,8 @@ local function fly(player: Player, character: Model, pad: Model?)
 	local dive = 0 -- 0 to 1, how far into a nose dive (forward held)
 	local pullLeft, pullRight, bank = 0, 0, 0
 	local lastYaw: number? = nil
+	local stalled, sinceStuckCheck = 0, 0
+	local confirmed = false -- the server has marked this flight
 
 	-- The local flight: the way the player faced, up and forward.
 	local look = root.CFrame.LookVector
@@ -294,15 +331,13 @@ local function fly(player: Player, character: Model, pad: Model?)
 			if wantsDive > dive then DIVE.Response else DIVE.ReleaseResponse,
 			dt
 		)
-		-- Back held: a slow glide, still going forward, sinking less.
+		-- Back held: a long glide, sinking less and going further. It waits for
+		-- a dive to fade, so the two speeds never stack.
 		local glide = math.max(-throttle, 0)
-		local change = if throttle > 0 then FLIGHT.Boost - 1 else 1 - FLIGHT.Brake
-		speed = ease(
-			speed,
-			base * (1 + throttle * change) * (1 + DIVE.ForwardExtra * dive),
-			FLIGHT.SpeedResponse,
-			dt
-		)
+		local pace = if throttle > 0
+			then 1 + throttle * (FLIGHT.Boost - 1)
+			else 1 + glide * (FLIGHT.Glide - 1) * (1 - dive)
+		speed = ease(speed, base * pace * (1 + DIVE.ForwardExtra * dive), FLIGHT.SpeedResponse, dt)
 		local sinkScale = 1 - glide * (1 - DIVE.GlideSinkFactor)
 		local fastest = if open
 			then sink * sinkScale + DIVE.OpenExtra * dive
@@ -319,18 +354,41 @@ local function fly(player: Player, character: Model, pad: Model?)
 
 		local wanted = Vector3.new(-math.sin(heading) * speed, rise, -math.cos(heading) * speed)
 			* dt
-		local step, blocked = sweep(position, wanted, params)
+		local step, blocked, floored = sweep(position, wanted, params)
 		if blocked then
 			rise = math.min(rise, 0)
 		end
 
 		if rise <= 0 then
 			local stand = standHeight(humanoid, root)
+			sinceStuckCheck += dt
+			if sinceStuckCheck >= FLIGHT.StuckCheckSeconds then
+				sinceStuckCheck = 0
+				local top = groundAbove(position, params)
+				if top then
+					position = top.Position + Vector3.yAxis * stand
+					root.CFrame = CFrame.new(position) * CFrame.Angles(0, heading, 0)
+					root.AssemblyLinearVelocity = Vector3.zero
+					return true
+				end
+			end
 			local reach = Vector3.yAxis * -(stand + math.max(-step.Y, 0))
 			local ground =
 				Workspace:Raycast(position + Vector3.new(step.X, 0, step.Z), reach, params)
 			if ground and ground.Normal.Y >= FLIGHT.FloorNormalY then
 				position = ground.Position + Vector3.yAxis * stand
+				root.CFrame = CFrame.new(position) * CFrame.Angles(0, heading, 0)
+				root.AssemblyLinearVelocity = Vector3.zero
+				return true
+			end
+			-- Touched down beside the centre (a ledge, a rock), or wedged: let go
+			-- here and stand up; walking physics settles the player.
+			stalled = if step.Y > wanted.Y * FLIGHT.StallShare then stalled + dt else 0
+			if floored or stalled >= FLIGHT.StallSeconds then
+				position += step
+				if floored then -- the sweep's ball is lower than standing height
+					position += Vector3.yAxis * math.max(stand - FLIGHT.WallRadius, 0)
+				end
 				root.CFrame = CFrame.new(position) * CFrame.Angles(0, heading, 0)
 				root.AssemblyLinearVelocity = Vector3.zero
 				return true
@@ -424,10 +482,13 @@ local function fly(player: Player, character: Model, pad: Model?)
 		connections,
 		RunService.PreSimulation:Connect(function(dt: number)
 			elapsed += dt
+			-- The server can end a flight too; ours is marked a moment after launch.
+			local marked = character:GetAttribute(DROP.FlyingAttribute) ~= nil
+			confirmed = confirmed or marked
 			if
 				character.Parent == nil
 				or humanoid.Health <= 0
-				or (not mine and character:GetAttribute(DROP.FlyingAttribute) == nil)
+				or ((confirmed or not mine) and not marked)
 			then
 				finish()
 				return
@@ -469,7 +530,7 @@ local function watchPads(player: Player, character: Model)
 			and humanoid.Health > 0
 		then
 			local pad = LaunchPads.under(root.Position, 0)
-			if pad then
+			if pad and LaunchPads.canUse(pad, player) then
 				fly(player, character, pad)
 			end
 		end

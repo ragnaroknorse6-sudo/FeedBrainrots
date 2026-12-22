@@ -1,7 +1,7 @@
 --!strict
 -- Input while flying (Input Action System): WASD or arrows and the left stick
 -- steer, Space or A opens and closes the parachute, and touch gets buttons in
--- place of the thumbstick and jump button.
+-- place of the thumbstick and jump button, plus a slide down to glide.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -13,7 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local INPUT = Config.Drop.Input
 
 export type DropInput = {
-	-- turn -1 (left) to 1 (right), throttle -1 (brake) to 1 (dive)
+	-- turn -1 (left) to 1 (right), throttle -1 (glide) to 1 (dive)
 	read: (self: DropInput) -> (number, number),
 	toggled: RBXScriptSignal, -- the parachute button was pressed
 	setEnabled: (self: DropInput, enabled: boolean) -> (),
@@ -59,6 +59,46 @@ function DropInput.new(): DropInput
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
 
+	-- Made first, so the buttons sit on top. Active keeps the slide from also
+	-- turning the camera.
+	local pad = Instance.new("Frame")
+	pad.Name = "SlidePad"
+	pad.BackgroundTransparency = 1
+	pad.Active = true
+	pad.Position = INPUT.SlidePosition
+	pad.Size = INPUT.SlideSize
+	pad.ZIndex = 0
+	pad.Parent = gui
+
+	local slide: InputObject? = nil -- the finger sliding, and where it began
+	local slideFrom = 0
+	pad.InputBegan:Connect(function(touch: InputObject)
+		if
+			slide == nil
+			and touch.UserInputType == Enum.UserInputType.Touch
+			and touch.UserInputState == Enum.UserInputState.Begin
+		then
+			slide, slideFrom = touch, touch.Position.Y
+		end
+	end)
+	-- Not the pad's own InputEnded: the finger may lift outside it.
+	UserInputService.InputEnded:Connect(function(touch: InputObject)
+		if touch == slide then
+			slide = nil
+		end
+	end)
+
+	-- 0 to 1, how far down the finger has slid.
+	local function slidDown(): number
+		local finger = slide
+		if finger == nil then
+			return 0
+		end
+		local travel = math.max(gui.AbsoluteSize.Y * INPUT.SlideTravel, 1)
+		local amount = (finger.Position.Y - slideFrom) / travel
+		return if amount > INPUT.SlideDeadzone then math.min(amount, 1) else 0
+	end
+
 	local function button(name: string, text: string, position: UDim2): InputAction
 		local made = Instance.new("TextButton")
 		made.Name = name
@@ -87,7 +127,7 @@ function DropInput.new(): DropInput
 
 	local left = button("Left", "◀", INPUT.LeftPosition)
 	local right = button("Right", "▶", INPUT.RightPosition)
-	local brake = button("Brake", "BRAKE", INPUT.BrakePosition)
+	local glide = button("Glide", "GLIDE", INPUT.GlidePosition)
 
 	local chute = button("Chute", "CHUTE", INPUT.ChutePosition)
 	binding(chute).KeyCode = Enum.KeyCode.Space
@@ -116,11 +156,12 @@ function DropInput.new(): DropInput
 		read = function(_self: DropInput): (number, number)
 			local stick = steer:GetState() :: Vector2
 			local turn = stick.X + held(right) - held(left)
-			local throttle = stick.Y - held(brake)
+			local throttle = stick.Y - held(glide) - slidDown()
 			return math.clamp(turn, -1, 1), math.clamp(throttle, -1, 1)
 		end,
 		setEnabled = function(_self: DropInput, enabled: boolean)
 			context.Enabled = enabled
+			slide = nil
 			refresh()
 		end,
 	}

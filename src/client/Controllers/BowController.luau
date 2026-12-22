@@ -17,6 +17,7 @@ local WeaponController = require(script.Parent.WeaponController)
 local SKY = Config.SkyBow
 local BOW = Config.Weapons.Bow
 local BOW_ID = "SkyBow"
+local ARMS = "BowArms"
 
 type Held = {
 	tool: Tool,
@@ -30,12 +31,22 @@ local held: { [number]: Held } = {} -- by UserId
 local troves: { [Player]: Trove.Trove } = {}
 local bodies: { [Player]: Trove.Trove } = {} -- the current character's
 
+-- Is the local player looking out of their own head?
+local function firstPerson(): boolean
+	local character = Players.LocalPlayer.Character
+	local head = if character then character:FindFirstChild("Head") else nil
+	return head ~= nil and head:IsA("BasePart") and head.LocalTransparencyModifier >= 1
+end
+
 local function drop(userId: number)
 	local entry = held[userId]
 	held[userId] = nil
 	if entry then
 		entry.watch:Destroy()
 		if entry.rig then
+			if userId == Players.LocalPlayer.UserId and firstPerson() then
+				entry.rig:showArm(false)
+			end
 			entry.rig:destroy()
 		end
 	end
@@ -138,6 +149,14 @@ local function onPlayerRemoving(player: Player)
 	end
 end
 
+-- After Roblox's camera script, which hides the whole body up close.
+local function showArm()
+	local entry = held[Players.LocalPlayer.UserId]
+	if entry and entry.rig and firstPerson() then
+		entry.rig:showArm(true)
+	end
+end
+
 local function step()
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
@@ -165,6 +184,10 @@ local function step()
 				continue
 			end
 		end
+		if userId == localId then
+			local view = if firstPerson() then camera.CFrame else nil
+			rig:aim(WeaponController.bowAim(), view)
+		end
 		rig:step(now)
 	end
 end
@@ -189,6 +212,7 @@ function BowController.start()
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)
 	end
+	RunService:BindToRenderStep(ARMS, Enum.RenderPriority.Camera.Value + 1, showArm)
 	-- After the Animator, which would otherwise wipe the bone poses.
 	RunService.PreSimulation:Connect(step)
 end

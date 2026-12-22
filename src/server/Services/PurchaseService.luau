@@ -30,7 +30,21 @@ local MONEY = Config.Monetization
 
 export type Currency = "Cash" | "Gems"
 
+-- What a one-use purchase does. Neither function may yield.
+export type ConsumableHandler = {
+	canUse: (player: Player) -> boolean, -- checked before the prompt opens
+	apply: (player: Player) -> boolean, -- on the receipt; false pays Gems instead
+}
+
 local PurchaseService = {}
+
+local consumables: { [string]: ConsumableHandler } = {}
+
+-- Called from init() by the service that owns a Config.Monetization.Consumables id.
+function PurchaseService.registerConsumable(id: string, handler: ConsumableHandler)
+	assert(MONEY.Consumables[id], `[PurchaseService] unknown consumable "{id}"`)
+	consumables[id] = handler
+end
 
 -- The price of a catalog item, or nil for an unknown id.
 function PurchaseService.quote(id: string): PriceQuote?
@@ -148,6 +162,26 @@ function PurchaseService.promptGemPack(player: Player, packId: string)
 	MarketplaceService:PromptProductPurchase(player, pack.productId)
 end
 
+-- Opens the Robux prompt for a one-use purchase (same saved choice as items).
+local function promptConsumable(player: Player, id: string)
+	local handler = consumables[id]
+	if handler == nil or not DataService.isLoaded(player) then
+		return
+	end
+	if not handler.canUse(player) then
+		Net.fire(player, "Toast", { text = "You can't use that right now." })
+		return
+	end
+	local productId = Receipts.productFor(MONEY.ItemTiers, MONEY.Consumables[id].robux)
+	if productId == nil then
+		Net.fire(player, "Toast", { text = "That can't be bought with Robux yet." })
+		return
+	end
+	DataService.setRobuxIntent(player, id, productId)
+	DataService.saveNow(player)
+	MarketplaceService:PromptProductPurchase(player, productId)
+end
+
 -- Opens the Robux prompt for catalog item `id`. The choice is saved first, so
 -- the receipt can grant it even after a crash or on another server.
 function PurchaseService.promptItem(player: Player, id: string)
@@ -204,7 +238,10 @@ local function receiptForItem(
 	if intent == nil then
 		return nil
 	end
-	local item = Config.Catalog[intent.id]
+	local handler = consumables[intent.id]
+	local item: { name: string, robux: number? }? = if handler
+		then MONEY.Consumables[intent.id]
+		else Config.Catalog[intent.id]
 	if
 		item == nil
 		or item.robux == nil
@@ -221,8 +258,12 @@ local function receiptForItem(
 		return nil
 	end
 	local refund = fallbackGems(info)
-	local result =
-		DataService.applyItemReceipt(player, tostring(info.PurchaseId), intent.id, refund)
+	local purchaseId = tostring(info.PurchaseId)
+	local result = if handler
+		then DataService.applyConsumableReceipt(player, purchaseId, refund, function()
+			return handler.apply(player)
+		end)
+		else DataService.applyItemReceipt(player, purchaseId, intent.id, refund)
 	if result == "unloaded" then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -230,6 +271,7 @@ local function receiptForItem(
 		DataService.saveNow(player)
 		local text = if result == "granted"
 			then `Bought {item.name}!`
+			elseif handler then `{item.name} had nothing to use it on: +{refund} Gems instead.`
 			else `You already had {item.name}: +{refund} Gems instead.`
 		Net.fire(player, "Toast", { text = text })
 	end
@@ -290,7 +332,11 @@ function PurchaseService.init()
 		burst = PRICING.BuyBurst,
 		validate = isIntent,
 	}, function(player: Player, payload: any)
-		if payload.currency == "Robux" then
+		if MONEY.Consumables[payload.id] then
+			if payload.currency == "Robux" then
+				promptConsumable(player, payload.id)
+			end
+		elseif payload.currency == "Robux" then
 			PurchaseService.promptItem(player, payload.id)
 		else
 			PurchaseService.tryBuy(player, payload.id, payload.currency)

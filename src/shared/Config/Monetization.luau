@@ -4,13 +4,15 @@
 -- shown in the shop but can't be bought yet.
 --
 -- Gem packs are fixed amounts, nothing random, so no PolicyService odds
--- display is needed. Any future random paid item must add that check.
+-- display is needed. The Extra Spin is random: its odds are on the wheel and
+-- SpinService checks PolicyService.
 
 local Types = require(script.Parent.Parent.Types)
 
 local Monetization: {
 	GemPacks: { Types.GemPack },
 	ItemTiers: { Types.ItemTier },
+	Consumables: { [string]: Types.Consumable },
 	IntentSeconds: number,
 	ReceiptHistory: number,
 	FallbackGemsFactor: number,
@@ -31,12 +33,22 @@ local Monetization: {
 		-- player chose (robuxIntent) and grants it on the receipt. A product id of 0
 		-- is not created yet.
 		ItemTiers = {
+			{ robux = 10, productId = 0 },
+			{ robux = 15, productId = 0 },
 			{ robux = 25, productId = 0 },
 			{ robux = 49, productId = 0 },
 			{ robux = 99, productId = 0 },
 			{ robux = 199, productId = 0 },
 			{ robux = 399, productId = 0 },
 			{ robux = 799, productId = 0 },
+		},
+		-- One-use purchases, sold through the tier of the same price. The service
+		-- that owns each one registers what it does (PurchaseService).
+		Consumables = {
+			StreakSaver = { name = "Streak Saver", robux = 25 },
+			-- Random contents: SpinService refuses it where PolicyService says so.
+			ExtraSpin = { name = "Extra Spin", robux = 15 },
+			OfflineDouble = { name = "2x Offline Cash", robux = 10 },
 		},
 		-- A saved choice older than this is ignored: the receipt then pays Gems.
 		IntentSeconds = 900,

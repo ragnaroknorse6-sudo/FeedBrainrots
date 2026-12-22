@@ -12,8 +12,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Income = require(ReplicatedStorage.Shared.Math.Income)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
+local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local StateService = require(ServerScriptService.Server.Services.StateService)
 
 local INCOME = Config.Income
@@ -31,6 +33,12 @@ local IncomeService = {}
 local troves: { [Player]: Trove.Trove } = {}
 local collectedAt: { [Player]: number } = {}
 
+-- Cash per second from the player's creatures, without temporary boosts.
+-- Login rewards and offline cash are priced from this.
+function IncomeService.baseRate(data: Types.PlayerData): number
+	return Income.total(data.creatures, data.rebirths, TABLES)
+end
+
 local function tick()
 	for _, player in Players:GetPlayers() do
 		local data = DataService.getData(player)
@@ -38,7 +46,10 @@ local function tick()
 		if data == nil or plot == nil then
 			continue
 		end
-		local perSec = Income.total(data.creatures, data.rebirths, TABLES)
+		local perSec = IncomeService.baseRate(data)
+		if (data.boosts[INCOME.BoostKey] or 0) > os.time() then
+			perSec *= INCOME.BoostMult
+		end
 		StateService.setCashPerSec(player, perSec)
 		local total = DataService.addPendingCash(player, perSec * INCOME.TickSeconds)
 		plot:SetAttribute(INCOME.PendingAttribute, total)
@@ -55,6 +66,7 @@ local function collect(player: Player, plot: Model, pad: BasePart)
 		return
 	end
 	collectedAt[player] = now
+	QuestEvents.report(player, "Collect", 1)
 	plot:SetAttribute(INCOME.PendingAttribute, 0)
 	Net.fire(player, "Fx", { kind = "Collect", amount = amount, position = pad.Position })
 end

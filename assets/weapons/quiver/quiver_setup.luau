@@ -14,15 +14,20 @@ local ServerStorage = game:GetService("ServerStorage")
 local SOURCE, NAME = "ArcherQuiverSplit", "ArcherQuiver"
 local TORSO_BACK = 0.5 -- studs from the UpperTorso centre to its back
 local BODY_HEIGHT = -0.15 -- where the quiver body's centre sits on the torso
-local TILT = math.rad(12) -- leans the top toward the bow hand's shoulder
+-- The pack is this much of its modelled size, shrunk toward the back.
+local PACK_SCALE = 0.62
+local PACK_CENTRE = Vector3.new(0, 0.1, TORSO_BACK)
+local TILT = math.rad(22) -- the pack alone leans, its top at the drawing shoulder
 
-local P, F, L, M = Enum.Material.SmoothPlastic, Enum.Material.Fabric, Enum.Material.Leather, Enum.Material.Metal
+-- Plain plastic all over: cloth, leather and metal grain is only noise at this
+-- size.
+local P = Enum.Material.SmoothPlastic
 local LOOKS: { [string]: { any } } = {
-	Fabric_Purple = { Color3.fromRGB(120, 66, 186), F },
-	Fabric_Turquoise = { Color3.fromRGB(38, 196, 196), F },
-	Leather_Pink = { Color3.fromRGB(240, 118, 176), L },
-	Leather_Turquoise = { Color3.fromRGB(30, 170, 175), L },
-	Metal_Gold = { Color3.fromRGB(255, 196, 64), M },
+	Fabric_Purple = { Color3.fromRGB(120, 66, 186), P },
+	Fabric_Turquoise = { Color3.fromRGB(38, 196, 196), P },
+	Leather_Pink = { Color3.fromRGB(240, 118, 176), P },
+	Leather_Turquoise = { Color3.fromRGB(30, 170, 175), P },
+	Metal_Gold = { Color3.fromRGB(255, 196, 64), P },
 	Plastic_Lavender = { Color3.fromRGB(186, 158, 236), P },
 	Plastic_Pink = { Color3.fromRGB(255, 128, 186), P },
 	Plastic_Purple = { Color3.fromRGB(132, 72, 200), P },
@@ -30,6 +35,19 @@ local LOOKS: { [string]: { any } } = {
 	Plastic_Turquoise = { Color3.fromRGB(48, 208, 204), P },
 	Plastic_White = { Color3.fromRGB(246, 246, 250), P },
 	Plastic_Yellow = { Color3.fromRGB(255, 218, 60), P },
+}
+
+local STRAPS = {
+	Quiver_Straps__Leather_Turquoise = {
+		mesh = "rbxassetid://100942048697705",
+		at = Vector3.new(0, 0.0734, 0.0496),
+		color = Color3.fromRGB(30, 170, 175),
+	},
+	Quiver_StrapTrim__Metal_Gold = {
+		mesh = "rbxassetid://121687736294568",
+		at = Vector3.new(0, 0.075, 0.046),
+		color = Color3.fromRGB(255, 196, 64),
+	},
 }
 
 local source = workspace:FindFirstChild(SOURCE)
@@ -79,9 +97,14 @@ for _, part in parts do
 	end
 end
 local shift = CFrame.new(0, BODY_HEIGHT, TORSO_BACK - backZ)
-local lean = CFrame.new(0, 0, TORSO_BACK) * CFrame.Angles(0, 0, -TILT) * CFrame.new(0, 0, -TORSO_BACK)
+local lean = CFrame.new(0, 0, TORSO_BACK)
+	* CFrame.Angles(0, 0, -TILT)
+	* CFrame.new(0, 0, -TORSO_BACK)
 
 for _, part in parts do
+	if part.Name:find("Strap") then
+		continue -- replaced below
+	end
 	local copy = part:Clone()
 	copy:ClearAllChildren()
 	local material = part.Name:match("__(.+)$")
@@ -92,7 +115,11 @@ for _, part in parts do
 	else
 		warn(`[quiver_setup] no look for {part.Name}`)
 	end
-	copy.CFrame = lean * shift * placed[part]
+	copy.Size *= PACK_SCALE
+	local at = shift * placed[part]
+	at = lean * CFrame.new(PACK_CENTRE + (at.Position - PACK_CENTRE) * PACK_SCALE) * at.Rotation
+	copy.CFrame = at
+	copy.RenderFidelity = Enum.RenderFidelity.Precise
 	copy.Anchored = false
 	copy.Massless = true
 	copy.CanCollide, copy.CanTouch, copy.CanQuery = false, false, false
@@ -106,9 +133,30 @@ for _, part in parts do
 	weld.Parent = copy
 	copy.Parent = model
 end
+-- The straps, from build_meshes.straps(): made to lie on a body, so they stay
+-- upright while the pack leans. WeaponService stretches them to each wearer.
+for name, strap in STRAPS do
+	local part = game:GetService("AssetService"):CreateMeshPartAsync(
+		Content.fromUri(strap.mesh),
+		{ RenderFidelity = Enum.RenderFidelity.Precise }
+	)
+	part.Name = name
+	part.Color, part.Material = strap.color, P
+	part.CFrame = CFrame.new(strap.at)
+	part.Massless = true
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	part.CastShadow = false
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = part
+	weld.Parent = part
+	part.Parent = model
+end
 root.Anchored = false
 root.Massless = true
 root.CanCollide, root.CanTouch, root.CanQuery = false, false, false
+
+model:SetAttribute("PackScale", PACK_SCALE)
 
 local old = ServerStorage:FindFirstChild(NAME)
 if old then

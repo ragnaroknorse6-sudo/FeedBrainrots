@@ -1,0 +1,28 @@
+{
+  "name": "DraftWorld",
+  "servePort": 34873,
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "WaterMap": { "$path": "src/WaterMap.luau" } },
+    "ServerStorage": { "BuildWorld": { "$path": "src/BuildWorld.luau" } },
+    "ServerScriptService": { "Water": { "$path": "src/Water.server.luau" } },
+    "StarterPlayer": {
+      "StarterPlayerScripts": { "WaterFx": { "$path": "src/WaterFx.client.luau" } }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 16.6,
+        "GeographicLatitude": 28,
+        "Brightness": 2.6,
+        "ExposureCompensation": 0.1,
+        "ShadowSoftness": 0.15,
+        "GlobalShadows": true,
+        "EnvironmentDiffuseScale": 0.5,
+        "EnvironmentSpecularScale": 1,
+        "Ambient": [0.16, 0.15, 0.15],
+        "OutdoorAmbient": [0.42, 0.4, 0.38]
+      }
+    }
+  }
+}

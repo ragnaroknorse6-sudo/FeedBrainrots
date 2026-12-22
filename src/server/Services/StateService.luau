@@ -64,13 +64,16 @@ local BUILDERS: { [ClientStateKey]: (data: PlayerData) -> any } = {
 		return { discovered = data.discovered, rewards = data.indexRewards }
 	end,
 	spins = function(data)
-		return data.playtime.spins
+		return { count = data.playtime.spins, bankSeconds = data.playtime.spinBankSeconds }
 	end,
 	boosts = function(data)
 		return data.boosts
 	end,
 	login = function(data)
-		return { streak = data.login.streak, claimedDay = data.login.claimedDay }
+		return data.login
+	end,
+	offline = function(data)
+		return data.offline
 	end,
 	tutorialStep = function(data)
 		return data.flags.tutorialStep

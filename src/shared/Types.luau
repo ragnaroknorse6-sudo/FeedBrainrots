@@ -41,6 +41,73 @@ export type GrowthLevel = {
 	incomeMult: number,
 }
 
+-- One row of Config.Rebirths (step 2.13a).
+export type RebirthDef = {
+	cash: number, -- needed, and lost
+	incomeMult: number,
+	slots: number, -- extra starting slots
+	baseSkin: string?, -- Config.RebirthFx.BaseSkins key
+	creatureId: string?, -- exclusive creature; "" = not made yet
+	title: string?,
+}
+
+-- Rebirth (client -> server). `from` is the rebirth count the player saw, so
+-- a repeated message can't rebirth twice.
+export type RebirthPayload = {
+	from: number,
+}
+
+-- The login calendar (6.1). Days are UTC day numbers (unix seconds // 86400).
+export type LoginState = {
+	lastDay: number, -- the last day the player was seen
+	streak: number, -- days in a row; its place in the week is the reward day
+	claimedDay: number, -- the day the last reward was claimed; == lastDay when done
+	lostStreak: number, -- today only: the streak a Streak Saver would restore; 0 = none
+}
+
+export type OfflineCash = { cash: number, seconds: number }
+
+-- Something RewardService can give: a calendar day (Config.LoginRewards.Days), a
+-- wheel slice (Config.Spin.Slices), a playtime gift (Config.Gifts.Gifts) or a
+-- quest reward (Config.Quests). `kind` says which fields count.
+export type Reward = {
+	kind: "Income" | "Food" | "Boost" | "Creature" | "Gems" | "Spins",
+	text: string, -- shown to the player
+	minutes: number?, -- Income: minutes of cash per second. Boost: how long
+	minCash: number?, -- Income: never pays less
+	foodId: FoodId?,
+	count: number?, -- Food, Gems and Spins
+	boost: string?, -- PlayerData.boosts key
+	rarity: RarityId?, -- Creature: a random one of this rarity
+	monthly: boolean?, -- Creature, calendar only: this month's exclusive, if any
+}
+
+-- One slice of the spin wheel (6.3).
+export type SpinSlice = {
+	reward: Reward,
+	label: string, -- short text on the wheel
+	weight: number, -- its chance is weight / the sum of all weights
+	color: Color3,
+}
+
+-- A playtime gift (6.4): unlocks after `minutes` of this session.
+export type Gift = { minutes: number, reward: Reward }
+
+-- Spins ready to use, and play time banked towards the next free one.
+export type SpinState = { count: number, bankSeconds: number }
+
+-- SpinResult (server -> client): the slice the server chose, already paid.
+export type SpinResultPayload = { index: number, text: string }
+
+-- A one-use thing sold for Robux through an ItemTiers product.
+export type Consumable = { name: string, robux: number }
+
+-- BuyFood (client -> server): one of Config.Feed.Shop.Counts.
+export type BuyFoodPayload = {
+	foodId: string,
+	count: number,
+}
+
 -- ThrowFood (client -> server): where the player aims; the server flies the food.
 export type ThrowFoodPayload = {
 	foodId: string,
@@ -55,7 +122,7 @@ export type CreatureColour = {
 
 -- One row of Config.Mutations.
 export type MutationDef = {
-	chance: number, -- 0..1, per pop
+	chance: number, -- 0..1, per pop and per level-up
 	incomeMult: number,
 }
 
@@ -243,11 +310,13 @@ export type CapsuleRemovedPayload = {
 	id: number,
 }
 
--- Announcement (server -> everyone): a rare pop.
+-- Announcement (server -> everyone): a rare catch, mutation or food combo.
 export type AnnouncementPayload = {
 	playerName: string,
 	userId: number,
 	creatureId: string,
+	mutation: string?, -- Config.Mutations key
+	how: ("Caught" | "Mutated" | "Combo")?, -- nil = Caught
 }
 
 -- Toast (server -> one player): a short message.
@@ -315,8 +384,33 @@ export type ItemActionPayload = {
 	uid: string?,
 }
 
+-- What a quest counts (6.5); see Config.Quests.
+export type QuestType =
+	"Pop"
+	| "Feed"
+	| "LevelUp"
+	| "Level"
+	| "Hatch"
+	| "Deliver"
+	| "Collect"
+	| "SpeedPoints"
+	| "Play"
+	| "Steal"
+	| "Defend"
+	| "BossHit"
+	| "Spin"
+
+export type QuestDef = {
+	id: string,
+	type: QuestType,
+	target: number,
+	tag: string?, -- Pop: only this rarity. Feed: only this food
+	text: string,
+	reward: Reward,
+}
+
 export type QuestProgress = {
-	id: string, -- Config.Quests key
+	id: string, -- a QuestDef.id
 	progress: number,
 	claimed: boolean,
 }
@@ -347,7 +441,8 @@ export type PlayerData = {
 	boosts: { [string]: number }, -- effect key -> expiry (unix seconds)
 	discovered: { [string]: { [string]: boolean } }, -- creatureId -> mutations found ("None" = base)
 	indexRewards: { [string]: boolean }, -- rarity rows claimed
-	login: { lastDay: number, streak: number, claimedDay: number },
+	login: LoginState,
+	offline: OfflineCash, -- earned while away, waiting to be collected (6.2)
 	lastOnline: number, -- unix seconds
 	playtime: { spinBankSeconds: number, spins: number, totalSeconds: number },
 	quests: {
@@ -410,9 +505,10 @@ export type ClientState = {
 	},
 	owned: { [string]: boolean }, -- Config.Catalog ids bought or granted
 	cosmetics: Cosmetics,
-	spins: number,
+	spins: SpinState,
 	boosts: { [string]: number },
-	login: { streak: number, claimedDay: number },
+	login: LoginState,
+	offline: OfflineCash,
 	tutorialStep: number,
 }
 
@@ -427,6 +523,7 @@ export type ClientStateKey =
 	| "spins"
 	| "boosts"
 	| "login"
+	| "offline"
 	| "tutorialStep"
 	| "owned"
 	| "cosmetics"

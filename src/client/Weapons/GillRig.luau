@@ -9,6 +9,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ArmSolver = require(script.Parent.ArmSolver)
+local EquipMove = require(script.Parent.EquipMove)
 
 -- Running dry also chokes, sags and dims the gun for its holder: that part is
 -- Weapons/EmptyFx. Here only the creature reacts.
@@ -69,10 +71,16 @@ local PIECES = {
 	"Drain3",
 	"Drain4",
 }
+-- The back's scales, head to tail. Each turns about its front edge.
+local SPINES = { "Spine1", "Spine2", "Spine3", "Spine4", "Spine5", "Spine6" }
+local HINGE = "Hinge" -- attribute: where that edge is, in Handle space
 local BONES = { "Jaw", "Fin_L", "Fin_R", "Stalk_L", "Stalk_R", "Tail1", "Tail2", "Tail3" }
 local SIDES = { "L", "R" }
 
 local rng = Random.new()
+
+local GUN_ID = "BubbleBlaster"
+local HANDS = Config.SkyBow.Hands -- the R15 joint names
 
 local GillRig = {}
 
@@ -112,14 +120,16 @@ local function emitter(
 end
 
 -- The Tool's parts may still be arriving; nil if this is not the built model.
-function GillRig.new(tool: Tool): Rig?
+function GillRig.new(tool: Tool, character: Model): Rig?
 	local handle = tool:WaitForChild("Handle", 5)
 	if handle == nil or not handle:IsA("BasePart") or tool:WaitForChild("RootPart", 5) == nil then
 		return nil
 	end
 
 	local pieces: { [string]: Piece } = {}
-	for _, name in PIECES do
+	local names = table.clone(PIECES)
+	table.move(SPINES, 1, #SPINES, #names + 1, names)
+	for _, name in names do
 		local part = tool:WaitForChild(name, 5)
 		local weld = if part then part:FindFirstChild("Joint") else nil
 		if part == nil or not part:IsA("BasePart") or weld == nil or not weld:IsA("Weld") then
@@ -134,6 +144,12 @@ function GillRig.new(tool: Tool): Rig?
 			color = part.Color,
 			transparency = part.Transparency,
 		}
+	end
+
+	local hinges: { Vector3 } = {}
+	for index, name in SPINES do
+		local hinge = pieces[name].part:GetAttribute(HINGE)
+		hinges[index] = if typeof(hinge) == "Vector3" then hinge else pieces[name].rest.Position
 	end
 
 	local root = pieces.RootPart
@@ -211,16 +227,30 @@ function GillRig.new(tool: Tool): Rig?
 		end
 	end
 
+	-- Taking the gun off the hip.
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local animator = if humanoid then humanoid:FindFirstChildOfClass("Animator") else nil
+	local arm = ArmSolver.arm(character, HANDS.StringArm, HANDS.WaitTime)
+	local waist = ArmSolver.find(character, "UpperTorso", HANDS.WaistJoint, HANDS.WaitTime)
+	local neck = ArmSolver.find(character, "Head", HANDS.NeckJoint, HANDS.WaitTime)
+	local equip = if arm and waist then EquipMove.new(character, tool, GUN_ID, arm) else nil
+
 	local rig = {} :: any
 	rig.handle = handle
 
 	function rig.fire(_: Rig, now: number)
 		firedAt = now
+		if equip then
+			equip:hurry()
+		end
 		flash:Emit(FIRE.FlashCount)
 		play("GillChomp")
 	end
 
 	function rig.equip(_: Rig, now: number)
+		if equip and not equip.done then
+			return -- it wakes as the hand closes on it
+		end
 		equippedAt = now
 		play("GillChirp")
 	end
@@ -245,6 +275,19 @@ function GillRig.new(tool: Tool): Rig?
 			clock += dt
 		end
 		local t = clock
+
+		if equip and not equip.done and waist then
+			local throttled = animator ~= nil and animator.EvaluationThrottled
+			if not throttled then
+				local held = equip.holding
+				equip:lean(now, waist, neck)
+				equip:step(now, waist.c0 * waist.get() * waist.c1:Inverse())
+				if equip.holding and not held then
+					equippedAt = now
+					play("GillChirp")
+				end
+			end
+		end
 
 		if shots then
 			if not empty and shots < EMPTY.Below then
@@ -272,7 +315,8 @@ function GillRig.new(tool: Tool): Rig?
 		local breath = math.sin(t * IDLE.BreathRate)
 		local lively = 1 - tired
 
-		local whole = CFrame.new(0, 0, shot * FIRE.Back)
+		local whole = (if equip then equip.offset else CFrame.identity)
+			* CFrame.new(0, 0, shot * FIRE.Back)
 			* pitch(shot * FIRE.Pitch)
 			* CFrame.Angles(0, 0, math.rad(wave * pop.Roll + wake * GILL.Equip.Roll))
 
@@ -364,6 +408,14 @@ function GillRig.new(tool: Tool): Rig?
 			place(ring, whole, CFrame.new(0, 0, -pulse * FIRE.RingSlide))
 		end
 
+		local bristle = wake * GILL.Equip.SpineLift + joy * pop.SpineLift
+		for index, name in SPINES do
+			local ripple = (math.sin(t * IDLE.SpineRate - index * IDLE.SpineLag) + 1) * 0.5
+			local jolt = kick(now - firedAt - (index - 1) * FIRE.SpineDelay, FIRE.SpineTime)
+			local lift = ripple * IDLE.SpineLift * lively + jolt * FIRE.SpineLift + bristle
+			place(pieces[name], whole, turn(hinges[index], pitch(-math.min(lift, GILL.SpineMax))))
+		end
+
 		-- The tank darkens from the top as the charge is used.
 		local used = if shots then 1 - shots / Config.Weapons.Blaster.MaxCharge else 0
 		for index = 1, 4 do
@@ -393,6 +445,9 @@ function GillRig.new(tool: Tool): Rig?
 	end
 
 	function rig.destroy(_: Rig)
+		if equip then
+			equip:destroy()
+		end
 		for _, piece in pieces do
 			piece.weld.C0 = piece.rest
 			piece.part.Size = piece.size

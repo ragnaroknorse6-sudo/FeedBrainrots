@@ -4,9 +4,11 @@
 - Done: FantasyBow replaces the placeholder Sky Bow. Left hand carries it at the side; right arm is free until the draw, then solved onto the string (Weapons/BowRig, ArmSolver). Numbers in Config.SkyBow. Playtested solo.
 - The arrow was lengthened in the Studio template too: save the place. studio_setup.luau not re-run since that edit.
 - TODO: two-client test; cables do not bend with the limbs; about 48k triangles.
-## Bow quiver + draw animation (2026-12-21)
-- Done: WeaponService wears ServerStorage.ArcherQuiver (RootPart at torso centre, welded to UpperTorso) while the Sky Bow is held. Client DrawAnim plays the draw (reach over left shoulder at Grab, arrow copy in LeftHand, hold at Aim). Config.Weapons.Quiver/DrawAnimation. KeyframeSequence ServerStorage.BowDrawAnim built in Studio.
-- TODO: import ArcherQuiver_Backpack.fbx (needs an approved upload folder) and build ServerStorage.ArcherQuiver; publish BowDrawAnim and put its id in Config.Weapons.DrawAnimation.AnimationId.
+## Bow quiver + arrow grab (2026-12-22)
+- Done: ServerStorage.ArcherQuiver (asset 96653887700913, built by assets/weapons/quiver/quiver_setup.luau) is worn while the Sky Bow is held. Each draw starts with the right hand taking an arrow from it (Config.SkyBow.Fetch, in Weapons/BowRig), for every player. Playtested solo. No animation asset: the old DrawAnim is gone.
+- Save the place: the quiver template lives only in Studio. Colours are guessed from material names (source textures missing).
+- TODO: two-client test; quiver overlaps the parachute pack if the bow is held during the drop.
+
 ## Capsule bag + egg hatching (2026-12-21)
 - Delivered capsules go to a saved bag (Config.Hatch.MaxCapsules), not opened. Equip/unequip from the bar (click or 1-9); shown in hand.
 - Use an incubator (3 beside CollectPad) with a capsule equipped: it opens, egg incubates for Config.Hatch.HatchSeconds[rarity]; use again when ready to hatch.
@@ -50,6 +52,11 @@
 - Applied: IBL scales, ShadowSoftness 0.65, exposure/contrast grade, Atmosphere height fog (Density .33, Offset .12, Haze .6), Bloom 0.7/thr 1.25, SunRays 0.2, soft mist/spray emitters, PointLight on 48 LanternGlass.
 - Not possible in Roblox: displacement/triplanar, GTAO, PCSS, flow-map water, volumetric rays, instanced wind foliage (no engine support). Set Lighting.Technology=Future by hand (not scriptable).
 
+## Sun brightness pass (2026-12-22)
+- Config.Scenery + place: exposure -0.25, bloom 0.2/18/2.2, sun rays 0.035, sun size 11, blue Atmosphere with Haze 0, DepthOfField far 0.15, deeper grade.
+- White screenshots: Windows HDR is on (SDR white 260 nits); captures clip at about 1.7x, UI included.
+- 24 stray post effects sit directly in Workspace; they have no visible effect. Not removed.
+
 ## Stabilisation pass (2026-12-21)
 - DataMockInStudio: already false since 826a22e. Only DataService reads it (Studio only). Playtests now use the real DataStore.
 - BubblePath.spec: the TEST was wrong. It pinned Config.Bubbles.Path to 120 and 6, but the tuning is deliberately 40 and 30 (B2 tuning). Spec updated to 40 and 30. Better long term: don't pin tuning numbers in specs.
@@ -60,3 +67,58 @@
   - Not a code bug: a genuine lock steal. ProfileStore asks the old server to end its session when the same UserId starts a session elsewhere (second Studio window or playtest, the live published game, a lingering earlier playtest). The old server then kicks. This CAN happen live: one account on two servers (rejoin before the save lands, two devices). The kick is correct there; it stops duplicated creatures.
   - Cannot be proved from the logs which one hit the Studio playtests. If it recurs mid-play, look for the new "[DataService] session for <id> was taken by another server" warning and check for a second Studio or live session on the same account.
 - Studio tests still UNVERIFIED: B1 generator-per-arena binding; hatch completion; steal (needs 2 players); speed tier purchase (needs 50 SP); Feed (ThrowFood, XP); real Robux purchase (product ids all 0); leaderboard other boards; UI kit art (PNGs not uploaded); the DataService kick fix (needs a leave and rejoin playtest); Scenery lighting tweak look.
+- Hand clench (Sky Bow): `Weapons/Clench` swaps an R15 hand for a fist from ReplicatedStorage.Fists (built by `assets/characters/fist_setup.luau`, sizes in `Config/Clench`). Bow hand closed while held, string hand closed while drawing. Playtested solo; not tested with 2 clients. Place must be saved to keep the fists.
+- Weapon equip move (Sky Bow, GILL-O-WATT): owned weapons and the quiver are worn on the body (`WeaponService.wear`, `Worn_<id>` models); `Weapons/EquipMove` plays reach, grab, pull, settle; numbers in `Config/Equip`. Shooting cuts it short. Playtested solo; not tested with 2 clients, skins changed mid-game, or buying the bow mid-game. Put-away: `Weapons/StowMove` + `StowController` (cut short by a draw, re-equip or another right-hand tool).
+- Quiver pack at 0.62 size and leaning 22 degrees on its own; new straps lie on the chest and shoulders and are stretched to each body (`fitQuiver`). Blaster scale 0.5 with its original texture; its back is a closed hide plus six hinged scales with Godzilla-style plates that ripple, jolt on a shot and bristle (`Config/GillOWatt`). Meshes come from `assets/weapons/build_meshes.luau`.
+- Sky Bow aims at the pointer whatever the body does (jetpack, run, fall); in first person the straight left arm reaches across to it, on the right (`Hands.FirstAim`, `FirstArm`); the right arm is hidden. The string is two straight rods (`Config.SkyBow.String`). BowRig keeps only one grip weld on (Roblox makes a second on the right hand). A held weapon that gets destroyed is given back. Not tested: 2 clients, touch, other body shapes.
+- Do not add then delete folders under `src` while `rojo serve` runs: Rojo 7.7.1 crashes.
+- Fixed: the weapon held at spawn could vanish (no grip weld, so it fell out of the world). `WeaponService.secureGrip` checks every equip for the weld and retries.
+- Main world preview (`world_preview/`, local copy `MainWorldPreview.rbxl`): draft grass, light, pond and waterfall water, particles and textured rock on a separate copy; the real place is unchanged. Bricks fused, all plants and full grass kept; 41 to 51 fps while moving in Studio (was 39). Not checked: swimming in the ponds, 2 players, phones.
+- Real game: grass on all islands, pond water physics and new falls (server/World/WorldDress, Config.PondWater). Undo in Edit mode: `require(game.ServerScriptService.Server.World.WorldDress:Clone()).undo()`. Playtested solo (swim, falls, floating islands, 57 fps); not on phones or with two players. Next: full map texture pass with the Blender skills.
+- All 24 bases cleared of grass, trees, bushes, stones and path plants (server/World/BaseClear, Config.PondWater.Build). Undo in Edit mode, before WorldDress.undo: `require(game.ServerScriptService.Server.World.BaseClear:Clone()).undo()`.
+- Blender pass, all 48 floating islands (types A and B): textured rock, leaf-card trees, turf edge, soil, ivy, notches for the falls, pools dug clear of the ground (assets/world/islands/refine_island.py, kits in ServerStorage.IslandKits, swap by server/World/IslandDress, Config.PondWater.Build.IslandPools). Undo in Edit mode: `require(game.ServerScriptService.Server.World.IslandDress:Clone()).undoAll()`, then WorldDress undo and apply so its grass follows. Playtested solo.
+- Blender pass, the 3 arena islands: same treatment as the floating ones (refine_island.py `Main`, assets/world/islands/bases.json keeps each arena's plants out of its 8 bases), turf edge fitted to the terrain's rim, notches at the 4 falls. Undo in Edit mode: `undo("Arena1")`, `undo("Arena2")`, `undo("Arena3")` in server/World/IslandDress; undo these before BaseClear.undo(). Playtested solo.
+- Blender pass, the hub island: the arenas' island at the hub's size (refine_island.py `Hub`), all plants kept, turf tucked over the terrain's edge, notches at its 4 falls. `apply("Hub")` / `undo("Hub")` in server/World/IslandDress. Run `WorldDress.addLedges()` after either (the old slabs lay across the hub's ponds; rebuilt 2026-12-22). Playtested solo; frame rate to be rechecked with other programs closed (44-57 fps with the hub shown or hidden alike).
+
+## Mutations, combos, rebirth, food shop (2026-12-22)
+- Done: 2.11a-c, 2.12a, 2.13a-b, plus a Food shop tab and saved food (see PLAN.md). 161 tests pass. Playtested solo on a throwaway save (`DataMockInStudio`, set back to false).
+- Fixed: grown creatures were hard to feed (hit area did not scale); `Feed.spec` aimed past the throw's reach.
+- Debug panel: Give Ice Creams / Hot Sauces, Force next mutation.
+- TODO: two-client test (looks, announcements, rebirth during a steal); food kept after a rejoin on a real save; phone layout of the Rebirth panel and shop tabs; exclusive creature for rebirth 3; balance of the Secret (20M/s at level 1); announcement banner overlaps the wave countdown; walk out of the gate and check your own sign shows its text (it looked blank in one screenshot, and rebirth titles go there).
+- Next mechanics: 6.4 gifts, 6.5 quests, 4.4 index.
+
+## Login calendar and offline cash (2026-12-22)
+- Code done: 6.1a-c, 6.2a-b, the 2x cash boost (day 5), login Gems, one-use Robux purchases (`Config.Monetization.Consumables`). 171 unit tests pass (run in Edit mode).
+- Debug panel: Next login day, Miss a login day, Away for 3 h.
+- Playtested solo on a throwaway save: all 7 days, repeat claims, missed day, full base, offline pay and caps, simulated receipts (grant, refund, replay), both panels on an iPhone 13 size.
+- TODO: rejoin on a real save (offline cash, streak); tap the X on a real phone (it sits in the top-bar area); real Robux purchase; Robux products for 10 and 25 R$; day-7 creature (6.1d).
+- Save version is 9: a live server on an older build refuses a version 9 save, so publish before playing live.
+
+## Spin wheel (2026-12-22)
+- Code done: 6.3b-c. 175 unit tests pass (run in Edit mode). Debug panel: Earn a free spin.
+- Playtested solo on a throwaway save: all 8 prizes, landing, spam, no spins, full base, full food, simulated receipt and replay, Extra Spin hidden and refused when restricted (set by hand), calendar claim through `RewardService`, panel at iPhone 13 size.
+- TODO: phone HUD pass (Rebirth button cut off at the bottom, left buttons sit where the thumbstick goes, toasts cover the cash counter); real hour of play and rejoin; 15 R$ product; wheel art (6.3a); test a restricted region in Test > Player Emulator and declare paid random items in the maturity questionnaire; odds and prizes are placeholders to balance.
+
+## Bug fixes: ledges, growing pets, parachute, fences (2026-12-22)
+- Island ledges: the grass lip hung past the solid ground (up to 60 studs beside the arena ponds). `WorldDress.addLedges()` puts slabs under it (`Config.PondWater.Build.Ledge`, `workspace.WorldDress.Ledges`). Run in Edit mode on the arenas and hub; SAVE THE PLACE to keep it. `apply()` now does it too. Left: up to 5 studs at drooping tips; big floating islands still have up to about 10 at their rims.
+- Pets no longer break when they grow: clients scale their own copy (RoamController, from the `Level` attribute); GrowthService must never call ScaleTo on a roaming creature. The server scales it only when a thief takes it.
+- Parachute: a wedged flight ends after 0.25 s, one inside an island is lifted onto it, and the server backstop is 600 s (was 150, shorter than a long glide).
+- Jetpack: client-only invisible walls on every base's fence, open only to that base's owner (`FenceController`, `Config.Jetpack.Fence`), off during launch pad flights.
+- Playtested solo on a throwaway save. Not tested: 2 clients (seeing others' pets grow, stealing a pet that grew this session), phones, a real jetpack burn at the fence (crossings were simulated).
+- Arena ponds moved 12 studs in (`Config.PondWater.Build.PondInset`, `tuck` and `shore` in WorldDress), so the falls run down the cliff and mark the edge. Map change: SAVE THE PLACE. Moved values are restored by `undo()`. Left: one tree per arena stands at the water's edge, and the grass mesh pokes through the ponds like reeds.
+- Base launch pads work only for the base's owner (`LaunchPads.canUse`, checked on client and server); hub pads and empty bases' pads work for everyone. Not tested with 2 clients.
+
+## Playtime gifts (2026-12-22)
+- Code done: 6.4a. `GiftService`, `GiftController`, `Config/Gifts`, `Math/Gifts` + spec. Debug panel: Skip to next gift.
+- Playtested solo on a throwaway save: all 6 gifts, early, double and malformed claims refused, bar, panel by mouse.
+- Play time is per session (not saved), as designed: a rejoin restarts the gifts, so the early ones are small. Rewards are placeholders to balance.
+- TODO: phone layout, two clients, full base or food bag at claim time.
+- Next mechanics: see the newest section below.
+
+## Quests (2026-12-22)
+- Code done: 6.5a-c. `QuestEvents` (event bus), `QuestService`, `QuestController`, `Config/Quests` (20 daily, 10 weekly), `Math/Quests` + spec. No save version change (the fields existed). Debug panel: Finish all quests, New daily / weekly quests.
+- Playtested solo on a throwaway save: rolls, pops, feeding, level-ups, cash collecting, Speed Points, play time, spins, boss hits, single claims, panel by mouse.
+- Not tested: Steal and Defend quests (2 clients), Hatch and Deliver by hand, a real midnight, a rejoin on a real save, phone layout.
+- A finished quest left unclaimed at the reset is lost. Rewards and targets are placeholders to balance.
+- Fixed: the boss stood about 200 studs above the hub and lay on its side (`BossService.hubTop` and `buildModel` assumed upright parts). It now stands on the hub's ground; throws from the ground hit it.
+- Next mechanics: 4.4 index.

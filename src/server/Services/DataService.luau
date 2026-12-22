@@ -21,9 +21,13 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Login = require(ReplicatedStorage.Shared.Math.Login)
 local Pricing = require(ReplicatedStorage.Shared.Math.Pricing)
+local Quests = require(ReplicatedStorage.Shared.Math.Quests)
+local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
 local Receipts = require(ReplicatedStorage.Shared.Math.Receipts)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+local Spin = require(ReplicatedStorage.Shared.Math.Spin)
 local Types = require(ReplicatedStorage.Shared.Types)
 local PlayerSchema = require(ServerScriptService.Server.Data.PlayerSchema)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
@@ -134,6 +138,11 @@ local function loadPlayer(player: Player)
 	if data.firstJoin == 0 then
 		data.firstJoin = os.time()
 	end
+
+	-- Every save stamps the time, so offline cash is right after a crash too.
+	profile.OnSave:Connect(function()
+		data.lastOnline = os.time()
+	end)
 
 	-- Uncollected income joins the cash in every final save (leave, shutdown).
 	profile.OnLastSave:Connect(function()
@@ -365,6 +374,33 @@ function DataService.applyItemReceipt(
 	return "refunded"
 end
 
+-- Records a Robux receipt for a one-use purchase and applies it, in one step.
+-- `apply` must not yield; if it returns false (nothing left to use it on) the
+-- player gets `refundGems` instead. Clears the saved choice.
+function DataService.applyConsumableReceipt(
+	player: Player,
+	purchaseId: string,
+	refundGems: number,
+	apply: () -> boolean
+): "granted" | "refunded" | "duplicate" | "unloaded"
+	local data = DataService.getData(player)
+	if data == nil then
+		return "unloaded"
+	end
+	if
+		not Receipts.record(data.processedPurchases, purchaseId, Config.Monetization.ReceiptHistory)
+	then
+		return "duplicate"
+	end
+	data.robuxIntent = { id = "", productId = 0, at = 0 }
+	if apply() then
+		return "granted"
+	end
+	data.gems += refundGems
+	DataService.GemsChanged:Fire(player, data.gems)
+	return "refunded"
+end
+
 -- Saves the profile now (yields). Used right after a Robux grant so the
 -- purchase is stored before Roblox is told it was granted. A failed save is
 -- retried by the autosave; the grant stays in memory.
@@ -429,6 +465,219 @@ function DataService.collectPendingCash(player: Player): number
 	end
 	pending[player] = nil
 	return amount
+end
+
+-- Login calendar (6.1) ----------------------------------------------------------
+
+-- Moves the streak on to UTC day `today`. True if it changed.
+function DataService.advanceLogin(player: Player, today: number): boolean
+	local data = DataService.getData(player)
+	local state = if data
+		then Login.advance(data.login, today, Config.LoginRewards.MinSaveStreak)
+		else nil
+	if data == nil or state == nil then
+		return false
+	end
+	data.login = state
+	return true
+end
+
+-- Marks today's reward claimed. False if it already was. Callers check first
+-- that the reward can be given.
+function DataService.claimLogin(player: Player): boolean
+	local data = DataService.getData(player)
+	if data == nil or not Login.canClaim(data.login) then
+		return false
+	end
+	data.login.claimedDay = data.login.lastDay
+	return true
+end
+
+-- Brings back the streak lost today. False if there is none.
+function DataService.restoreStreak(player: Player): boolean
+	local data = DataService.getData(player)
+	local state = if data then Login.restore(data.login) else nil
+	if data == nil or state == nil then
+		return false
+	end
+	data.login = state
+	return true
+end
+
+-- Studio testing only: makes the last login `days` older.
+function DataService.debugAgeLogin(player: Player, days: number)
+	local data = DataService.getData(player)
+	if data and RunService:IsStudio() then
+		data.login.lastDay -= days
+		data.login.claimedDay -= days
+	end
+end
+
+-- Offline cash (6.2) ------------------------------------------------------------
+
+-- Adds cash earned while away, to be collected, and stamps the time so the
+-- same absence is never paid twice.
+function DataService.addOffline(player: Player, cash: number, seconds: number): boolean
+	local data = DataService.getData(player)
+	if data == nil or not isValidAmount(cash) or not isValidAmount(seconds) then
+		return false
+	end
+	data.lastOnline = os.time()
+	data.offline.cash += cash
+	data.offline.seconds += seconds
+	return true
+end
+
+-- Moves offline cash, times `mult`, into the player's cash. Returns how much.
+function DataService.collectOffline(player: Player, mult: number): number
+	local data = DataService.getData(player)
+	local amount = if data then data.offline.cash * mult else 0
+	if data == nil or amount <= 0 or not DataService.addCash(player, amount) then
+		return 0
+	end
+	data.offline = { cash = 0, seconds = 0 }
+	return amount
+end
+
+-- Spin wheel (6.3) --------------------------------------------------------------
+
+-- Banks play time towards free spins. Returns how many were earned.
+function DataService.addSpinTime(player: Player, seconds: number): number
+	local data = DataService.getData(player)
+	if data == nil or not isValidAmount(seconds) then
+		return 0
+	end
+	local playtime = data.playtime
+	local earned, bank =
+		Spin.bank(playtime.spinBankSeconds, seconds, Config.Spin.SecondsPerFreeSpin)
+	playtime.spinBankSeconds = bank
+	playtime.spins += earned
+	return earned
+end
+
+function DataService.addSpins(player: Player, count: number): boolean
+	local data = DataService.getData(player)
+	if data == nil or not isValidAmount(count) then
+		return false
+	end
+	data.playtime.spins += count
+	return true
+end
+
+-- Uses one spin. False if the player has none.
+function DataService.takeSpin(player: Player): boolean
+	local data = DataService.getData(player)
+	if data == nil or data.playtime.spins < 1 then
+		return false
+	end
+	data.playtime.spins -= 1
+	return true
+end
+
+-- Quests (6.5) --------------------------------------------------------------------
+
+local questRandom = Random.new()
+
+local function questRoll(): number
+	return questRandom:NextNumber()
+end
+
+-- Gives new daily quests on a new UTC day and weekly ones on a new Monday, or
+-- when a saved quest no longer exists. True if anything was rolled.
+function DataService.rollQuests(player: Player, today: number): boolean
+	local data = DataService.getData(player)
+	if data == nil then
+		return false
+	end
+	local defs = Config.Quests
+	local daily, weekly = data.quests.daily, data.quests.weekly
+	local week = Quests.weekOf(today)
+	local rolled = false
+	if today > daily.rolledDay or not Quests.isValid(defs.Daily, daily.list) then
+		daily.rolledDay = math.max(today, daily.rolledDay)
+		daily.list = Quests.roll(defs.Daily, defs.DailyCount, questRoll)
+		rolled = true
+	end
+	if week > weekly.rolledWeek or not Quests.isValid(defs.Weekly, weekly.list) then
+		weekly.rolledWeek = math.max(week, weekly.rolledWeek)
+		weekly.list = Quests.roll(defs.Weekly, defs.WeeklyCount, questRoll)
+		rolled = true
+	end
+	return rolled
+end
+
+-- Counts an event. Returns whether a quest moved, and the quests it finished.
+function DataService.addQuestProgress(
+	player: Player,
+	kind: Types.QuestType,
+	amount: number,
+	tag: string?
+): (boolean, { Types.QuestDef })
+	local data = DataService.getData(player)
+	if data == nil or not isValidAmount(amount) then
+		return false, {}
+	end
+	local defs = Config.Quests
+	local dailyMoved, finished = Quests.apply(defs.Daily, data.quests.daily.list, kind, amount, tag)
+	local weeklyMoved, more = Quests.apply(defs.Weekly, data.quests.weekly.list, kind, amount, tag)
+	table.move(more, 1, #more, #finished + 1, finished)
+	return dailyMoved or weeklyMoved, finished
+end
+
+local function claimable(player: Player, weekly: boolean, id: string): Types.QuestProgress?
+	local data = DataService.getData(player)
+	if data == nil then
+		return nil
+	end
+	local pool = if weekly then Config.Quests.Weekly else Config.Quests.Daily
+	for _, entry in if weekly then data.quests.weekly.list else data.quests.daily.list do
+		if entry.id == id and Quests.canClaim(pool, entry) then
+			return entry
+		end
+	end
+	return nil
+end
+
+function DataService.canClaimQuest(player: Player, weekly: boolean, id: string): boolean
+	return claimable(player, weekly, id) ~= nil
+end
+
+-- Marks a finished quest claimed. False if it isn't finished or already was.
+function DataService.claimQuest(player: Player, weekly: boolean, id: string): boolean
+	local entry = claimable(player, weekly, id)
+	if entry == nil then
+		return false
+	end
+	entry.claimed = true
+	return true
+end
+
+-- Studio testing only: fills every quest's bar.
+function DataService.debugFinishQuests(player: Player)
+	local data = DataService.getData(player)
+	if data == nil or not RunService:IsStudio() then
+		return
+	end
+	for _, set in
+		{
+			{ pool = Config.Quests.Daily, list = data.quests.daily.list },
+			{ pool = Config.Quests.Weekly, list = data.quests.weekly.list },
+		}
+	do
+		for _, entry in set.list do
+			local def = Quests.find(set.pool, entry.id)
+			entry.progress = if def then def.target else entry.progress
+		end
+	end
+end
+
+-- Studio testing only: makes the last rolls `days` older.
+function DataService.debugAgeQuests(player: Player, days: number)
+	local data = DataService.getData(player)
+	if data and RunService:IsStudio() then
+		data.quests.daily.rolledDay -= days
+		data.quests.weekly.rolledWeek -= days // 7
+	end
 end
 
 -- Creatures -------------------------------------------------------------------
@@ -525,6 +774,34 @@ function DataService.setCreatureLevel(player: Player, uid: string, level: number
 	return true
 end
 
+-- Sets a base creature's mutation (step 2.11a). The caller decides whether it
+-- is better than the old one. False if not loaded, unknown or not in a slot.
+function DataService.setCreatureMutation(player: Player, uid: string, mutation: string): boolean
+	local data = DataService.getData(player)
+	local index = if data then Collection.find(data.creatures, uid) else nil
+	if data == nil or index == nil or Config.Mutations[mutation] == nil then
+		return false
+	end
+	data.creatures[index].mutation = mutation
+	return true
+end
+
+-- Turns a base creature into another (a food combo, step 2.12a). It keeps its
+-- uid, slot and mutation, and starts growing again from level 1.
+function DataService.transformCreature(player: Player, uid: string, creatureId: string): boolean
+	local data = DataService.getData(player)
+	local index = if data then Collection.find(data.creatures, uid) else nil
+	if data == nil or index == nil or Config.Creatures[creatureId] == nil then
+		return false
+	end
+	local record = data.creatures[index]
+	record.id = creatureId
+	record.level = 1
+	record.xp = 0
+	record.acquiredAt = os.time() -- a new Secret is safe from thieves for a while
+	return true
+end
+
 -- Moves stashed creatures into free slots. Returns those moved.
 function DataService.refillFromStash(player: Player, slotCount: number): { Types.CreatureRecord }
 	local profile = activeProfile(player)
@@ -533,6 +810,71 @@ function DataService.refillFromStash(player: Player, slotCount: number): { Types
 	end
 	local data = profile.Data :: PlayerData
 	return Collection.refill(data.creatures, data.stash, slotCount)
+end
+
+-- Food --------------------------------------------------------------------------
+
+-- Adds up to `count` of a food, holding at most Config.Feed.MaxHeld. Returns
+-- how many were added.
+function DataService.addFood(player: Player, foodId: string, count: number): number
+	local data = DataService.getData(player)
+	if data == nil or Config.Foods[foodId :: any] == nil or not isValidAmount(count) then
+		return 0
+	end
+	local have = data.foods[foodId] or 0
+	local added = math.clamp(math.floor(count), 0, math.max(Config.Feed.MaxHeld - have, 0))
+	if added > 0 then
+		data.foods[foodId] = have + added
+	end
+	return added
+end
+
+-- Uses one of a food. False if the player has none.
+function DataService.takeFood(player: Player, foodId: string): boolean
+	local data = DataService.getData(player)
+	local have = if data then data.foods[foodId] or 0 else 0
+	if data == nil or have < 1 then
+		return false
+	end
+	data.foods[foodId] = have - 1
+	return true
+end
+
+-- Rebirth ------------------------------------------------------------------------
+
+-- Pays for and does the next rebirth in one step (2.13a): cash, uncollected
+-- income, creatures, stash and upgrades are reset, part of the speed tier is
+-- kept, and the count goes up. False, changing nothing, if the player isn't
+-- loaded, is at the last rebirth or can't afford it.
+function DataService.rebirth(player: Player): boolean
+	local data = DataService.getData(player)
+	local row = if data then Config.Rebirths[data.rebirths + 1] else nil
+	if data == nil or row == nil or data.cash < row.cash then
+		return false
+	end
+	local ladder = Config.Speed.Ladder
+	local paidTier = 0
+	for tier = 1, ladder.Count do
+		if data.owned[`{ladder.ItemPrefix}{tier}`] then
+			paidTier = tier
+		end
+	end
+	for tier = 1, #Config.Upgrades.LockTime.seconds do
+		data.owned[`{Config.Upgrades.LockTime.itemPrefix}{tier}`] = nil
+	end
+	data.cash = Config.Gameplay.StartingCash
+	pending[player] = nil
+	data.offline = { cash = 0, seconds = 0 }
+	table.clear(data.creatures)
+	table.clear(data.stash)
+	for key in data.upgrades :: any do
+		(data.upgrades :: any)[key] = 0
+	end
+	data.speedTier = Rebirth.keptTier(data.speedTier, ladder.RebirthKeep, paidTier)
+	data.rebirths += 1
+	DataService.CashChanged:Fire(player, data.cash)
+	DataService.SpeedChanged:Fire(player)
+	return true
 end
 
 -- Capsules and eggs -----------------------------------------------------------
@@ -741,6 +1083,10 @@ end
 
 function DataService.init()
 	ProfileStore.SetConstant("AUTO_SAVE_PERIOD", GAMEPLAY.AutosaveSeconds)
+	if RunService:IsStudio() then
+		ProfileStore.SetConstant("LOAD_REPEAT_PERIOD", GAMEPLAY.StudioLockRepeatSeconds)
+		ProfileStore.SetConstant("SESSION_STEAL", GAMEPLAY.StudioLockStealSeconds)
+	end
 end
 
 function DataService.start()

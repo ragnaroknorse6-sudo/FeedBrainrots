@@ -3,10 +3,15 @@
 -- function of each creature's seed and the server time (shared/CreatureRoam),
 -- so nothing is sent while they move. Rigged creatures play their walk clip;
 -- the rest hop.
+--
+-- It also grows them: each client scales its own copy to the size of the Level
+-- attribute, because the server cannot rescale a model that clients move
+-- without pulling it apart (see GrowthService).
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -15,15 +20,25 @@ local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 
 local ROAM = Config.Plot.Roam
 local ANIMATIONS = Config.CreatureAnimations
+local GROW = Config.LevelUp
+local EASING_STYLE: Enum.EasingStyle = (Enum.EasingStyle :: any)[GROW.EasingStyle]
+local EASING_DIRECTION: Enum.EasingDirection = (Enum.EasingDirection :: any)[GROW.EasingDirection]
 
 type Walker = {
 	model: Model,
 	seed: number,
 	origin: CFrame,
-	offset: CFrame,
+	offset: CFrame, -- at the current scale
+	builtOffset: CFrame, -- at builtScale
+	builtScale: number,
+	scale: number,
+	fromScale: number,
+	toScale: number,
+	growAge: number, -- seconds into the size change
+	sinceScale: number, -- seconds since the last ScaleTo
 	rigged: boolean,
 	yaw: number?,
-	offsetWatch: RBXScriptConnection,
+	levelWatch: RBXScriptConnection,
 }
 
 local RoamController = {}
@@ -41,6 +56,33 @@ local function setWalking(model: Model, walking: boolean)
 		and (state == nil or state == ROAM.WalkState or state == ANIMATIONS.DefaultState)
 	then
 		model:SetAttribute(ANIMATIONS.StateAttribute, wanted)
+	end
+end
+
+local function setScale(walker: Walker, scale: number)
+	walker.scale = scale
+	walker.sinceScale = 0
+	walker.model:ScaleTo(scale)
+	-- The ground offset grows with it, so the feet stay on the floor.
+	local offset = walker.builtOffset
+	walker.offset = offset.Rotation + offset.Position * (scale / walker.builtScale)
+end
+
+local function levelScale(model: Model, fallback: number): number
+	local level = model:GetAttribute(GROW.Attribute)
+	local growth = if typeof(level) == "number" then Config.Growth[level] else nil
+	return if growth then growth.scale else fallback
+end
+
+local function grow(walker: Walker, deltaTime: number)
+	walker.growAge += deltaTime
+	walker.sinceScale += deltaTime
+	if walker.growAge >= GROW.TweenSeconds then
+		setScale(walker, walker.toScale)
+	elseif walker.sinceScale >= GROW.TweenStepSeconds then
+		local time = walker.growAge / GROW.TweenSeconds
+		local alpha = TweenService:GetValue(time, EASING_STYLE, EASING_DIRECTION)
+		setScale(walker, walker.fromScale + (walker.toScale - walker.fromScale) * alpha)
 	end
 end
 
@@ -75,6 +117,9 @@ local function step(deltaTime: number)
 	local now = Workspace:GetServerTimeNow()
 	for _, walker in walkers do
 		if (walker.origin.Position - eye).Magnitude <= ROAM.UpdateRange then
+			if walker.growAge < GROW.TweenSeconds then
+				grow(walker, deltaTime)
+			end
 			move(walker, now, deltaTime)
 		end
 	end
@@ -83,7 +128,7 @@ end
 local function remove(instance: Instance)
 	local walker = walkers[instance :: Model]
 	if walker then
-		walker.offsetWatch:Disconnect()
+		walker.levelWatch:Disconnect()
 	end
 	walkers[instance :: Model] = nil
 	if next(walkers) == nil and connection then
@@ -99,7 +144,13 @@ local function add(instance: Instance)
 	local seed = instance:GetAttribute(ROAM.SeedAttribute)
 	local origin = instance:GetAttribute(ROAM.OriginAttribute)
 	local offset = instance:GetAttribute(ROAM.OffsetAttribute)
-	if typeof(seed) ~= "number" or typeof(origin) ~= "CFrame" or typeof(offset) ~= "CFrame" then
+	local builtScale = instance:GetAttribute(ROAM.ScaleAttribute)
+	if
+		typeof(seed) ~= "number"
+		or typeof(origin) ~= "CFrame"
+		or typeof(offset) ~= "CFrame"
+		or typeof(builtScale) ~= "number"
+	then
 		warn(`[RoamController] {instance:GetFullName()} is missing its roam attributes`)
 		return
 	end
@@ -108,16 +159,26 @@ local function add(instance: Instance)
 		seed = seed,
 		origin = origin,
 		offset = offset,
+		builtOffset = offset,
+		builtScale = builtScale,
+		scale = builtScale,
+		fromScale = builtScale,
+		toScale = builtScale,
+		growAge = GROW.TweenSeconds,
+		sinceScale = 0,
 		rigged = instance:GetAttribute(ANIMATIONS.SetAttribute) ~= nil,
 		yaw = nil,
-		offsetWatch = instance:GetAttributeChangedSignal(ROAM.OffsetAttribute):Connect(function()
-			-- The server rescales it while a creature grows (step 2.7b).
-			local changed = instance:GetAttribute(ROAM.OffsetAttribute)
-			if typeof(changed) == "CFrame" then
-				walkers[instance].offset = changed
-			end
+		levelWatch = instance:GetAttributeChangedSignal(GROW.Attribute):Connect(function()
+			local grown = walkers[instance]
+			grown.fromScale = grown.scale
+			grown.toScale = levelScale(instance, grown.scale)
+			grown.growAge = 0
 		end),
 	}
+	-- It may have grown since the server built it.
+	local scale = levelScale(instance, builtScale)
+	walker.toScale = scale
+	setScale(walker, scale)
 	walkers[instance] = walker
 	if connection == nil then
 		connection = RunService.PreRender:Connect(step)

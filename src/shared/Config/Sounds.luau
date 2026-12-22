@@ -15,6 +15,9 @@ local Sounds: { [string]: string } = {
 	BubblePop = "rbxassetid://0",
 	RarePop = "rbxassetid://0",
 	Collect = "rbxassetid://0",
+	UiClick = "rbxassetid://0",
+	UiOpen = "rbxassetid://0",
+	UiClose = "rbxassetid://0",
 	Choke = "rbxassetid://9119522706", -- Pro Sound Effects air hiss, stand-in
 }
 

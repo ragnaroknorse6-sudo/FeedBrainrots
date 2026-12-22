@@ -17,7 +17,8 @@ return {
 		Tag = "RoamingCreature",
 		SeedAttribute = "RoamSeed",
 		OriginAttribute = "RoamOrigin", -- the plot's floor centre
-		OffsetAttribute = "RoamOffset", -- ground point to model pivot
+		OffsetAttribute = "RoamOffset", -- ground point to model pivot, at RoamScale
+		ScaleAttribute = "RoamScale", -- the size the server built it at
 		MinX = -17, -- template studs; the incubator corner is left of this
 		MaxX = 14,
 		MinZ = -15,

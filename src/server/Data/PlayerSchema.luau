@@ -19,7 +19,7 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 8
+PlayerSchema.VERSION = 9
 
 -- MIGRATIONS[v] upgrades a profile from version v to v + 1.
 PlayerSchema.MIGRATIONS = {
@@ -31,6 +31,12 @@ PlayerSchema.MIGRATIONS = {
 	-- v2 -> v3 (E1): total play time, for the free-Gems curve.
 	[2] = function(data: any)
 		data.playtime.totalSeconds = data.playtime.totalSeconds or 0
+		return data
+	end,
+	-- v8 -> v9 (6.1, 6.2): the savable streak and uncollected offline cash.
+	[8] = function(data: any)
+		data.login.lostStreak = data.login.lostStreak or 0
+		data.offline = data.offline or { cash = 0, seconds = 0 }
 		return data
 	end,
 	-- v7 -> v8 (X2): Tear Tokens.
@@ -107,7 +113,8 @@ local DEFAULTS: PlayerData = deepFreeze({
 	boosts = {},
 	discovered = {},
 	indexRewards = {},
-	login = { lastDay = 0, streak = 0, claimedDay = 0 },
+	login = { lastDay = 0, streak = 0, claimedDay = 0, lostStreak = 0 },
+	offline = { cash = 0, seconds = 0 },
 	lastOnline = 0,
 	playtime = { spinBankSeconds = 0, spins = 0, totalSeconds = 0 },
 	quests = {

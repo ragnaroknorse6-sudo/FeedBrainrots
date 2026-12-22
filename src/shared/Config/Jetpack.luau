@@ -74,6 +74,15 @@ return {
 	ConfirmGrace = 0.6, -- seconds the client thrusts before the server must confirm
 	ClimbResponse = 6, -- how fast the climb speed settles (per second)
 
+	-- Invisible walls standing on every base's fence, so a jetpack carries
+	-- only the base's owner over it (client Controllers/FenceController). The parts of the base
+	-- they stand on; the laser wall fills the space over the gate.
+	Fence = {
+		Parts = { "WallLeft", "WallRight", "WallBack", "WallFrontA", "WallFrontB", "LaserWall" },
+		Height = 1000, -- studs; the best jetpack climbs about 600 on one tank
+		Thickness = 2, -- at least this, so nobody slips through at speed
+	},
+
 	-- Names the server and client share.
 	TierAttribute = "JetpackTier", -- on the player: 0 none, else the index in Items
 	FuelAttribute = "JetpackFuel", -- on the player: 0 to 1

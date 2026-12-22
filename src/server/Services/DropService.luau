@@ -146,10 +146,12 @@ local function land(character: Model)
 	end
 end
 
-local function launch(character: Model, root: BasePart)
+local function launch(player: Player, character: Model, root: BasePart)
+	local pad = LaunchPads.under(root.Position, DROP.Launch.ServerMargin)
 	if
 		character:GetAttribute(DROP.FlyingAttribute) ~= nil
-		or LaunchPads.under(root.Position, DROP.Launch.ServerMargin) == nil
+		or pad == nil
+		or not LaunchPads.canUse(pad, player)
 	then
 		return
 	end
@@ -201,7 +203,7 @@ local function onFlight(player: Player, action: string)
 		return
 	end
 	if action == "launch" then
-		launch(character, root)
+		launch(player, character, root)
 	elseif action == "land" then
 		land(character)
 	else

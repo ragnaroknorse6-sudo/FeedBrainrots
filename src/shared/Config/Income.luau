@@ -5,6 +5,9 @@
 return {
 	TickSeconds = 1,
 	PassMult = 1, -- until the 2x Cash pass (5.x)
+	-- Temporary 2x cash (login day 5): the PlayerData.boosts key and its size.
+	BoostKey = "DoubleCash",
+	BoostMult = 2,
 	CollectCooldown = 0.5, -- seconds between collects on one pad
 	PadName = "CollectPad", -- in BaseTemplate
 	PendingAttribute = "PendingCash", -- on the plot model
@@ -17,6 +20,8 @@ return {
 
 	-- Cash counter, top centre.
 	CounterTopOffset = 4,
+	LoadingText = "Loading...", -- in the counter until your save arrives
+	LoadingHint = "Getting your save",
 	CounterSize = UDim2.fromOffset(220, 58),
 	CounterColor = Color3.fromRGB(60, 40, 90),
 	CashColor = Color3.fromRGB(255, 255, 255),

@@ -9,7 +9,7 @@ return {
 	ThrowSpeed = 70, -- studs/s the food leaves the hand
 	Gravity = 120, -- studs/s^2, the food's arc
 	MaxFlightSeconds = 3, -- then it is gone
-	HitRadius = 4, -- studs from a creature's centre that counts as a hit
+	HitRadius = 4, -- studs from a level-1 creature's centre that counts as a hit; grows with it
 	StepSeconds = 1 / 30, -- server flight step
 	MaxInFlight = 12, -- per player; extra throws are dropped
 	HandOffset = Vector3.new(0, 1.5, 0), -- from the root part, flight start
@@ -40,6 +40,14 @@ return {
 		TextSize = 22,
 		TextColor = Color3.fromRGB(255, 244, 214),
 		StrokeColor = Color3.fromRGB(60, 40, 20),
+	},
+	-- The shop's Food tab: every Config.Foods row with a cost, sold for Cash.
+	Shop = {
+		TabName = "Food",
+		TabIndex = 2,
+		Counts = { 1, 10 }, -- amounts a card sells
+		Rate = 4, -- BuyFood intents per second per player
+		Burst = 6,
 	},
 	DebugGiveCount = 20, -- Studio-only GiveFood command
 }

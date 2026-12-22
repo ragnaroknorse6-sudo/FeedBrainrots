@@ -54,26 +54,28 @@ return {
 		TouchCancelPixels = 20, -- a touch that moves this far is a camera drag
 	},
 
-	-- The quiver worn on the back while the Sky Bow is held:
-	-- ServerStorage[ModelName], built by assets/weapons/quiver_setup.luau with
+	-- Equipping: how long to wait for the weld to the hand, and how
+	-- many times to try before leaving the weapon in the backpack.
+	GripCheck = 0.25,
+	GripTries = 8,
+
+	-- The quiver worn on the back by anyone who owns the Sky Bow:
+	-- ServerStorage[ModelName], built by assets/weapons/quiver/quiver_setup.luau with
 	-- a RootPart at the centre of the torso it is welded to.
 	Quiver = {
 		ModelName = "ArcherQuiver",
 		RootName = "RootPart",
 		WornName = "Quiver", -- name of the worn copy in the character
-		HandArrowName = "Quiver_Arrow_03", -- copied into the hand while drawing
-	},
-
-	-- Reach back, pull an arrow from the quiver, then hold the aim. Played
-	-- for the bow's DrawTime; the track holds at the AimMarker until release.
-	DrawAnimation = {
-		AnimationId = "rbxassetid://0", -- placeholder until uploaded
-		GrabMarker = "Grab", -- the hand closes on the arrow
-		AimMarker = "Aim", -- fully drawn: hold here
-		FadeIn = 0.08,
-		FadeOut = 0.15,
-		DrawHand = "LeftHand", -- the bow Tool is in the right hand
-		HandOffset = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(90), 0, 0),
+		-- The body the straps were made for, from its UpperTorso's centre: the
+		-- chest, the back and the shoulders' top (its R15 attachments), and its
+		-- width. They are stretched to each wearer so they lie on the body.
+		Straps = {
+			Prefix = "Quiver_Strap", -- the parts that stretch; the pack does not
+			Front = -0.387,
+			Back = 0.463,
+			Top = 0.77,
+			Width = 1.271,
+		},
 	},
 
 	-- Draw meter, above the hotbar.

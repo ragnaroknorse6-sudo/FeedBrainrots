@@ -25,6 +25,9 @@ return {
 		LookMax = 2.6,
 		LookAngle = 20,
 		LookSpeed = 14, -- how fast the eyes settle
+		SpineRate = 2.2, -- the back's scales rise in turn, head to tail
+		SpineLift = 5,
+		SpineLag = 0.9, -- radians of delay per scale
 	},
 
 	-- One shot. Must finish within 1 / Weapons.Blaster.FireRate.
@@ -40,6 +43,9 @@ return {
 		RingSlide = 0.07,
 		RingDelay = 0.04, -- between the two rings
 		FlashCount = 8,
+		SpineLift = 10,
+		SpineTime = 0.16,
+		SpineDelay = 0.012, -- per scale, so a shot runs down the back
 	},
 
 	Empty = {
@@ -62,10 +68,21 @@ return {
 		TailUnfurl = 40,
 		Roll = 18,
 		EyePop = 0.25, -- part of the eye's size
+		SpineLift = 13, -- bristles
 	},
 
-	Wiggle = { Time = 0.45, Roll = 8, Waves = 2, Tail = 14 },
-	Celebrate = { Time = 1.4, Roll = 16, Waves = 4, Tail = 28, EyePop = 0.35, Sparkles = 30 },
+	SpineMax = 14, -- no scale lifts further than this
+
+	Wiggle = { Time = 0.45, Roll = 8, Waves = 2, Tail = 14, SpineLift = 5 },
+	Celebrate = {
+		Time = 1.4,
+		Roll = 16,
+		Waves = 4,
+		Tail = 28,
+		EyePop = 0.35,
+		Sparkles = 30,
+		SpineLift = 13,
+	},
 
 	Effects = {
 		Flash = Color3.fromRGB(130, 255, 140),

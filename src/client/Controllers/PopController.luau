@@ -270,8 +270,18 @@ local function onAnnouncement(payload: Types.AnnouncementPayload)
 		return
 	end
 	local rarity = Config.Rarities[def.rarity]
-	banner.Text = `{payload.playerName} caught a {rarity.displayName} {def.displayName}!`
-	banner.TextColor3 = rarity.color
+	local mutation = payload.mutation
+	local color = if mutation then (FX.MutationColors :: any)[mutation] else nil
+	if payload.how == "Mutated" then
+		banner.Text = `{payload.playerName}'s {def.displayName} turned {mutation or "?"}!`
+	elseif payload.how == "Combo" then
+		banner.Text = `{payload.playerName} found a secret recipe: {def.displayName}!`
+	else
+		local prefix = if mutation then `{mutation} ` else ""
+		banner.Text =
+			`{payload.playerName} caught a {prefix}{rarity.displayName} {def.displayName}!`
+	end
+	banner.TextColor3 = color or rarity.color
 	banner.Visible = true
 	bannerUse += 1
 	local use = bannerUse

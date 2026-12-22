@@ -24,6 +24,7 @@ local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
 local SpeedTiers = require(ReplicatedStorage.Shared.Math.SpeedTiers)
 local Treadmill = require(ReplicatedStorage.Shared.Math.Treadmill)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 
 local SPEED = Config.Speed
 local LADDER = SPEED.Ladder
@@ -119,6 +120,7 @@ local function treadmillTick(dt: number)
 		local points =
 			Treadmill.points(def.pointsPerSecond, moved, dt, SPEED.MinRunSpeed, SPEED.IdleFraction)
 		DataService.addSpeedPoints(player, points)
+		QuestEvents.report(player, "SpeedPoints", points)
 	end
 end
 

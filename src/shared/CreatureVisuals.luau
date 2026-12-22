@@ -11,6 +11,8 @@
 -- "Eye". A match sets Color and Material and, on a MeshPart, clears
 -- TextureID so the colour shows. Parts that match nothing are untouched.
 
+local CollectionService = game:GetService("CollectionService")
+
 local Config = require(script.Parent.Config)
 local Types = require(script.Parent.Types)
 
@@ -66,6 +68,17 @@ function CreatureVisuals.applyColours(model: Model, creatureId: string)
 				break
 			end
 		end
+	end
+end
+
+-- Server: records a creature model's mutation (nil = none). Clients draw the
+-- look from the tag and attribute (MutationController).
+function CreatureVisuals.setMutation(model: Model, mutation: string?)
+	model:SetAttribute(Config.MutationFx.Attribute, mutation)
+	if mutation then
+		CollectionService:AddTag(model, Config.MutationFx.Tag)
+	else
+		CollectionService:RemoveTag(model, Config.MutationFx.Tag)
 	end
 end
 

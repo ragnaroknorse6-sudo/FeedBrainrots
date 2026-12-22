@@ -24,6 +24,7 @@ local DataService = require(ServerScriptService.Server.Services.DataService)
 local DefenceService = require(ServerScriptService.Server.Services.DefenceService)
 local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 
 local STEAL = Config.Steal
 local ROAM = Config.Plot.Roam
@@ -211,6 +212,7 @@ local function carryItem(thief: Player): CarryService.Item
 			if character then
 				character:SetAttribute(STEAL.CreatureAttribute, nil)
 			end
+			QuestEvents.report(player, "Steal", 1)
 			Net.fire(player, "Toast", { text = "Stolen! It is yours now." })
 			DefenceService.onRobbed(raid.victim, player) -- Tear Tokens, Revenge Mark (X2)
 			Net.fire(
@@ -378,6 +380,7 @@ local function touchCheck()
 			and (thiefRoot.Position - ownerRoot.Position).Magnitude <= STEAL.TouchReturnRange
 		then
 			CarryService.forceDrop(thief)
+			QuestEvents.report(raid.victim, "Defend", 1)
 		end
 	end
 end

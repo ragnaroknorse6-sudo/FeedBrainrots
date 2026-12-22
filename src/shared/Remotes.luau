@@ -46,6 +46,7 @@ export type ClientToServer =
 	| "ItemAction"
 	| "DefenceAction"
 	| "BuyBoost"
+	| "BuyFood"
 
 export type ServerToClient =
 	"StateDelta"
@@ -102,6 +103,7 @@ local CLIENT_TO_SERVER: { ClientToServer } = {
 	"ItemAction",
 	"DefenceAction",
 	"BuyBoost",
+	"BuyFood",
 }
 
 -- Server -> client messages.

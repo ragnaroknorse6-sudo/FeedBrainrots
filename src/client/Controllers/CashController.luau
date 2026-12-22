@@ -65,9 +65,9 @@ local function buildCounter()
 	amountLabel = label(frame, 0.02, 0.62)
 	rateLabel = label(frame, 0.64, 0.34)
 	rateLabel.TextColor3 = INCOME.RateColor
-	-- Shown until the profile loads (otherwise the default "Label" shows).
-	amountLabel.Text = "$0"
-	rateLabel.Text = "$0/s"
+	-- Until the profile loads and the attributes arrive: never a false $0.
+	amountLabel.Text = INCOME.LoadingText
+	rateLabel.Text = INCOME.LoadingHint
 
 	shown = Instance.new("NumberValue")
 	shown.Changed:Connect(function(value: number)
@@ -119,7 +119,9 @@ end
 
 local function onRate()
 	local rate = Players.LocalPlayer:GetAttribute("CashPerSec")
-	rateLabel.Text = `${Format.abbreviate(if typeof(rate) == "number" then rate else 0)}/s`
+	if typeof(rate) == "number" then
+		rateLabel.Text = `${Format.abbreviate(rate)}/s`
+	end
 end
 
 -- A sign over the plot's collect pad, kept up to date from its attribute.

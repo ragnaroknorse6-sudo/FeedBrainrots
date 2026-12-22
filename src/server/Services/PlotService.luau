@@ -33,6 +33,7 @@ local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotAllocator = require(ReplicatedStorage.Shared.Math.PlotAllocator)
+local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -59,6 +60,7 @@ type PlotState = {
 	creatureFolder: Folder,
 	creatureModels: { [string]: Model }, -- uid -> model
 	connections: { RBXScriptConnection },
+	skinned: { [BasePart]: Enum.Material }, -- original materials under a base skin
 }
 
 local PlotService = {}
@@ -78,7 +80,12 @@ local plotsFolder: Folder
 -- Slots -----------------------------------------------------------------------
 
 local function slotCountFor(data: PlayerData): number
-	return math.min(SLOTS.maxSlots, SLOTS.startSlots + SLOTS.slotsPerLevel * data.upgrades.slots)
+	return math.min(
+		SLOTS.maxSlots,
+		SLOTS.startSlots
+			+ SLOTS.slotsPerLevel * data.upgrades.slots
+			+ Rebirth.slotBonus(data.rebirths, Config.Rebirths)
+	)
 end
 
 local function setSlotCount(state: PlotState, count: number)
@@ -131,7 +138,7 @@ local function buildCreatureModel(record: CreatureRecord, ownerId: number): Mode
 	model:SetAttribute("CreatureId", record.id)
 	model:SetAttribute("Level", record.level)
 	model:SetAttribute(Config.XpBar.XpAttribute, record.xp)
-	model:SetAttribute("Mutation", record.mutation)
+	CreatureVisuals.setMutation(model, record.mutation)
 	model:SetAttribute("OwnerUserId", ownerId)
 	return model
 end
@@ -157,11 +164,11 @@ local function groundOffset(model: Model): CFrame
 end
 
 -- Puts the creature where its walk is now and gives clients what they need to
--- carry it on.
-local function setRoaming(state: PlotState, model: Model)
+-- carry it on. `keepSeed` carries on an earlier walk.
+local function setRoaming(state: PlotState, model: Model, keepSeed: number?)
 	local floor = state.model:GetPivot() * CFrame.new(0, PLOT.FloorHeight * PLOT.Scale, 0)
 	local offset = groundOffset(model)
-	local seed = rng:NextInteger(1, 2 ^ 30)
+	local seed = keepSeed or rng:NextInteger(1, 2 ^ 30)
 
 	local x, z, dx, dz = RoamPath.sample(CreatureRoam.params, seed, Workspace:GetServerTimeNow())
 	model:PivotTo(
@@ -171,10 +178,16 @@ local function setRoaming(state: PlotState, model: Model)
 	model:SetAttribute(ROAM.SeedAttribute, seed)
 	model:SetAttribute(ROAM.OriginAttribute, floor)
 	model:SetAttribute(ROAM.OffsetAttribute, offset)
+	model:SetAttribute(ROAM.ScaleAttribute, model:GetScale())
 	CollectionService:AddTag(model, ROAM.Tag)
 end
 
-local function placeCreature(state: PlotState, ownerId: number, record: CreatureRecord)
+local function placeCreature(
+	state: PlotState,
+	ownerId: number,
+	record: CreatureRecord,
+	keepSeed: number?
+)
 	local slotCount = state.model:GetAttribute("SlotCount") :: number
 	if record.slot > slotCount then
 		warn(
@@ -186,7 +199,7 @@ local function placeCreature(state: PlotState, ownerId: number, record: Creature
 	if model == nil then
 		return
 	end
-	setRoaming(state, model)
+	setRoaming(state, model, keepSeed)
 	model.Parent = state.creatureFolder
 	state.creatureModels[record.uid] = model
 end
@@ -229,6 +242,39 @@ local function setSign(model: Model, text: string)
 	end
 end
 
+-- Dresses the base in a Config.RebirthFx skin; nil puts it back as built.
+local function setBaseSkin(state: PlotState, skinId: string?)
+	for part, material in state.skinned do
+		part.Material = material
+	end
+	table.clear(state.skinned)
+	local skin = if skinId then Config.RebirthFx.BaseSkins[skinId] else nil
+	if skin == nil then
+		return
+	end
+	for _, part in state.model:GetDescendants() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+		for _, prefix in skin.prefixes do
+			if part.Name:sub(1, #prefix) == prefix then
+				state.skinned[part] = part.Material
+				part.Material = skin.material
+				break
+			end
+		end
+	end
+end
+
+-- The slots, skin and sign title a player's rebirths have earned.
+local function applyRebirths(state: PlotState, player: Player, data: PlayerData)
+	setSlotCount(state, slotCountFor(data))
+	setBaseSkin(state, Rebirth.baseSkin(data.rebirths, Config.Rebirths))
+	local title = Rebirth.title(data.rebirths, Config.Rebirths)
+	local name = `{player.DisplayName}'s Base`
+	setSign(state.model, if title then `{name}\n{title}` else name)
+end
+
 -- The launch pad at the side of a plot, out of the way of the walk to the gate.
 local function addLaunchPad(plot: Model)
 	local source = ServerStorage:FindFirstChild(WORLD.PadTemplateName)
@@ -267,6 +313,7 @@ local function buildPlot(index: number): PlotState
 		creatureFolder = creatureFolder,
 		creatureModels = {},
 		connections = {},
+		skinned = {},
 	}
 end
 
@@ -294,6 +341,7 @@ local function vacate(state: PlotState)
 	state.creatureFolder:ClearAllChildren()
 	table.clear(state.creatureModels)
 	state.model:SetAttribute(INCOME.PendingAttribute, 0)
+	setBaseSkin(state, nil)
 	setOwner(state, `Plot_Empty_{state.socket}`, 0, PLOT.VacantSignText)
 	vacant[state.socket] = state
 	taken[state.socket] = nil
@@ -340,7 +388,7 @@ local function loadProfile(player: Player, data: PlayerData)
 	if state == nil then
 		return
 	end
-	setSlotCount(state, slotCountFor(data))
+	applyRebirths(state, player, data)
 	for _, record in data.creatures do
 		if state.creatureModels[record.uid] == nil then
 			placeCreature(state, player.UserId, record)
@@ -475,6 +523,61 @@ function PlotService.receiveCreature(
 	return record, true
 end
 
+-- Turns a base creature into another where it stands (a food combo, 2.12a).
+function PlotService.transformCreature(player: Player, uid: string, creatureId: string): boolean
+	local state = plots[player]
+	local data = DataService.getData(player)
+	if state == nil or data == nil or locked[uid] then
+		return false
+	end
+	local index = Collection.find(data.creatures, uid)
+	if index == nil or not DataService.transformCreature(player, uid, creatureId) then
+		return false
+	end
+	local old = state.creatureModels[uid]
+	local seed = if old then old:GetAttribute(ROAM.SeedAttribute) else nil
+	state.creatureModels[uid] = nil
+	if old then
+		old:Destroy()
+	end
+	placeCreature(
+		state,
+		player.UserId,
+		data.creatures[index],
+		if typeof(seed) == "number" then seed else nil
+	)
+	creaturesChanged(player)
+	return true
+end
+
+-- Whether one of the player's creatures is being carried off right now.
+function PlotService.hasLockedCreature(player: Player): boolean
+	local data = DataService.getData(player)
+	if data then
+		for _, record in data.creatures do
+			if locked[record.uid] then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Clears the base after a rebirth (the saved data is already reset) and shows
+-- what the new rebirth count has earned.
+function PlotService.resetForRebirth(player: Player)
+	local state = plots[player]
+	local data = DataService.getData(player)
+	if state == nil or data == nil then
+		return
+	end
+	state.creatureFolder:ClearAllChildren()
+	table.clear(state.creatureModels)
+	state.model:SetAttribute(INCOME.PendingAttribute, 0)
+	applyRebirths(state, player, data)
+	creaturesChanged(player)
+end
+
 -- Raids (step X1) ----------------------------------------------------------------
 
 -- Marks a creature as being stolen: it cannot be sold or moved until unlocked.
@@ -497,6 +600,11 @@ function PlotService.detachCreature(owner: Player, uid: string): Model?
 	local model = PlotService.getCreatureModel(owner, uid)
 	if model then
 		CollectionService:RemoveTag(model, ROAM.Tag)
+		-- Only clients had grown it until now (GrowthService).
+		local growth = Config.Growth[model:GetAttribute("Level") :: number]
+		if growth then
+			model:ScaleTo(growth.scale)
+		end
 	end
 	return model
 end

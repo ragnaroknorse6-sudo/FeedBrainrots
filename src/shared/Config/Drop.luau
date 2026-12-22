@@ -23,7 +23,9 @@ return {
 		SinkSpeed = 16, -- downwards under the canopy
 		CruiseSpeed = 55, -- across the ground under the canopy
 		Boost = 1.35, -- speed with forward held
-		Brake = 0.4, -- speed with back held: a slow glide, never stopped or reversed
+		-- Speed with back held: a long, shallow glide. Between hands off (1) and
+		-- a full nose dive (Boost * (1 + Dive.ForwardExtra), about 2.6).
+		Glide = 1.75,
 		-- Nose dive: forward held tips the player head first and speeds the fall,
 		-- in free fall and under the canopy alike.
 		Dive = {
@@ -49,7 +51,16 @@ return {
 		SlideSteps = 4, -- surfaces one frame of flight can slide along
 		SkinStuds = 0.05, -- gap kept from a surface, so the next sweep sees it
 		FloorNormalY = 0.6, -- a surface this flat can be landed on
-		MaxSeconds = 150, -- the server takes the backpack back after this
+		-- Landing in awkward spots: a flight that has nearly stopped falling (wedged
+		-- between rocks) ends there, and one inside an island is lifted onto it.
+		StallShare = 0.2, -- of the fall it wanted; less than this is a stall
+		StallSeconds = 0.25,
+		StuckCheckSeconds = 0.2, -- between checks for being inside something
+		StuckProbe = 0.8, -- studs, the probe at the player's centre
+		StuckLift = 400, -- studs above, where the search for the island's top starts
+		-- A backstop: the server ends a flight whose client never says it landed.
+		-- Longer than the longest glide from the top of a launch to the clouds.
+		MaxSeconds = 600,
 	},
 
 	-- The pad's spring jump (client Chute/PadSpring): the platform swings on its
@@ -135,8 +146,13 @@ return {
 		ButtonColor = Color3.fromRGB(34, 53, 90),
 		LeftPosition = UDim2.fromScale(0.1, 0.78),
 		RightPosition = UDim2.fromScale(0.24, 0.78),
-		BrakePosition = UDim2.fromScale(0.9, 0.78),
+		GlidePosition = UDim2.fromScale(0.9, 0.78),
 		ChutePosition = UDim2.fromScale(0.9, 0.54),
+		-- Touch: a finger that starts here and slides down glides, like S.
+		SlidePosition = UDim2.fromScale(0, 0.25),
+		SlideSize = UDim2.fromScale(0.45, 0.75),
+		SlideTravel = 0.12, -- of the screen height, for a full glide
+		SlideDeadzone = 0.15, -- of the travel, so a resting thumb does nothing
 	},
 
 	Chute = {

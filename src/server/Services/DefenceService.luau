@@ -24,6 +24,7 @@ local Steal = require(ReplicatedStorage.Shared.Math.Steal)
 local CarryService = require(ServerScriptService.Server.Services.CarryService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
 
 local DEF = Config.Defence
@@ -145,6 +146,7 @@ local function swing(player: Player)
 		end
 		if carrying then
 			CarryService.forceDrop(target) -- StealService sends it home
+			QuestEvents.report(player, "Defend", 1)
 			toast(target, `{player.DisplayName} bonked you! The creature went home.`)
 		end
 		local flat = Vector3.new(direction.X, 0, direction.Z)

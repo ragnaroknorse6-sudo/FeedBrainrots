@@ -30,7 +30,6 @@ local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Arrows = require(script.Parent.Parent.Weapons.Arrows)
 local ChargeHud = require(script.Parent.Parent.Weapons.ChargeHud)
-local DrawAnim = require(script.Parent.Parent.Weapons.DrawAnim)
 local DrawHud = require(script.Parent.Parent.Weapons.DrawHud)
 local EmptyFx = require(script.Parent.Parent.Weapons.EmptyFx)
 local Tracers = require(script.Parent.Parent.Weapons.Tracers)
@@ -138,7 +137,6 @@ local function fire(ray: Ray, assistDegrees: number, power: number?)
 		return
 	end
 
-	rayParams.FilterDescendantsInstances = { character }
 	local direction = ray.Direction.Unit
 	local wall = Workspace:Raycast(ray.Origin, direction * WEAPONS.AimRange, rayParams)
 	local reach = if wall then wall.Distance else WEAPONS.AimRange
@@ -197,7 +195,6 @@ local function cancelDraw()
 	drawStart = nil
 	drawTouch = nil
 	drawHud:stop()
-	DrawAnim.stop()
 end
 
 local function startDraw()
@@ -207,10 +204,6 @@ local function startDraw()
 	drawStart = Workspace:GetServerTimeNow()
 	WeaponController.BowDraw:Fire(true)
 	drawHud:start()
-	local character = Players.LocalPlayer.Character
-	if character then
-		DrawAnim.play(character, BOW.DrawTime)
-	end
 	Net.send("DrawBow", {})
 end
 
@@ -272,6 +265,29 @@ local function pointerRay(): Ray?
 		then camera.ViewportSize / 2
 		else UserInputService:GetMouseLocation()
 	return camera:ViewportPointToRay(point.X, point.Y)
+end
+
+-- Which way the bow should point now: at whatever is under the pointer or the
+-- drawing finger. Kept from the last draw while the bow is lowered.
+function WeaponController.bowAim(): Vector3?
+	local character = Players.LocalPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local camera = Workspace.CurrentCamera
+	if drawStart == nil or camera == nil or root == nil or not root:IsA("BasePart") then
+		return nil
+	end
+	local touch = drawTouch
+	local ray = if touch
+		then camera:ScreenPointToRay(touch.Position.X, touch.Position.Y)
+		else pointerRay()
+	if ray == nil then
+		return nil
+	end
+	local reach = ray.Direction.Unit * WEAPONS.AimRange
+	local wall = Workspace:Raycast(ray.Origin, reach, rayParams)
+	local target = if wall then wall.Position else ray.Origin + reach
+	local aim = target - (root.Position + Vector3.yAxis * WEAPONS.OriginHeight)
+	return if aim.Magnitude > 1e-3 then aim.Unit else nil
 end
 
 -- Touch has its own handlers, below.
@@ -345,7 +361,7 @@ end
 
 local function onCharacter(character: Model)
 	characterTrove:Clean()
-	DrawAnim.reset()
+	rayParams.FilterDescendantsInstances = { character }
 	charge = Charge.new(BLASTER)
 	setHeld(nil)
 	local function watch(child: Instance)

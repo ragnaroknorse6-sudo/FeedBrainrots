@@ -50,6 +50,7 @@ local BOW = WEAPONS.Bow
 local BOW_ID = "SkyBow"
 local QUIVER = WEAPONS.Quiver
 local SKY = Config.SkyBow
+local EQUIP = Config.Equip
 local ID_ATTRIBUTE = "WeaponId"
 local TEMPLATE_FOLDER = "Weapons"
 
@@ -61,7 +62,11 @@ WeaponService.ShotAccepted = Signal.new() :: Signal.Signal<Player, Shot>
 local troves: { [Player]: Trove.Trove } = {}
 local charges: { [Player]: Charge.State } = {}
 local drawnAt: { [Player]: number } = {} -- server time each draw began
+local securing: { [Tool]: boolean } = {} -- weapons being checked by secureGrip
 local fireLimiter: RateLimiter.RateLimiter
+
+-- Where a grip weld can be: made in the right hand, moved for the bow.
+local GRIP_HANDS = { "RightHand", SKY.Hands.BowHand }
 
 local function weaponIdOf(instance: Instance): string?
 	if not instance:IsA("Tool") then
@@ -140,8 +145,41 @@ local function giveOwned(player: Player, wanted: string?): Tool?
 	return result
 end
 
--- The quiver on the back of `character`, worn while the bow is held. Only
--- the server adds it, so every client sees it.
+-- Stretches the quiver's straps over this wearer's chest, shoulders and back,
+-- and sets the pack against the back.
+local function fitQuiver(model: Model, torso: BasePart)
+	local fit = QUIVER.Straps
+	local function depth(name: string, axis: Vector3, fallback: number): number
+		local at = torso:FindFirstChild(name)
+		return if at and at:IsA("Attachment") then at.Position:Dot(axis) else fallback
+	end
+	local half = torso.Size / 2
+	local front = depth("BodyFrontAttachment", Vector3.zAxis, -half.Z)
+	local back = depth("BodyBackAttachment", Vector3.zAxis, half.Z)
+	local top = depth("NeckAttachment", Vector3.yAxis, half.Y)
+	local scale = Vector3.new(
+		torso.Size.X / fit.Width,
+		top / fit.Top,
+		(back - front) / (fit.Back - fit.Front)
+	)
+	for _, part in model:GetChildren() do
+		if not part:IsA("BasePart") or part.Name == QUIVER.RootName then
+			continue
+		end
+		local at = torso.CFrame:ToObjectSpace(part.CFrame)
+		local place = at.Position
+		if part.Name:sub(1, #fit.Prefix) == fit.Prefix then
+			part.Size *= scale
+			place = Vector3.new(place.X, place.Y, place.Z - fit.Back) * scale + Vector3.zAxis * back
+		else
+			place += Vector3.zAxis * (back - fit.Back)
+		end
+		part.CFrame = torso.CFrame * (at.Rotation + place)
+	end
+end
+
+-- The quiver on the back of `character`, worn by anyone who owns the bow.
+-- Only the server adds it, so every client sees it.
 local function wearQuiver(character: Model)
 	if character:FindFirstChild(QUIVER.WornName) then
 		return
@@ -161,6 +199,7 @@ local function wearQuiver(character: Model)
 	local root = model:FindFirstChild(QUIVER.RootName)
 	assert(root and root:IsA("BasePart"), "[WeaponService] quiver needs a root part")
 	model:PivotTo(torso.CFrame)
+	fitQuiver(model, torso)
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Anchored = false
@@ -173,16 +212,28 @@ local function wearQuiver(character: Model)
 	model.Parent = character
 end
 
+-- The weld the Humanoid made between a hand and `tool`, or nil. The last
+-- Tool's weld can still be there for a moment, so the name alone won't do.
+local function gripOf(character: Model, tool: Tool): Weld?
+	local handle = tool:FindFirstChild("Handle")
+	for _, name in GRIP_HANDS do
+		local hand = character:FindFirstChild(name)
+		if hand and handle then
+			for _, item in hand:GetChildren() do
+				if item.Name == SKY.GripWeld and item:IsA("Weld") and item.Part1 == handle then
+					return item
+				end
+			end
+		end
+	end
+	return nil
+end
+
 -- The Sky Bow is held in the bow hand, not the right: move the grip weld the
 -- Humanoid makes on equip. Done here so every client sees it.
-local function gripInBowHand(character: Model, tool: Tool)
-	local right = character:FindFirstChild("RightHand")
+local function gripInBowHand(character: Model, grip: Weld)
 	local bowHand = character:FindFirstChild(SKY.Hands.BowHand)
-	if right == nil or bowHand == nil or not bowHand:IsA("BasePart") then
-		return
-	end
-	local grip = right:WaitForChild(SKY.GripWeld, SKY.GripWait)
-	if grip == nil or not grip:IsA("Weld") or tool.Parent ~= character then
+	if bowHand == nil or not bowHand:IsA("BasePart") then
 		return
 	end
 	local anchor = bowHand:FindFirstChild(SKY.Hands.BowGrip)
@@ -191,17 +242,68 @@ local function gripInBowHand(character: Model, tool: Tool)
 	grip.Parent = bowHand
 end
 
+-- A copy of the weapon worn on the body (Config.Equip). It stays on while the
+-- weapon is held: each client hides it then, in step with the equip move.
+local function wear(player: Player, character: Model, id: string)
+	local move = EQUIP.Moves[id]
+	local name = EQUIP.WornPrefix .. id
+	local torso = character:FindFirstChild("UpperTorso")
+	if move == nil or torso == nil or not torso:IsA("BasePart") then
+		return
+	end
+	local old = character:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+	local tool = buildTool(id, player)
+	local handle = tool:FindFirstChild("Handle")
+	if handle == nil or not handle:IsA("BasePart") then
+		tool:Destroy()
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = name
+	for _, child in tool:GetChildren() do
+		child.Parent = model
+	end
+	tool:Destroy()
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.Anchored = false
+			item.CanCollide, item.CanTouch, item.CanQuery = false, false, false
+			item.Massless = true
+			if table.find(move.HideParts, item.Name) then
+				item.Transparency = 1
+			end
+		end
+	end
+	local weld = Instance.new("Weld")
+	weld.Name = EQUIP.WornWeld
+	weld.Part0 = torso
+	weld.Part1 = handle
+	weld.C0 = move.Worn
+	weld.Parent = handle
+	model.Parent = character
+end
+
+-- Everything owned that `character` is not wearing yet.
+local function wearOwned(player: Player, character: Model)
+	if DataService.owns(player, BOW_ID) then
+		wearQuiver(character)
+	end
+	for id in EQUIP.Moves do
+		if
+			DataService.owns(player, id) and not character:FindFirstChild(EQUIP.WornPrefix .. id)
+		then
+			wear(player, character, id)
+		end
+	end
+end
+
 local function heldBow(player: Player): Tool?
 	local character = player.Character
 	local tool = if character then character:FindFirstChildOfClass("Tool") else nil
 	return if tool and weaponIdOf(tool) == BOW_ID then tool else nil
-end
-
-local function removeQuiver(character: Model)
-	local worn = character:FindFirstChild(QUIVER.WornName)
-	if worn then
-		worn:Destroy()
-	end
 end
 
 local function chargeOf(player: Player): Charge.State
@@ -211,6 +313,39 @@ local function chargeOf(player: Player): Charge.State
 		charges[player] = state
 	end
 	return state
+end
+
+-- Makes sure the hand really has the weapon just equipped. Roblox can skip the
+-- grip weld, mostly while spawning; the Tool then falls through the world and
+-- is deleted. If so it goes back to the backpack and is equipped again.
+local function secureGrip(player: Player, character: Model, humanoid: Humanoid, tool: Tool)
+	if securing[tool] then
+		return
+	end
+	securing[tool] = true
+	local grip: Weld? = nil
+	for _ = 1, WEAPONS.GripTries do
+		local waited = 0
+		grip = gripOf(character, tool)
+		while grip == nil and tool.Parent == character and waited < WEAPONS.GripCheck do
+			waited += task.wait()
+			grip = gripOf(character, tool)
+		end
+		local backpack = player:FindFirstChildOfClass("Backpack")
+		if grip or tool.Parent ~= character or backpack == nil then
+			break -- held, or the player switched
+		end
+		tool.Parent = backpack
+		task.wait()
+		if tool.Parent ~= backpack or character:FindFirstChildOfClass("Tool") then
+			break
+		end
+		humanoid:EquipTool(tool)
+	end
+	securing[tool] = nil
+	if grip and tool.Parent == character and weaponIdOf(tool) == BOW_ID then
+		gripInBowHand(character, grip)
+	end
 end
 
 local function onCharacter(player: Player, character: Model)
@@ -223,6 +358,7 @@ local function onCharacter(player: Player, character: Model)
 	if trove == nil or character.Parent == nil then
 		return
 	end
+	wearOwned(player, character)
 	local held = giveOwned(player, data.weapon)
 	if held then
 		humanoid:EquipTool(held)
@@ -232,21 +368,29 @@ local function onCharacter(player: Player, character: Model)
 		local id = weaponIdOf(child)
 		if id then
 			DataService.setWeapon(player, id)
-		end
-		if id == BOW_ID then
-			wearQuiver(character)
-			task.spawn(gripInBowHand, character, child :: Tool)
+			task.spawn(secureGrip, player, character, humanoid, child :: Tool)
 		end
 	end)
+	-- A weapon that is destroyed while it should be carried (it fell out of the
+	-- world, say) is made again.
 	trove:Connect(character.ChildRemoved, function(child: Instance)
-		if weaponIdOf(child) == BOW_ID then
-			removeQuiver(character)
+		local id = weaponIdOf(child)
+		if id == nil then
+			return
 		end
+		task.defer(function()
+			if child.Parent or player.Character ~= character or humanoid.Health <= 0 then
+				return
+			end
+			local again = giveOwned(player, id)
+			if again and character:FindFirstChildOfClass("Tool") == nil then
+				humanoid:EquipTool(again)
+			end
+		end)
 	end)
 	local current = character:FindFirstChildOfClass("Tool")
-	if current and weaponIdOf(current) == BOW_ID then
-		wearQuiver(character)
-		task.spawn(gripInBowHand, character, current)
+	if current and weaponIdOf(current) then
+		task.spawn(secureGrip, player, character, humanoid, current)
 	end
 end
 
@@ -268,6 +412,9 @@ local function onCosmeticChanged(player: Player, slot: string)
 				child:Destroy()
 			end
 		end
+	end
+	if player.Character and DataService.owns(player, slot) then
+		wear(player, player.Character, slot)
 	end
 	local tool = giveOwned(player, if held then slot else nil)
 	local humanoid = if player.Character
@@ -450,6 +597,9 @@ function WeaponService.init()
 	DataService.CosmeticChanged:Connect(onCosmeticChanged)
 	DataService.ItemGranted:Connect(function(player: Player)
 		giveOwned(player, nil)
+		if player.Character then
+			wearOwned(player, player.Character)
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		local trove = troves[player]
