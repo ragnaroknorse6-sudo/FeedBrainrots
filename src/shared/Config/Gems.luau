@@ -14,7 +14,7 @@ return {
 	-- Base Gems per event. "PerTier" is multiplied by the rarity order (Common = 1).
 	SellPerTier = 1, -- selling a creature
 	RebirthBase = 25, -- 2.13, not wired yet
-	IndexRowPerTier = 20, -- completing an index rarity row (4.4), not wired yet
+	IndexRowPerTier = 20, -- completing an index rarity row (4.4)
 	LoginBase = 5, -- login calendar claim, plus the reward day (1 to 7)
 	QuestDaily = 5, -- claiming a daily quest
 	QuestWeekly = 15, -- claiming a weekly quest

@@ -241,6 +241,10 @@ local function build()
 		Net.send("DebugCommand", { cmd = "SkipQuests", args = { 7 } })
 		setStatus("Sent quest week")
 	end)
+	makeButton(frame, nextOrder(), "Find all creatures", dailyColor, function()
+		Net.send("DebugCommand", { cmd = "FindAll", args = {} })
+		setStatus("Sent index")
+	end)
 
 	makeLabel(frame, nextOrder(), "Plots")
 

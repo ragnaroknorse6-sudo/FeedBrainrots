@@ -121,4 +121,11 @@
 - Not tested: Steal and Defend quests (2 clients), Hatch and Deliver by hand, a real midnight, a rejoin on a real save, phone layout.
 - A finished quest left unclaimed at the reset is lost. Rewards and targets are placeholders to balance.
 - Fixed: the boss stood about 200 studs above the hub and lay on its side (`BossService.hubTop` and `buildModel` assumed upright parts). It now stands on the hub's ground; throws from the ground hit it.
-- Next mechanics: 4.4 index.
+- Next mechanics: see the newest section below.
+
+## Creature Index (2026-12-22)
+- Code done: 4.4a-c. `IndexService`, `IndexController`, `Config/Index`, `Math/Index` + spec; DataService records every creature and mutation when it is owned (bought, hatched, stolen, stashed, mutated, combo). No save version change (the fields existed). Existing saves are filled in from the creatures owned at join. Debug panel: Find all creatures.
+- Playtested solo on a throwaway save: finds, a Golden from feeding, early, double and malformed claims refused, panel by mouse.
+- Not tested: a real save, a stolen creature (2 clients), claiming with a full food bag, phone layout.
+- Row rewards are placeholders to balance.
+- Before a playtest, check Rojo is connected: right after a branch switch Studio ran old code on the REAL save once.

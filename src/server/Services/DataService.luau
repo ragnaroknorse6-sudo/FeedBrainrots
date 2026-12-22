@@ -21,6 +21,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Index = require(ReplicatedStorage.Shared.Math.Index)
 local Login = require(ReplicatedStorage.Shared.Math.Login)
 local Pricing = require(ReplicatedStorage.Shared.Math.Pricing)
 local Quests = require(ReplicatedStorage.Shared.Math.Quests)
@@ -50,6 +51,8 @@ DataService.CashChanged = Signal.new() :: Signal.Signal<Player, number>
 DataService.GemsChanged = Signal.new() :: Signal.Signal<Player, number>
 -- Fires when the player gains a catalog item, with its id.
 DataService.ItemGranted = Signal.new() :: Signal.Signal<Player, string>
+-- Fires when a creature or mutation is found for the first time (4.4).
+DataService.Discovered = Signal.new() :: Signal.Signal<Player>
 -- Fires after a temporary boost is added.
 DataService.BoostsChanged = Signal.new() :: Signal.Signal<Player>
 -- Fires after every Speed Points or speed tier change.
@@ -680,6 +683,56 @@ function DataService.debugAgeQuests(player: Player, days: number)
 	end
 end
 
+-- Creature Index (4.4) ------------------------------------------------------------
+
+-- Records that the player has owned this creature with this mutation.
+local function discover(player: Player, data: PlayerData, record: Types.CreatureRecord)
+	if Index.discover(data.discovered, record.id, record.mutation or Config.Index.BaseKey) then
+		DataService.Discovered:Fire(player)
+	end
+end
+
+-- Records everything the player owns now.
+function DataService.discoverOwned(player: Player)
+	local data = DataService.getData(player)
+	if data == nil then
+		return
+	end
+	for _, list in { data.creatures, data.stash } do
+		for _, record in list do
+			discover(player, data, record)
+		end
+	end
+end
+
+function DataService.canClaimIndexRow(player: Player, rarity: string): boolean
+	local data = DataService.getData(player)
+	return data ~= nil
+		and Index.canClaim(Config.Creatures, data.discovered, data.indexRewards, rarity)
+end
+
+-- Marks a finished rarity row claimed. False if it isn't finished or already was.
+function DataService.claimIndexRow(player: Player, rarity: string): boolean
+	local data = DataService.getData(player)
+	if data == nil or not DataService.canClaimIndexRow(player, rarity) then
+		return false
+	end
+	data.indexRewards[rarity] = true
+	return true
+end
+
+-- Studio testing only: finds every creature, without mutations.
+function DataService.debugDiscoverAll(player: Player)
+	local data = DataService.getData(player)
+	if data == nil or not RunService:IsStudio() then
+		return
+	end
+	for id in Config.Creatures do
+		Index.discover(data.discovered, id, Config.Index.BaseKey)
+	end
+	DataService.Discovered:Fire(player)
+end
+
 -- Creatures -------------------------------------------------------------------
 
 -- Adds an owned creature. Returns false, changing nothing, if the player
@@ -700,6 +753,7 @@ function DataService.addCreature(player: Player, record: Types.CreatureRecord): 
 		end
 	end
 	table.insert(creatures, record)
+	discover(player, profile.Data :: PlayerData, record)
 	return true
 end
 
@@ -716,6 +770,7 @@ function DataService.addToStash(player: Player, record: Types.CreatureRecord): b
 	end
 	record.slot = 0
 	table.insert(stash, record)
+	discover(player, profile.Data :: PlayerData, record)
 	return true
 end
 
@@ -783,6 +838,7 @@ function DataService.setCreatureMutation(player: Player, uid: string, mutation: 
 		return false
 	end
 	data.creatures[index].mutation = mutation
+	discover(player, data, data.creatures[index])
 	return true
 end
 
@@ -799,6 +855,7 @@ function DataService.transformCreature(player: Player, uid: string, creatureId: 
 	record.level = 1
 	record.xp = 0
 	record.acquiredAt = os.time() -- a new Secret is safe from thieves for a while
+	discover(player, data, record)
 	return true
 end
 

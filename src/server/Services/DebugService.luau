@@ -26,6 +26,7 @@
 --   NextGift    {}                   play time jumps to the next playtime gift
 --   FinishQuests {}                  fills every quest's bar
 --   SkipQuests  { days: 1 | 7 }      as if the quests were rolled that many days earlier
+--   FindAll     {}                   every creature is found in the Index
 --   SkipAway    {}                   offline cash for Config.Offline.DebugAwayHours
 --   GiveFood    { foodId }           gives Config.Feed.DebugGiveCount of a food
 
@@ -151,6 +152,9 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	SkipQuests = function(args)
 		return #args == 1 and (args[1] == 1 or args[1] == 7)
 	end,
+	FindAll = function(args)
+		return next(args) == nil
+	end,
 	SkipAway = function(args)
 		return next(args) == nil
 	end,
@@ -219,6 +223,9 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 	elseif cmd == "SkipQuests" then
 		QuestService.debugAge(player, args[1] :: number)
 		print(`[DebugService] {player.Name} aged the quests {args[1]} day(s)`)
+	elseif cmd == "FindAll" then
+		DataService.debugDiscoverAll(player)
+		print(`[DebugService] {player.Name} found every creature`)
 	elseif cmd == "SkipAway" then
 		OfflineService.debugAway(player, Config.Offline.DebugAwayHours)
 		print(`[DebugService] {player.Name} away for {Config.Offline.DebugAwayHours} h`)
