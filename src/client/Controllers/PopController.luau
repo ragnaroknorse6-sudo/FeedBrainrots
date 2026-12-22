@@ -15,6 +15,7 @@ local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BubbleController = require(script.Parent.BubbleController)
+local SettingsController = require(script.Parent.SettingsController)
 
 local FX = Config.Collection
 
@@ -265,6 +266,9 @@ local function onReveal(payload: Types.PopRevealPayload)
 end
 
 local function onAnnouncement(payload: Types.AnnouncementPayload)
+	if payload.userId ~= Players.LocalPlayer.UserId and SettingsController.hidesAnnouncements() then
+		return
+	end
 	local def = Config.Creatures[payload.creatureId]
 	if def == nil then
 		return

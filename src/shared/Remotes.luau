@@ -58,6 +58,7 @@ export type ServerToClient =
 	| "BossState"
 	| "OpenPanel"
 	| "SpinResult"
+	| "CodeResult"
 	| "AdminAccess"
 	| "WaveIncoming"
 	| "BubbleSpawned"
@@ -117,6 +118,7 @@ local SERVER_TO_CLIENT: { ServerToClient } = {
 	"BossState",
 	"OpenPanel",
 	"SpinResult",
+	"CodeResult",
 	"AdminAccess",
 	"WaveIncoming",
 	"BubbleSpawned",

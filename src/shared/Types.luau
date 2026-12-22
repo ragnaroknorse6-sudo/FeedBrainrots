@@ -310,6 +310,17 @@ export type CapsuleRemovedPayload = {
 	id: number,
 }
 
+-- CodeResult (server -> one player): the answer to RedeemCode.
+export type CodeResultPayload = { ok: boolean, text: string }
+
+-- Saved switches of the Settings panel (step 4.7).
+export type Settings = {
+	music: boolean,
+	sfx: boolean,
+	lowGraphics: boolean, -- no particles
+	hideAnnouncements: boolean, -- other players' only
+}
+
 -- Announcement (server -> everyone): a rare catch, mutation or food combo.
 export type AnnouncementPayload = {
 	playerName: string,
@@ -461,12 +472,7 @@ export type PlayerData = {
 	owned: { [string]: boolean }, -- Config.Catalog ids bought or granted
 	cosmetics: Cosmetics, -- equipped trail and skins (E3)
 	weapon: string, -- Config.Catalog id of the weapon last held
-	settings: {
-		music: boolean,
-		sfx: boolean,
-		lowGraphics: boolean,
-		hideAnnouncements: boolean,
-	},
+	settings: Settings,
 	redeemedCodes: { [string]: boolean },
 	processedPurchases: { string }, -- last N receipt ids, capped
 	robuxIntent: RobuxIntent, -- the item last sent to a Robux prompt (E2)
@@ -493,12 +499,7 @@ export type ClientState = {
 		daily: { QuestProgress },
 		weekly: { QuestProgress },
 	},
-	settings: {
-		music: boolean,
-		sfx: boolean,
-		lowGraphics: boolean,
-		hideAnnouncements: boolean,
-	},
+	settings: Settings,
 	index: {
 		discovered: { [string]: { [string]: boolean } },
 		rewards: { [string]: boolean },

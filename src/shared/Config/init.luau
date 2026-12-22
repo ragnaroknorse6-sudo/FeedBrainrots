@@ -69,6 +69,7 @@ local Config = {
 	Index = require(script.Index),
 	CreatureCard = require(script.CreatureCard),
 	Codes = require(script.Codes),
+	Settings = require(script.Settings),
 	Sounds = require(script.Sounds),
 	Gameplay = require(script.Gameplay),
 	Bubbles = require(script.Bubbles),

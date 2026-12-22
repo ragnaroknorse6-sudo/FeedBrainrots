@@ -142,3 +142,16 @@
 - NEEDED: a siren sound for `Config.Sounds.StealSiren` (silent placeholder).
 - Playtested solo on a throwaway save; the alarm was only simulated. Not tested: a real steal (2 clients), a food combo's shake after the move, phones.
 - Studio's screenshot tool does not draw AlwaysOnTop BillboardGuis (LEVEL UP, collect popup): check those by eye.
+
+## Settings and codes (2026-12-23)
+- Code done: 4.7a (music, sound effects, low graphics, hide others' announcements; saved) and 4.7b (code box, one use per player, optional end time). No save version change (the fields existed).
+- Add codes in `src/server/Data/CodeList.luau`, never in Config: clients can read Config. WELCOME (25 Gems) and TACOTIME (10 Tacos) are samples to replace.
+- Music: nothing plays yet. When it is added, give the sound the CollectionService tag "Music" and the switch works.
+- Playtested solo on a throwaway save: switches by mouse, a typed code, used, unknown, malformed and flooded requests, particles and sounds off and back on.
+- Not tested: settings surviving a rejoin on a real save, a full food bag, phone keyboard and layout.
+
+## Floating Waterpark Island (2026-12-23)
+- Plan approved: `docs/waterpark/PRODUCTION_PLAN.md` (78 assets, all in Blender; Studio import and Luau on hold).
+- Stage 1 done: grey block-out (`Master_Island_BLOCKOUT.blend`) and the finished A-frame water wheel with sheets and spin preview, in `Downloads\Brainrot Models\Floating_Waterpark_Project`.
+- Build scripts: `assets/waterpark/` (run with Blender 5.3 in background; the MCP add-on is not needed).
+- Next: user checks layout, scale and style, then stage 2 (terrain, cliffs, river, waterfalls).

@@ -733,6 +733,27 @@ function DataService.debugDiscoverAll(player: Player)
 	DataService.Discovered:Fire(player)
 end
 
+-- Settings and codes (4.7) -----------------------------------------------------
+
+function DataService.setSetting(player: Player, key: string, value: boolean): boolean
+	local data = DataService.getData(player)
+	if data == nil or typeof((data.settings :: any)[key]) ~= "boolean" then
+		return false
+	end
+	(data.settings :: any)[key] = value
+	return true
+end
+
+-- False if the player already redeemed it.
+function DataService.markCodeRedeemed(player: Player, id: string): boolean
+	local data = DataService.getData(player)
+	if data == nil or data.redeemedCodes[id] then
+		return false
+	end
+	data.redeemedCodes[id] = true
+	return true
+end
+
 -- Creatures -------------------------------------------------------------------
 
 -- Adds an owned creature. Returns false, changing nothing, if the player
