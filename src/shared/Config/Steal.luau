@@ -41,14 +41,22 @@ return {
 	Burst = 6,
 
 	-- The owner's alert.
+	-- The victim's alarm (4.6c), until the steal ends.
 	Alert = {
+		Sound = "StealSiren", -- Config.Sounds
 		FlashColor = Color3.fromRGB(255, 0, 0),
-		FlashTransparency = 0.55,
-		FlashSeconds = 0.6,
-		ArrowSeconds = 8, -- how long the arrow to the thief shows
-		ArrowSize = UDim2.fromOffset(60, 60),
-		ArrowRadius = 0.38, -- of the screen height, from the centre
-		DisplayOrder = 12,
+		EdgeTransparency = 0.25, -- at the peak of a pulse
+		EdgeDepth = 0.16, -- of the screen
+		PulseSeconds = 0.8,
+		MessagePosition = UDim2.fromScale(0.5, 0.36), -- under the timers at the top
+		MessageSize = UDim2.fromOffset(420, 40),
+		MessageStroke = Color3.fromRGB(170, 0, 0),
+		ArrowOffset = Vector3.new(0, 0.4, -9), -- studs from the camera
+		ArrowSize = Vector3.new(1.4, 0.25, 2.2), -- width, thickness, length
+		ArrowMinDistance = 4, -- hidden when the thief is on top of it
+		GraceSeconds = 1.5, -- for the thief's carry attribute to arrive
+		MaxSeconds = 30, -- backstop, past CarrySeconds
+		DisplayOrder = 25, -- over open panels
 	},
 
 	Prompt = {

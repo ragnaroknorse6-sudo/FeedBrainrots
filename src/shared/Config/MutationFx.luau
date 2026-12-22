@@ -59,5 +59,18 @@ return {
 	RainbowStep = 1 / 10, -- seconds between colour updates
 	Range = 250, -- studs from the camera; further rainbows hold their colour
 	Lifetime = NumberRange.new(0.8, 1.5),
+	-- The full-screen moment for the owner (4.6d).
+	Reveal = {
+		FxKind = "Mutation",
+		Seconds = 2.6,
+		FadeSeconds = 0.25,
+		DimTransparency = 0.4,
+		DisplayOrder = 30, -- over open panels
+		CameraFov = 30, -- degrees
+		CameraDirection = Vector3.new(0.2, 0.2, -1), -- creatures face -Z
+		SpinDegreesPerSecond = 140,
+		ImageTint = 0.25, -- 0..1 toward the mutation's colour
+		SubtitleText = "%s now earns %sx",
+	},
 	ChangeBurst = 40, -- extra particles when a creature mutates in view
 }

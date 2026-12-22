@@ -135,3 +135,10 @@
 - Left out: the Move slot button. Creatures roam, so a slot number changes nothing a player can see.
 - Playtested solo on a throwaway save: tap with a weapon in hand, food in hand throws instead, feed and level-up, sell with confirm, bad and too-far requests refused.
 - Not tested: phone taps and layout, a fully grown creature, a food combo or a thief while the card is open.
+
+## Popups and feedback (2026-12-22)
+- Code done: 4.6a (`IncomePopController`: +$ over creatures and the pad every 3 s), 4.6b (confetti and shake), 4.6c (`Effects/StealAlarm`: edge pulse, siren, 3D arrow until the steal ends; replaces the 8 s 2D arrow), 4.6d (`MutationRevealController`). 4.6e toasts already existed.
+- `Creatures/CreatureInfo` reads a creature from its model (shared with the info card); `Effects/CameraShake` came out of ComboController.
+- NEEDED: a siren sound for `Config.Sounds.StealSiren` (silent placeholder).
+- Playtested solo on a throwaway save; the alarm was only simulated. Not tested: a real steal (2 clients), a food combo's shake after the move, phones.
+- Studio's screenshot tool does not draw AlwaysOnTop BillboardGuis (LEVEL UP, collect popup): check those by eye.

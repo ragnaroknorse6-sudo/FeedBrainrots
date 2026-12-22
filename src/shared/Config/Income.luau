@@ -34,5 +34,18 @@ return {
 	-- "+$" popup at the pad on a collect.
 	PopupSeconds = 1.2,
 	PopupRise = 6,
+	-- "+$" numbers over each creature and the pad as they earn (4.6a).
+	Pop = {
+		EverySeconds = 3, -- each shows this much time's income
+		Seconds = 1.3,
+		Rise = 1.5, -- studs
+		Height = -2, -- from the creature's top, under its XP bar
+		TowardCamera = 3, -- studs, so the body doesn't hide it
+		PadHeight = 2.5, -- over the pad, under its sign
+		Size = UDim2.fromOffset(110, 28),
+		StrokeTransparency = 0.3,
+		Range = 90, -- studs from the camera
+		PoolSize = 32, -- more than one round shows
+	},
 	Corner = UDim.new(0, 12),
 }

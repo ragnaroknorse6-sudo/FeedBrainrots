@@ -3,45 +3,18 @@
 -- server says a creature became a Secret: an expanding ball, a burst of
 -- sparkles, rainbow text and a short camera shake for those close by.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local CameraShake = require(script.Parent.Parent.Effects.CameraShake)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 
 local FX = Config.Combos
 
 local ComboController = {}
-
-local function shake(position: Vector3)
-	local character = Players.LocalPlayer.Character
-	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if
-		character == nil
-		or humanoid == nil
-		or (character:GetPivot().Position - position).Magnitude > FX.CameraRange
-	then
-		return
-	end
-	local started = os.clock()
-	local last = Vector3.zero
-	local connection: RBXScriptConnection
-	-- Adds only the change since last frame, so other camera offsets survive.
-	connection = RunService.PreRender:Connect(function()
-		local left = 1 - (os.clock() - started) / FX.ShakeSeconds
-		local offset = if left > 0
-			then Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 2 * FX.ShakeStuds * left
-			else Vector3.zero
-		humanoid.CameraOffset += offset - last
-		last = offset
-		if left <= 0 or humanoid.Parent == nil then
-			connection:Disconnect()
-		end
-	end)
-end
 
 local function play(position: Vector3)
 	local wave = Instance.new("Part")
@@ -92,7 +65,7 @@ local function play(position: Vector3)
 		hue:Disconnect()
 		wave:Destroy()
 	end)
-	shake(position)
+	CameraShake.at(position, FX.CameraRange, FX.ShakeSeconds, FX.ShakeStuds)
 end
 
 function ComboController.start()

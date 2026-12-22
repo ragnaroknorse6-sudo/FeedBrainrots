@@ -52,4 +52,21 @@ function UiSound.play(name: string?)
 	end
 end
 
+-- Plays until stop(name).
+function UiSound.loop(name: string)
+	local player = getPlayer(name)
+	if player then
+		player.Looping = true
+		player.TimePosition = 0
+		player:Play()
+	end
+end
+
+function UiSound.stop(name: string)
+	local player = players[name]
+	if player then
+		player:Stop()
+	end
+end
+
 return UiSound

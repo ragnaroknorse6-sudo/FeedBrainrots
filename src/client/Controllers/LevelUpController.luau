@@ -1,12 +1,14 @@
 --!strict
 -- The level-up effect (step 2.7b): a label that floats up from the creature
--- that grew. The server sends a LevelUp Fx to the owner only; the size change
+-- that grew, confetti and a small camera shake (4.6b). The server sends a LevelUp Fx to the owner only; the size change
 -- itself is RoamController's, on every client.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local ButtonFx = require(script.Parent.Parent.UI.ButtonFx)
+local CameraShake = require(script.Parent.Parent.Effects.CameraShake)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 
@@ -22,6 +24,27 @@ local function creatureModel(uid: string): Model?
 		end
 	end
 	return nil
+end
+
+-- One burst per colour.
+local function confetti(anchor: BasePart)
+	for _, color in FX.Confetti.Colors do
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = FX.Confetti.Texture
+		emitter.Color = ColorSequence.new(color)
+		emitter.Size = NumberSequence.new(FX.Confetti.Size)
+		emitter.Speed = FX.Confetti.Speed
+		emitter.SpreadAngle = FX.Confetti.Spread
+		emitter.Acceleration = Vector3.yAxis * -FX.Confetti.Gravity
+		emitter.Drag = FX.Confetti.Drag
+		emitter.Rotation = NumberRange.new(0, 360)
+		emitter.RotSpeed = FX.Confetti.RotSpeed
+		emitter.Lifetime = FX.Confetti.Lifetime
+		emitter.LightInfluence = 0
+		emitter.Rate = 0
+		emitter.Parent = anchor
+		emitter:Emit(FX.Confetti.CountPerColor)
+	end
 end
 
 local function show(model: Model, level: number, isMax: boolean)
@@ -53,11 +76,17 @@ local function show(model: Model, level: number, isMax: boolean)
 	text.Text = if isMax then FX.MaxLabelText else string.format(FX.LabelText, level)
 	text.Parent = gui
 
+	confetti(anchor)
+	CameraShake.at(anchor.Position, FX.ShakeRange, FX.ShakeSeconds, FX.ShakeStuds)
+
 	local info = TweenInfo.new(FX.LabelSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService
 		:Create(anchor, info, { Position = anchor.Position + Vector3.yAxis * FX.LabelRiseStuds })
 		:Play()
-	TweenService:Create(text, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	-- Stays readable, then fades.
+	local fade = TweenInfo.new(FX.LabelSeconds, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+	TweenService:Create(text, fade, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	ButtonFx.pop(text)
 	task.delay(FX.LabelSeconds, anchor.Destroy, anchor)
 end
 

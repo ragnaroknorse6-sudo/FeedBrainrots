@@ -21,23 +21,17 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local GrowthMath = require(ReplicatedStorage.Shared.Math.Growth)
-local Income = require(ReplicatedStorage.Shared.Math.Income)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CreatureInfo = require(script.Parent.Parent.Creatures.CreatureInfo)
 
 local CARD = Config.CreatureCard
 local THEME = Config.UiTheme
 local TAG = Config.Plot.Roam.Tag
 local player = Players.LocalPlayer
 
-local TABLES: Income.Tables = {
-	creatures = Config.Creatures :: any,
-	growth = Config.Growth :: any,
-	mutations = Config.Mutations :: any,
-	rebirths = Config.Rebirths :: any,
-	passMult = Config.Income.PassMult,
-}
+local isMine, recordOf = CreatureInfo.isMine, CreatureInfo.recordOf
 
 local CreatureCardController = {}
 
@@ -58,30 +52,6 @@ local dismissSell: (() -> ())? = nil
 local foods: { [string]: number } = {}
 
 -- Reading ------------------------------------------------------------------------
-
-local function numberOf(instance: Instance, name: string): number
-	local value = instance:GetAttribute(name)
-	return if typeof(value) == "number" then value else 0
-end
-
--- The creature as its model describes it, or nil if it isn't one.
-local function recordOf(model: Model): Types.CreatureRecord?
-	local uid, id = model:GetAttribute("Uid"), model:GetAttribute("CreatureId")
-	if typeof(uid) ~= "string" or typeof(id) ~= "string" or Config.Creatures[id] == nil then
-		return nil
-	end
-	local mutation = model:GetAttribute(Config.MutationFx.Attribute)
-	return {
-		uid = uid,
-		id = id,
-		level = numberOf(model, Config.LevelUp.Attribute),
-		xp = numberOf(model, Config.XpBar.XpAttribute),
-		mutation = if typeof(mutation) == "string" and Config.Mutations[mutation]
-			then mutation
-			else nil,
-		slot = 0,
-	}
-end
 
 local function sellValue(id: string): number?
 	return Collection.sellValue(Config.Creatures[id].price, Config.Collection.SellRatio)
@@ -117,10 +87,8 @@ local function refresh()
 			tostring(Config.Mutations[mutation].incomeMult)
 		)
 		else CARD.NoMutationText
-	incomeLabel.Text = string.format(
-		CARD.IncomeText,
-		Format.abbreviate(Income.creature(record, numberOf(player, "Rebirths"), TABLES))
-	)
+	incomeLabel.Text =
+		string.format(CARD.IncomeText, Format.abbreviate(CreatureInfo.incomeOf(record)))
 	favouriteLabel.Text = string.format(
 		CARD.FavouriteText,
 		Config.Foods[def.favouriteFood].displayName,
@@ -147,10 +115,6 @@ local function refresh()
 end
 
 -- Opening ------------------------------------------------------------------------
-
-local function isMine(instance: Instance): boolean
-	return instance:IsA("Model") and instance:GetAttribute("OwnerUserId") == player.UserId
-end
 
 local function clearSell()
 	local dismiss = dismissSell

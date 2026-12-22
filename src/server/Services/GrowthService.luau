@@ -69,6 +69,11 @@ local function rollMutation(
 	Net.fire(owner, "Toast", {
 		text = `{name} turned {best}! {Config.Mutations[best].incomeMult}x income`,
 	})
+	Net.fire(owner, "Fx", {
+		kind = Config.MutationFx.Reveal.FxKind,
+		creatureId = record.id,
+		mutation = best,
+	})
 	if Config.MutationFx.Announce[best] then
 		Net.fireAll("Announcement", {
 			playerName = owner.DisplayName,

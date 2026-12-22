@@ -18,6 +18,7 @@ local Sounds: { [string]: string } = {
 	UiClick = "rbxassetid://0",
 	UiOpen = "rbxassetid://0",
 	UiClose = "rbxassetid://0",
+	StealSiren = "rbxassetid://0", -- loops while a creature is being stolen (4.6c)
 	Choke = "rbxassetid://9119522706", -- Pro Sound Effects air hiss, stand-in
 }
 
