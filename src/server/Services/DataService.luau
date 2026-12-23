@@ -410,8 +410,13 @@ function DataService.applyConsumableReceipt(
 		return "duplicate"
 	end
 	data.robuxIntent = { id = "", productId = 0, at = 0 }
-	if apply() then
+	-- The receipt is recorded, so an error must not escape: Roblox's retry would
+	-- count as a duplicate and the player would have paid for nothing.
+	local ok, applied = pcall(apply)
+	if ok and applied then
 		return "granted"
+	elseif not ok then
+		warn(`[DataService] purchase {purchaseId} failed, paying Gems instead: {applied}`)
 	end
 	data.gems += refundGems
 	DataService.GemsChanged:Fire(player, data.gems)

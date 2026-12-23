@@ -229,4 +229,7 @@
 - Decided by the user: an unsteered launch flight may end in the clouds and respawn at home. Keep it.
 - Paid or won food (Starter Pack, Lucky Food, boss pack) now goes over the 100 limit instead of being lost (`overCap`). A boss creature goes to the stash if the base is full. Gifts and other claims wait until there is room.
 - A carried stolen creature shrinks to Config.Steal.MaxCarryScale and rides fully above the head (a grown one hid the thief's view); full size again at home. Two-client test passed: the owner's card closes on a steal, others see grown pets at size, a raider can't use the owner's launch pad.
-- Next: two-client checks of looks (bow, equip, put-away moves), quests Steal and Defend, a food combo with the card open, a kicked or left owner mid-raid.
+- Passed: a food combo with the creature card open (the card follows the new Secret creature), quests Steal (on delivery) and Defend (hammer and touch), hammer knockback, a drawn bow seen by another player.
+- Fixed: an owner who left mid-raid left the carried creature in the world. It is removed now and the thief is told (StealService.returnHome); it stays in the owner's save.
+- Code check of rewards and purchases (functions tested on their own, not with a real purchase): an error while applying a Robux item now pays Gems instead of losing the purchase; a creature reward whose rarity has nothing out gives the next rarity down.
+- Not tested: equip and put-away moves and arrows seen by another player, a real phone, tablets.

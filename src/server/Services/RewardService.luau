@@ -21,12 +21,24 @@ local RewardService = {}
 
 local random = Random.new()
 
+-- A random creature of the rarity that is out now. If none is (all limited), the
+-- next rarity down: the claim is already used up, so it must give something.
 local function pickCreature(rarity: string?): string
+	local wanted = if rarity then Config.Rarities[rarity :: any] else nil
+	local top = if wanted then wanted.order else 1
+	local now = os.time()
 	local ids: { string } = {}
+	local best = 0
 	for id, def in Config.Creatures do
-		if def.rarity == rarity and Availability.isOpen(def, os.time()) then
-			table.insert(ids, id)
+		local order = Config.Rarities[def.rarity].order
+		if order > top or order < best or not Availability.isOpen(def, now) then
+			continue
 		end
+		if order > best then
+			best = order
+			table.clear(ids)
+		end
+		table.insert(ids, id)
 	end
 	return ids[random:NextInteger(1, #ids)]
 end

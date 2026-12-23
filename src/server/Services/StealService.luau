@@ -196,6 +196,11 @@ local function returnHome(thief: Player)
 		PlotService.reattachCreature(raid.victim, raid.uid)
 		Net.fire(raid.victim, "Toast", { text = "Your creature is back home!" })
 	end
+	-- The owner left, so there is no base to stand it on. It is safe in their save.
+	if raid.model.Parent == carriedFolder then
+		raid.model:Destroy()
+		Net.fire(thief, "Toast", { text = "The owner left, so the creature went home." })
+	end
 end
 
 local function warnSlotFull(thief: Player)
