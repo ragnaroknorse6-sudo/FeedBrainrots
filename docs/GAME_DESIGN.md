@@ -154,13 +154,13 @@ Start with 15 creatures (3 per rarity up to Legendary, 2 Mythic, 1 Secret). Add 
 
 |Rarity|Bubble chance|Value range|Base income per sec|Example creature idea|
 |---|---|---|---|---|
-|Common|55%|50 to 500|1 to 5|Sneakero Toastini (toast with sneakers)|
-|Uncommon|25%|1K to 10K|15 to 60|Bananito Ballerino (dancing banana)|
-|Rare|12%|25K to 150K|200 to 800|Fridgerino Grumpo (fridge with legs)|
+|Common|55.5%|50 to 500|1 to 5|Sneakero Toastini (toast with sneakers)|
+|Uncommon|25.8%|1K to 10K|15 to 60|Bananito Ballerino (dancing banana)|
+|Rare|12.5%|25K to 150K|200 to 800|Fridgerino Grumpo (fridge with legs)|
 |Epic|6%|500K to 3M|3K to 12K|Capybara Turbina (jet-engine capybara)|
-|Legendary|1.8%|10M to 80M|50K to 200K|Sharko Pizzeria (shark wearing a pizza)|
-|Mythic|0.19%|300M to 2B|1M to 5M|Cosmo Spaghettini (space noodle)|
-|Secret|0.01% or combo only|Not sold|20M+|Bubble (no aura) or a food combo (2.12)|
+|Legendary|0.18%|10M to 80M|50K to 200K|Sharko Pizzeria (shark wearing a pizza)|
+|Mythic|0.018%|300M to 2B|1M to 5M|Cosmo Spaghettini (space noodle)|
+|Secret|0.002% or combo only|Not sold|20M+|Bubble (no aura) or a food combo (2.12)|
 
 |#|Tool|Prompt|
 |---|---|---|
@@ -332,7 +332,7 @@ A mutation is a coloured version of a creature with a big income boost. It can b
 
 ### 2.12 Food combos and Secret creatures
 
-Feeding one creature a set order of foods within 30 seconds turns it into a Secret creature. Recipes are hidden in-game, so players share them on TikTok and Discord.
+Feeding one Mythic creature a set order of foods within 30 seconds turns it into a Secret creature. On any other rarity the foods are just eaten. Recipes are hidden in-game, so players share them on TikTok and Discord.
 
 |#|Tool|Prompt|
 |---|---|---|

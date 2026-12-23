@@ -41,7 +41,10 @@ function ComboService.fed(
 	end
 	local now = Workspace:GetServerTimeNow()
 	Combo.push(history, foodId, now, COMBOS.History)
-	local recipe = Combo.match(history, ComboRecipes, now, COMBOS.WindowSeconds)
+	local def = Config.Creatures[record.id]
+	local recipe = if def
+		then Combo.match(history, ComboRecipes, now, COMBOS.WindowSeconds, def.rarity)
+		else nil
 	if recipe == nil or recipe.creatureId == record.id then
 		return false
 	end
@@ -62,7 +65,9 @@ end
 function ComboService.init()
 	for _, recipe in ComboRecipes do
 		assert(
-			#recipe.foods <= COMBOS.History and Config.Creatures[recipe.creatureId],
+			#recipe.foods <= COMBOS.History
+				and Config.Creatures[recipe.creatureId]
+				and Config.Rarities[recipe.rarity :: any],
 			`[ComboService] bad recipe for {recipe.creatureId}`
 		)
 	end

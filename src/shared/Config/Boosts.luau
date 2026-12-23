@@ -25,7 +25,7 @@ return {
 	Texts = {
 		BaseLock = "Nobody can steal from your base for 60 seconds.",
 		LuckyFood = "Each level-up they cause has 3x the mutation chance.",
-		GoldenBurger = "2,500 XP, and level-ups have +5% Golden chance.",
+		GoldenBurger = "Up to 2,500 XP (less for rare creatures), and level-ups have +5% Golden chance.",
 		CashSmall = "30 minutes of your income, at least $5K.",
 		CashMedium = "150 minutes of your income, at least $30K.",
 		CashLarge = "6 hours of your income, at least $100K.",

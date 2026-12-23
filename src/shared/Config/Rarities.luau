@@ -10,7 +10,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 	Common = {
 		order = 1,
 		displayName = "Common",
-		spawnWeight = 55,
+		spawnWeight = 55.5,
 		color = Color3.fromRGB(190, 190, 190),
 		glow = "None",
 		buyable = true,
@@ -21,24 +21,24 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 	Uncommon = {
 		order = 2,
 		displayName = "Uncommon",
-		spawnWeight = 25,
+		spawnWeight = 25.8,
 		color = Color3.fromRGB(90, 210, 90),
 		glow = "None",
 		buyable = true,
 		priceRange = { min = 1_000, max = 10_000 },
 		incomeRange = { min = 15, max = 60 },
-		feedXpMult = 0.8, -- rarer creatures earn more, so food grows them slower
+		feedXpMult = 0.6, -- rarer creatures earn more, so food grows them slower
 	},
 	Rare = {
 		order = 3,
 		displayName = "Rare",
-		spawnWeight = 12,
+		spawnWeight = 12.5,
 		color = Color3.fromRGB(60, 150, 255),
 		glow = "None",
 		buyable = true,
 		priceRange = { min = 25_000, max = 150_000 },
 		incomeRange = { min = 200, max = 800 },
-		feedXpMult = 0.6, -- rarer creatures earn more, so food grows them slower
+		feedXpMult = 0.25, -- rarer creatures earn more, so food grows them slower
 	},
 	Epic = {
 		order = 4,
@@ -50,41 +50,41 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		buyable = true,
 		priceRange = { min = 500_000, max = 3_000_000 },
 		incomeRange = { min = 3_000, max = 12_000 },
-		feedXpMult = 0.4, -- rarer creatures earn more, so food grows them slower
+		feedXpMult = 0.06, -- rarer creatures earn more, so food grows them slower
 	},
 	Legendary = {
 		order = 5,
 		displayName = "Legendary",
-		spawnWeight = 1.8,
+		spawnWeight = 0.18,
 		color = Color3.fromRGB(255, 200, 40),
 		glow = "Solid",
 		glowColor = Color3.fromRGB(255, 200, 40),
 		buyable = true,
 		priceRange = { min = 10_000_000, max = 80_000_000 },
 		incomeRange = { min = 50_000, max = 200_000 },
-		feedXpMult = 0.25, -- rarer creatures earn more, so food grows them slower
+		feedXpMult = 0.015, -- rarer creatures earn more, so food grows them slower
 	},
 	Mythic = {
 		order = 6,
 		displayName = "Mythic",
-		spawnWeight = 0.19,
+		spawnWeight = 0.018,
 		color = Color3.fromRGB(255, 50, 60),
 		glow = "Solid",
 		glowColor = Color3.fromRGB(255, 50, 60),
 		buyable = true,
 		priceRange = { min = 300_000_000, max = 2_000_000_000 },
 		incomeRange = { min = 1_000_000, max = 5_000_000 },
-		feedXpMult = 0.1, -- rarer creatures earn more, so food grows them slower
+		feedXpMult = 0.004, -- rarer creatures earn more, so food grows them slower
 	},
 	Secret = {
 		order = 7,
 		displayName = "Secret",
-		spawnWeight = 0.01,
+		spawnWeight = 0.002,
 		color = Color3.fromRGB(255, 255, 255), -- UI cycles rainbow colours
 		glow = "Rainbow",
 		buyable = false, -- "Not sold"; mainly unlocked by food combos (2.12)
 		incomeRange = { min = 20_000_000, max = 100_000_000 },
-		feedXpMult = 0.05, -- rarer creatures earn more, so food grows them slower
+		feedXpMult = 0.001, -- rarer creatures earn more, so food grows them slower
 	},
 }
 
