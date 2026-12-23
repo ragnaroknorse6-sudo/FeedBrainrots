@@ -35,5 +35,6 @@ return {
 	ConfirmColor = Color3.fromRGB(200, 80, 80),
 	NotSoldColor = Color3.fromRGB(110, 100, 125), -- greyed: these can't be sold
 	CloseSize = 36, -- pixels, the panel's close button
+	DisplayOrder = 6, -- the open window covers the other HUD buttons
 	Corner = UDim.new(0, 12),
 }

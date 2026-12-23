@@ -28,6 +28,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
+local TouchTap = require(script.Parent.Parent.UI.TouchTap)
 local Arrows = require(script.Parent.Parent.Weapons.Arrows)
 local ChargeHud = require(script.Parent.Parent.Weapons.ChargeHud)
 local DrawHud = require(script.Parent.Parent.Weapons.DrawHud)
@@ -339,9 +340,9 @@ local function onTouchEnded(input: InputObject)
 	release(ray, WEAPONS.TouchAssistDegrees)
 end
 
-local function onTap(position: Vector2, processed: boolean)
+local function onTap(position: Vector3)
 	local camera = Workspace.CurrentCamera
-	if processed or camera == nil or held == BOW_ID then
+	if camera == nil or held == BOW_ID then
 		return
 	end
 	fire(camera:ScreenPointToRay(position.X, position.Y), WEAPONS.TouchAssistDegrees)
@@ -409,7 +410,7 @@ end
 
 function WeaponController.start()
 	local player = Players.LocalPlayer
-	UserInputService.TouchTapInWorld:Connect(onTap)
+	TouchTap.connect(onTap)
 	Net.listen("ShotResult", onShotResult)
 	Net.listen("ArrowShot", onArrowShot)
 	UserInputService.TouchStarted:Connect(onTouchStarted)

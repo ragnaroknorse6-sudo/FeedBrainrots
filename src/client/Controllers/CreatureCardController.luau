@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local Button = require(script.Parent.Parent.UI.Components.Button)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local TouchTap = require(script.Parent.Parent.UI.TouchTap)
 local Popup = require(script.Parent.Parent.UI.Components.Popup)
 local Style = require(script.Parent.Parent.UI.Components.Style)
 local Aim = require(ReplicatedStorage.Shared.Math.Aim)
@@ -407,9 +408,9 @@ function CreatureCardController.start()
 		local at = UserInputService:GetMouseLocation()
 		onTap(camera:ViewportPointToRay(at.X, at.Y))
 	end)
-	UserInputService.TouchTapInWorld:Connect(function(position: Vector2, processed: boolean)
+	TouchTap.connect(function(position: Vector3)
 		local camera = Workspace.CurrentCamera
-		if not processed and camera then
+		if camera then
 			onTap(camera:ScreenPointToRay(position.X, position.Y))
 		end
 	end)

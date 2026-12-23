@@ -148,6 +148,7 @@ function SpeedController.start()
 	gui.DisplayOrder = HUD.DisplayOrder
 
 	counter = Instance.new("TextLabel")
+	counter.Name = "Counter"
 	counter.AnchorPoint = Vector2.new(0.5, 0)
 	counter.Position = HUD.Position
 	counter.Size = HUD.Size
@@ -163,9 +164,11 @@ function SpeedController.start()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	meter = label(gui, HUD.MeterPosition, HUD.MeterSize, HUD.TextColor)
+	meter.Name = "Meter"
 	meter.AnchorPoint = Vector2.new(0.5, 0)
 
 	local openButton = Instance.new("TextButton")
+	openButton.Name = "OpenButton"
 	openButton.AnchorPoint = Vector2.new(0, 0.5)
 	openButton.Position = HUD.PanelPosition
 	openButton.Size = HUD.PanelButtonSize
@@ -180,6 +183,7 @@ function SpeedController.start()
 	openButton.Parent = gui
 
 	panel = Instance.new("Frame")
+	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0, 0)
 	panel.Position = UDim2.new(0, 144, HUD.PanelPosition.Y.Scale, HUD.PanelPosition.Y.Offset - 26)
 	panel.Size = UDim2.fromOffset(

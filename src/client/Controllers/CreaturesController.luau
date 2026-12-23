@@ -120,7 +120,7 @@ local function build()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Creatures"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 3
+	gui.DisplayOrder = LOOK.DisplayOrder
 
 	openButton = Instance.new("TextButton")
 	openButton.AnchorPoint = Vector2.new(0, 0.5)

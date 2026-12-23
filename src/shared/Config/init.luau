@@ -93,6 +93,7 @@ local Config = {
 	PondWater = require(script.PondWater),
 	ArchedBridge = require(script.ArchedBridge),
 	Scenery = require(script.Scenery),
+	CompactHud = require(script.CompactHud),
 	UiFx = require(script.UiFx),
 	UiTheme = require(script.UiTheme),
 	UiAssets = require(script.UiAssets),
