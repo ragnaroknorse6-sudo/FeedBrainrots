@@ -17,6 +17,7 @@ local Carry = require(ReplicatedStorage.Shared.Math.Carry)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
 
 local CARRY = Config.Carry
 
@@ -181,6 +182,11 @@ local function onOwnPad(player: Player, position: Vector3): boolean
 end
 
 local function check(player: Player, state: Carried, now: number)
+	-- Before anything trusts the position: someone who jumped is put back and
+	-- drops the item (init), so a teleport onto the pad never delivers.
+	if not SpeedService.verify(player) then
+		return
+	end
 	local position = state.root.Position
 	if Carry.fallen(position, Config.World.CloudSeaHeight, CARRY.VoidMargin) then
 		drop(player)
@@ -218,6 +224,7 @@ function CarryService.init()
 			state.item.lost()
 		end
 	end)
+	SpeedService.MovedTooFar:Connect(drop)
 	RunService.Heartbeat:Connect(step)
 end
 

@@ -10,8 +10,8 @@
 -- Robux buys any tier through the catalog (Speed Tier items) and jumps there.
 -- The server alone sets WalkSpeed: tier plus active boosts, capped, and
 -- slowed while carrying. A speed check pulls back anyone covering more ground
--- than their speed allows (launch and parachute flights, jetpack, a fresh
--- spawn and server teleports are exempt).
+-- than their speed allows. Flights, dashes and knockbacks get a higher limit;
+-- only a fresh spawn and the server's own teleports are not checked.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
 local SpeedTiers = require(ReplicatedStorage.Shared.Math.SpeedTiers)
 local Treadmill = require(ReplicatedStorage.Shared.Math.Treadmill)
@@ -31,12 +32,19 @@ local LADDER = SPEED.Ladder
 local CHECK = SPEED.Check
 local CARRY = Config.Carry
 local FLYING = Config.Drop.FlyingAttribute
-local JET_ON = Config.Jetpack.ActiveAttribute
 
 local SpeedService = {}
 
+-- Fires when a player was put back for covering too much ground.
+SpeedService.MovedTooFar = Signal.new() :: Signal.Signal<Player>
+
 type Def = { name: string, label: string, pointsPerSecond: number, minTier: number }
-type Watch = { last: Vector3, good: Vector3, strikes: number, since: number }
+type Watch = {
+	last: Vector3,
+	good: Vector3, -- where they last kept to their limit
+	excess: number, -- studs covered beyond it, worked off over time
+	at: number,
+}
 
 local defsByName: { [string]: Def } = {}
 local probeParams = RaycastParams.new()
@@ -44,8 +52,9 @@ probeParams.FilterType = Enum.RaycastFilterType.Include
 local lastPosition: { [Player]: Vector3 } = {}
 local lastRefusal: { [Player]: number } = {}
 local watches: { [Player]: Watch } = {}
-local spawnedAt: { [Player]: number } = {}
-local exemptUntil: { [Player]: number } = {}
+local unwatchedUntil: { [Player]: number } = {} -- after a spawn or a server teleport
+local burstUntil: { [Player]: number } = {}
+local flightUntil: { [Player]: number } = {}
 
 -- Treadmills -------------------------------------------------------------------
 
@@ -266,64 +275,77 @@ end
 
 -- Speed check ------------------------------------------------------------------
 
--- Skips the check for a while, for a server teleport or a flight that ended.
+-- Allows a burst (a dash, a knockback) for a while. It is still capped.
 function SpeedService.exempt(player: Player, seconds: number)
-	exemptUntil[player] = math.max(exemptUntil[player] or 0, os.clock() + seconds)
-	watches[player] = nil
+	burstUntil[player] = math.max(burstUntil[player] or 0, os.clock() + seconds)
 end
 
-local function checkTick(dt: number)
-	local now = os.clock()
-	for _, player in Players:GetPlayers() do
-		local humanoid, root = humanoidOf(player)
-		local character = player.Character
-		if humanoid == nil or root == nil or character == nil then
-			watches[player] = nil
-			continue
-		end
-		local flying = character:GetAttribute(FLYING) ~= nil
-			or character:GetAttribute(JET_ON) == true
-		if flying then
-			exemptUntil[player] = now + CHECK.Grace
-		end
-		if now < (exemptUntil[player] or 0) or now - (spawnedAt[player] or 0) < CHECK.Grace then
-			watches[player] = nil
-			continue
-		end
-		local flat = Vector3.new(root.Position.X, 0, root.Position.Z)
-		local watch = watches[player]
-		if watch == nil then
-			watches[player] = { last = flat, good = root.Position, strikes = 0, since = now }
-			continue
-		end
-		local moved = (flat - watch.last).Magnitude
-		watch.last = flat
-		local allowed =
-			SpeedTiers.allowedDistance(humanoid.WalkSpeed, dt, CHECK.Slack, CHECK.MinAllowed)
-		if moved > CHECK.MaxJump then
-			-- A server teleport (respawn at the plot): start over from here.
-			watch.good = root.Position
-			watch.strikes = 0
-		elseif moved > allowed then
-			watch.strikes += 1
-			if watch.strikes >= CHECK.Strikes then
-				root.CFrame = CFrame.new(watch.good) * root.CFrame.Rotation
-				root.AssemblyLinearVelocity = Vector3.zero
-				watch.strikes = 0
-				flat = Vector3.new(watch.good.X, 0, watch.good.Z)
-				watch.last = flat
-			end
-		else
-			watch.strikes = 0
-			watch.good = root.Position
-		end
+-- Call right after the server itself moves a player: the only jump allowed.
+function SpeedService.teleported(player: Player)
+	watches[player] = nil
+	unwatchedUntil[player] = os.clock() + CHECK.SettleSeconds
+end
+
+-- The most ground this player may cover per second right now.
+local function speedLimit(player: Player, character: Model, humanoid: Humanoid, now: number): number
+	if character:GetAttribute(FLYING) ~= nil then
+		flightUntil[player] = now + CHECK.FlightGrace
 	end
+	local limit = SpeedTiers.allowedDistance(humanoid.WalkSpeed, 1, CHECK.Slack, CHECK.MinAllowed)
+	if now < (burstUntil[player] or 0) then
+		limit = math.max(limit, CHECK.BurstSpeed)
+	end
+	if now < (flightUntil[player] or 0) then
+		limit = math.max(limit, CHECK.FlightSpeed)
+	end
+	return limit
+end
+
+-- Checks the ground covered since the last look. Someone too far ahead of
+-- their limit is put back where they last kept to it, and MovedTooFar fires.
+-- False if that happened.
+function SpeedService.verify(player: Player): boolean
+	local now = os.clock()
+	local humanoid, root = humanoidOf(player)
+	local character = player.Character
+	if humanoid == nil or root == nil or character == nil then
+		watches[player] = nil
+		return true
+	end
+	if now < (unwatchedUntil[player] or 0) then
+		watches[player] = nil
+		return true
+	end
+	local flat = Vector3.new(root.Position.X, 0, root.Position.Z)
+	local watch = watches[player]
+	if watch == nil then
+		watches[player] = { last = flat, good = root.Position, excess = 0, at = now }
+		return true
+	end
+	local limit = speedLimit(player, character, humanoid, now)
+	watch.excess =
+		SpeedTiers.excess(watch.excess, (flat - watch.last).Magnitude, limit, now - watch.at)
+	watch.last = flat
+	watch.at = now
+	if watch.excess <= 0 then
+		watch.good = root.Position
+		return true
+	end
+	if watch.excess <= math.max(limit * CHECK.ExcessSeconds, CHECK.MinExcess) then
+		return true
+	end
+	root.CFrame = CFrame.new(watch.good) * root.CFrame.Rotation
+	root.AssemblyLinearVelocity = Vector3.zero
+	watch.excess = 0
+	watch.last = Vector3.new(watch.good.X, 0, watch.good.Z)
+	SpeedService.MovedTooFar:Fire(player)
+	return false
 end
 
 -- Lifecycle ---------------------------------------------------------------------
 
 local function onCharacter(player: Player)
-	spawnedAt[player] = os.clock()
+	unwatchedUntil[player] = os.clock() + CHECK.Grace
 	watches[player] = nil
 	lastPosition[player] = nil
 	task.defer(applySpeed, player)
@@ -346,8 +368,9 @@ function SpeedService.init()
 		lastPosition[player] = nil
 		lastRefusal[player] = nil
 		watches[player] = nil
-		spawnedAt[player] = nil
-		exemptUntil[player] = nil
+		unwatchedUntil[player] = nil
+		burstUntil[player] = nil
+		flightUntil[player] = nil
 	end)
 	Net.on("BuySpeedTier", {
 		rate = SPEED.BuyRate,
@@ -378,7 +401,9 @@ function SpeedService.start()
 	task.spawn(function()
 		while true do
 			task.wait(CHECK.TickSeconds)
-			checkTick(CHECK.TickSeconds)
+			for _, player in Players:GetPlayers() do
+				SpeedService.verify(player)
+			end
 		end
 	end)
 	while true do

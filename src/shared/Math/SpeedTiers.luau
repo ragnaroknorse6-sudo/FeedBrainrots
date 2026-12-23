@@ -70,6 +70,12 @@ function SpeedTiers.allowedDistance(
 	return math.max(walkSpeed * slack, minSpeed) * dt
 end
 
+-- Studs covered beyond `limit` (studs per second), after moving `moved` in
+-- `dt` seconds. Time spent under the limit works it off; never below 0.
+function SpeedTiers.excess(excess: number, moved: number, limit: number, dt: number): number
+	return math.max(0, excess + moved - limit * dt)
+end
+
 -- The tier a catalog id sells ("SpeedTier3" = 3), or nil for any other item.
 function SpeedTiers.itemTier(id: string, prefix: string): number?
 	return if id:sub(1, #prefix) == prefix then tonumber(id:sub(#prefix + 1)) else nil

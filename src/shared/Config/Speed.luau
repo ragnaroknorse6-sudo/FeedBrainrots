@@ -69,9 +69,15 @@ return {
 		TickSeconds = 0.5,
 		Slack = 1.6, -- allowed distance is walk speed x this (lag, slopes, seats)
 		MinAllowed = 20, -- studs per second, whatever the speed
-		Strikes = 3, -- over-fast ticks in a row before the pull back
-		Grace = 3, -- seconds after spawn and after a flight with no check
-		MaxJump = 250, -- one step longer than this is a server teleport, not speed
+		Grace = 3, -- seconds after a spawn with no check, until the plot teleport
+		SettleSeconds = 1, -- no check after a server teleport; keep under a steal's hold
+		BurstSpeed = 110, -- studs per second during a dash or knockback
+		FlightSpeed = 220, -- in a launch pad flight; its fastest dive covers about 170
+		FlightGrace = 3, -- seconds after landing that FlightSpeed still counts
+		-- How far ahead of the limit someone may get (lag) before the pull back:
+		-- this many seconds' worth of it, or MinExcess studs if that is more.
+		ExcessSeconds = 2,
+		MinExcess = 80,
 	},
 
 	-- The hub props are named after these (Config.World.HubProps).

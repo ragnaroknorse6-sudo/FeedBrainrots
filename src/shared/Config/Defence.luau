@@ -22,7 +22,7 @@ return {
 		ConeDot = 0.35, -- targets must be in front (dot of look and direction)
 		KnockbackSpeed = 70, -- studs per second, sideways
 		KnockbackUp = 35, -- studs per second, upward
-		SpeedExemptSeconds = 1.5, -- the speed check ignores the push this long
+		SpeedExemptSeconds = 1.5, -- the speed check allows BurstSpeed this long
 		-- Who a swing can push: thieves carrying a creature anywhere, and
 		-- anyone standing in the swinger's own plot. Nobody else (no griefing).
 	},

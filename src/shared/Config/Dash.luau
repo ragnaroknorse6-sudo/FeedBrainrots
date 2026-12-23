@@ -10,7 +10,7 @@ return {
 	Seconds = 0.25, -- burst length
 	Cooldown = 6,
 	CooldownSlack = 0.3, -- the server accepts a dash this much early (lag)
-	ExemptSeconds = 1, -- speed check ignores this long after an accepted dash
+	ExemptSeconds = 1, -- the speed check allows BurstSpeed this long after an accepted dash
 	AllowWhileCarrying = false, -- thieves and capsule carriers can't dash
 
 	ReadyAttribute = "DashReadyAt", -- on the player: server time the next dash is allowed

@@ -40,6 +40,7 @@ local DataService = require(ServerScriptService.Server.Services.DataService)
 local GemService = require(ServerScriptService.Server.Services.GemService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
 local Moments = require(ServerScriptService.Server.Services.Moments)
+local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
 local StateService = require(ServerScriptService.Server.Services.StateService)
 
 type CreatureRecord = Types.CreatureRecord
@@ -366,6 +367,7 @@ local function spawnAtPlot(player: Player, state: PlotState, character: Model)
 	task.wait()
 	if player.Character == character and plots[player] == state then
 		character:PivotTo(spawnPoint.CFrame + Vector3.yAxis * PLOT.SpawnHeight)
+		SpeedService.teleported(player)
 	end
 end
 

@@ -61,4 +61,11 @@ return function(t: any)
 		expect.equal(SpeedTiers.reached("SpeedTier3", "SpeedTier", 2), false)
 		expect.equal(SpeedTiers.reached("SkyBow", "SpeedTier", 16), false)
 	end)
+
+	t.test("excess builds past the limit and is worked off", function()
+		expect.equal(SpeedTiers.excess(0, 10, 25, 0.5), 0)
+		expect.equal(SpeedTiers.excess(0, 1000, 20, 0.5), 990)
+		expect.equal(SpeedTiers.excess(50, 0, 20, 1), 30)
+		expect.equal(SpeedTiers.excess(5, 0, 20, 1), 0)
+	end)
 end
