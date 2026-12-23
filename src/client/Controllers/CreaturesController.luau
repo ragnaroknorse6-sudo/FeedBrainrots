@@ -1,6 +1,7 @@
 --!strict
 -- Your creatures (step C4): a button opens the list of those on your base and
--- in the stash, each with a Sell button (tap twice to confirm). Placeholder
+-- in the stash, each with a Sell button (tap twice to confirm); those in the
+-- stash also have a Place button that puts them on the base. Placeholder
 -- UI until the UI kit (4.1).
 
 local Players = game:GetService("Players")
@@ -15,6 +16,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 type CreatureRecord = Types.CreatureRecord
 
 local Hotbar = require(script.Parent.Parent.UI.Hotbar)
+local Panel = require(script.Parent.Parent.UI.Components.Panel)
 
 local LOOK = Config.Collection
 local ROW_HEIGHT = 44
@@ -50,7 +52,7 @@ local function addRow(record: CreatureRecord, stashed: boolean, order: number)
 	row.LayoutOrder = order
 
 	local name = Instance.new("TextLabel")
-	name.Size = UDim2.new(0.68, -6, 1, 0)
+	name.Size = UDim2.new(if stashed then 0.48 else 0.68, -6, 1, 0)
 	style(name, LOOK.PanelColor)
 	name.TextColor3 = rarity.color
 	name.TextXAlignment = Enum.TextXAlignment.Left
@@ -58,6 +60,18 @@ local function addRow(record: CreatureRecord, stashed: boolean, order: number)
 	local where = if stashed then "  (stash)" else ""
 	name.Text = `  {mutation}{def.displayName}{where}`
 	name.Parent = row
+
+	if stashed then
+		local place = Instance.new("TextButton")
+		place.Position = UDim2.fromScale(0.48, 0)
+		place.Size = UDim2.new(0.2, -6, 1, 0)
+		style(place, LOOK.PlaceColor)
+		place.Text = LOOK.PlaceText
+		place.Parent = row
+		place.Activated:Connect(function()
+			Net.send("CreatureAction", { action = "Place", uid = record.uid })
+		end)
+	end
 
 	local value = Collection.sellValue(def.price, LOOK.SellRatio)
 	local sell = Instance.new("TextButton")
@@ -104,6 +118,23 @@ local function refresh()
 	for index, record in creatures do
 		addRow(record, false, #stash + index)
 	end
+end
+
+-- Lets the other windows close this one (Panel.claim).
+local window = {}
+
+local function setOpen(open: boolean)
+	panel.Visible = open
+	if open then
+		Panel.claim(window)
+	else
+		Panel.release(window)
+	end
+	refresh()
+end
+
+function window.Close(_self: any)
+	setOpen(false)
 end
 
 local function onState(delta: Types.StateDelta)
@@ -153,7 +184,7 @@ local function build()
 	close.Text = "X"
 	close.Parent = panel
 	close.Activated:Connect(function()
-		panel.Visible = false
+		setOpen(false)
 	end)
 
 	list = Instance.new("ScrollingFrame")
@@ -171,8 +202,7 @@ local function build()
 	layout.Parent = list
 
 	openButton.Activated:Connect(function()
-		panel.Visible = not panel.Visible
-		refresh()
+		setOpen(not panel.Visible)
 	end)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end

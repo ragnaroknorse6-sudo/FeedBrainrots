@@ -59,6 +59,7 @@ function Panel.new(props: Props): Panel
 	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Size = props.Size or sizes.Panel
 	frame.BackgroundColor3 = THEME.Colors.Panel
+	frame.Active = true -- clicks don't reach a window behind it, or the weapon
 	frame.Visible = false
 	Style.corner(frame)
 	Style.outline(frame)

@@ -41,6 +41,46 @@ function Collection.refill(
 	return moved
 end
 
+-- Puts a stashed creature on the base: in a free slot, else in the slot of the
+-- creature worth least, which takes its place in the stash. `worth` gives nil
+-- for one that can't be moved now. Returns the placed creature and the one it
+-- replaced; nil, changing nothing, if it isn't stashed or nothing can move.
+function Collection.place(
+	creatures: { CreatureRecord },
+	stash: { CreatureRecord },
+	uid: string,
+	slotCount: number,
+	worth: (record: CreatureRecord) -> number?
+): (CreatureRecord?, CreatureRecord?)
+	local from = Collection.find(stash, uid)
+	if from == nil then
+		return nil, nil
+	end
+	local record = stash[from]
+	local slot = Collection.freeSlot(creatures, slotCount)
+	if slot then
+		table.remove(stash, from)
+		record.slot = slot
+		table.insert(creatures, record)
+		return record, nil
+	end
+	local weakest: number? = nil
+	local least = math.huge
+	for index, other in creatures do
+		local value = worth(other)
+		if value and value < least then
+			weakest, least = index, value
+		end
+	end
+	if weakest == nil then
+		return nil, nil
+	end
+	local replaced = creatures[weakest]
+	record.slot, replaced.slot = replaced.slot, 0
+	creatures[weakest], stash[from] = record, replaced
+	return record, replaced
+end
+
 function Collection.find(list: { CreatureRecord }, uid: string): number?
 	for index, record in list do
 		if record.uid == uid then

@@ -111,4 +111,34 @@ for tier = 2, #LOCK_TIME.seconds do
 	}
 end
 
+-- Carry speed (step 3.6a) and arrow pierce (C3): sold the same way.
+local CARRY_SPEED = Upgrades.CarrySpeed
+for tier = 2, #CARRY_SPEED.factors do
+	local id = `{CARRY_SPEED.itemPrefix}{tier}`
+	Catalog[id] = {
+		id = id,
+		category = CARRY_SPEED.category,
+		name = `{math.round(CARRY_SPEED.factors[tier] * 100)}% Carry Speed`,
+		rarity = CARRY_SPEED.rarities[tier] :: any,
+		currency = "Cash",
+		price = CARRY_SPEED.prices[tier],
+		limited = false,
+		requires = if tier > 2 then `{CARRY_SPEED.itemPrefix}{tier - 1}` else nil,
+	}
+end
+local BOW_PIERCE = Upgrades.BowPierce
+for tier = 2, #BOW_PIERCE.pierces do
+	local id = `{BOW_PIERCE.itemPrefix}{tier}`
+	Catalog[id] = {
+		id = id,
+		category = BOW_PIERCE.category,
+		name = `Pierce {BOW_PIERCE.pierces[tier]} Bubbles`,
+		rarity = BOW_PIERCE.rarities[tier] :: any,
+		currency = "Cash",
+		price = BOW_PIERCE.prices[tier],
+		limited = false,
+		requires = if tier > 2 then `{BOW_PIERCE.itemPrefix}{tier - 1}` else BOW_PIERCE.weapon,
+	}
+end
+
 return Catalog

@@ -7,6 +7,9 @@ return {
 	SellRatio = 0.5, -- of Config.Creatures price; no price = can't be sold
 	ActionRate = 4, -- CreatureAction messages per second
 	ActionBurst = 6,
+	PlaceText = "Place", -- the stash rows' button
+	PlacedText = "%s is on your base!",
+	SwappedText = "%s is on your base! %s went to the stash.", -- the lowest earner
 	FullWarningSeconds = 3, -- at most one "full" warning this often
 	AnnounceRarities = { Legendary = true, Mythic = true, Secret = true },
 
@@ -32,6 +35,7 @@ return {
 	},
 	PanelColor = Color3.fromRGB(60, 40, 90),
 	SellColor = Color3.fromRGB(70, 160, 90),
+	PlaceColor = Color3.fromRGB(60, 150, 245),
 	ConfirmColor = Color3.fromRGB(200, 80, 80),
 	NotSoldColor = Color3.fromRGB(110, 100, 125), -- greyed: these can't be sold
 	CloseSize = 36, -- pixels, the panel's close button

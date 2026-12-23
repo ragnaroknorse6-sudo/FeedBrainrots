@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local BLASTER = Config.Weapons.Blaster
+local MAX_PART_SIZE = 2048 -- Roblox's limit
 
 local Tracers = {}
 
@@ -42,6 +43,11 @@ function Tracers.show(from: Vector3, to: Vector3)
 	local length = (to - from).Magnitude
 	if length < 1e-3 then
 		return
+	end
+	-- A miss flies further than a part can be long: draw the end at the gun.
+	if length > MAX_PART_SIZE then
+		to = from + (to - from) * (MAX_PART_SIZE / length)
+		length = MAX_PART_SIZE
 	end
 	nextIndex = nextIndex % #parts + 1
 	local index = nextIndex

@@ -44,7 +44,7 @@ local function loseLines(): string
 	local lines = {
 		`All your cash (${Format.abbreviate(attribute("Cash"))})`,
 		`Every creature on your base ({creatureCount}) and in the stash`,
-		"Slot and base lock upgrades",
+		"Slot, base lock and carry speed upgrades",
 	}
 	if kept < tier then
 		-- Tiers bought with Robux are never lost, so this is the worst case.

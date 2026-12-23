@@ -31,6 +31,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
+local Income = require(ReplicatedStorage.Shared.Math.Income)
+local Net = require(ReplicatedStorage.Shared.Net)
 local PlotAllocator = require(ReplicatedStorage.Shared.Math.PlotAllocator)
 local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
@@ -50,7 +52,15 @@ local WORLD = Config.World
 local PLOT = Config.Plot
 local ROAM = PLOT.Roam
 local INCOME = Config.Income
+local COLLECTION = Config.Collection
 local SLOTS = Config.Upgrades.Slots
+local WORTH_TABLES: Income.Tables = { -- to compare a player's own creatures
+	creatures = Config.Creatures,
+	growth = Config.Growth,
+	mutations = Config.Mutations,
+	rebirths = Config.Rebirths,
+	passMult = 1,
+}
 
 local CREATURE_MODELS_FOLDER = "Creatures" -- in ServerStorage
 local PLACEHOLDER_CREATURE_SIZE = Vector3.new(3, 3, 3)
@@ -706,6 +716,47 @@ function PlotService.sellCreature(player: Player, uid: string): boolean
 	end
 	creaturesChanged(player)
 	refill(player)
+	return true
+end
+
+-- Puts a stashed creature on the base (4.5b). On a full base it swaps with the
+-- lowest earner, never one the player picks: that would hide a good creature
+-- from a thief. One being stolen stays.
+function PlotService.placeFromStash(player: Player, uid: string): boolean
+	local state = plots[player]
+	local data = DataService.getData(player)
+	if state == nil or data == nil then
+		return false
+	end
+	local placed, replaced = DataService.placeFromStash(
+		player,
+		uid,
+		slotCountFor(data),
+		function(record: CreatureRecord): number?
+			return if locked[record.uid]
+				then nil
+				else Income.creature(record, data.rebirths, WORTH_TABLES)
+		end
+	)
+	if placed == nil then
+		return false
+	end
+	local text = string.format(COLLECTION.PlacedText, Config.Creatures[placed.id].displayName)
+	if replaced then
+		local model = state.creatureModels[replaced.uid]
+		if model then
+			state.creatureModels[replaced.uid] = nil
+			model:Destroy()
+		end
+		text = string.format(
+			COLLECTION.SwappedText,
+			Config.Creatures[placed.id].displayName,
+			Config.Creatures[replaced.id].displayName
+		)
+	end
+	placeCreature(state, player.UserId, placed)
+	creaturesChanged(player)
+	Net.fire(player, "Toast", { text = text })
 	return true
 end
 

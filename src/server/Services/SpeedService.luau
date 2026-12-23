@@ -22,6 +22,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
+local Inventory = require(ReplicatedStorage.Shared.Math.Inventory)
 local SpeedTiers = require(ReplicatedStorage.Shared.Math.SpeedTiers)
 local Treadmill = require(ReplicatedStorage.Shared.Math.Treadmill)
 local DataService = require(ServerScriptService.Server.Services.DataService)
@@ -157,7 +158,15 @@ local function targetSpeed(player: Player, humanoid: Humanoid): number
 		if character:GetAttribute(CARRY.Attribute) == Config.Steal.CarryKind then
 			-- The stolen creature's meal can slow the thief further (StealService).
 			local slow = character:GetAttribute(Config.Steal.SlowAttribute)
-			speed *= Config.Steal.SpeedFactor * (1 - if typeof(slow) == "number" then slow else 0)
+			local track = Config.Upgrades.CarrySpeed
+			local carryTier = Inventory.trackTier(
+				track.itemPrefix,
+				#track.factors,
+				function(id: string): boolean
+					return DataService.owns(player, id)
+				end
+			)
+			speed *= track.factors[carryTier] * (1 - if typeof(slow) == "number" then slow else 0)
 		else
 			speed *= CARRY.SpeedFactor
 		end

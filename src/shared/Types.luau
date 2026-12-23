@@ -382,7 +382,7 @@ export type ToastPayload = {
 
 -- CreatureAction (client -> server).
 export type CreatureActionPayload = {
-	action: "Sell" | "Feed",
+	action: "Sell" | "Feed" | "Place", -- Place: from the stash onto the base
 	uid: string,
 	foodId: string?, -- Feed: the food picked; nil = the best one held
 }

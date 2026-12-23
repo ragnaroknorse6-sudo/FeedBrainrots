@@ -54,6 +54,10 @@ return {
 	SpeedInfoText = "%d walk speed",
 	LockName = "Base Lock %d",
 	LockInfoText = "%d second lock",
+	CarryName = "Carry Speed %d",
+	CarryInfoText = "%d%% speed with a stolen creature",
+	PierceName = "Bow Pierce %d",
+	PierceInfoText = "Arrows pop up to %d bubbles",
 	-- Names of PlayerData.boosts keys that have none in Config.Speed.Boosts.
 	BoostNames = { DoubleCash = "2x Cash", Taco = "Taco Speed" } :: { [string]: string },
 	PassColor = Color3.fromRGB(255, 205, 50),

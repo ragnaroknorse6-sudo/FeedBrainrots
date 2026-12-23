@@ -20,7 +20,7 @@ return {
 		Title = "REBIRTH",
 		LoseTitle = "YOU LOSE",
 		GainTitle = "YOU GAIN",
-		KeepText = "You keep: Gems, food, weapons, trails, skins, jetpacks, unopened capsules and eggs.",
+		KeepText = "You keep: Gems, food, weapons, bow pierce, trails, skins, jetpacks, unopened capsules and eggs.",
 		ConfirmText = "REBIRTH",
 		SureText = "SURE? TAP AGAIN",
 		SureSeconds = 4, -- the second tap must come within this

@@ -11,7 +11,6 @@ return {
 	Range = 12, -- studs from the creature to start a hold
 	ServerMargin = 8, -- extra studs the server allows for latency
 	CarrySeconds = 25, -- then the creature goes home
-	SpeedFactor = 0.6, -- of normal walk speed while carrying a creature
 	TouchReturnRange = 6, -- the owner this close to the thief takes it back
 
 	-- Safeguards.

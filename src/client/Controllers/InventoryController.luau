@@ -227,6 +227,28 @@ local function addReadOnly(entries: { [string]: Entry })
 			info = string.format(LOOK.LockInfoText, track.seconds[lock]),
 		}
 	end
+	local carryTrack = Config.Upgrades.CarrySpeed
+	local carry = Inventory.trackTier(carryTrack.itemPrefix, #carryTrack.factors, owns)
+	if carry > 1 then
+		entries[`Carry{carry}`] = {
+			section = "Upgrade",
+			order = 3,
+			name = string.format(LOOK.CarryName, carry),
+			color = LOOK.UpgradeColor,
+			info = string.format(LOOK.CarryInfoText, math.round(carryTrack.factors[carry] * 100)),
+		}
+	end
+	local pierceTrack = Config.Upgrades.BowPierce
+	local pierce = Inventory.trackTier(pierceTrack.itemPrefix, #pierceTrack.pierces, owns)
+	if pierce > 1 then
+		entries[`Pierce{pierce}`] = {
+			section = "Upgrade",
+			order = 4,
+			name = string.format(LOOK.PierceName, pierce),
+			color = LOOK.UpgradeColor,
+			info = string.format(LOOK.PierceInfoText, pierceTrack.pierces[pierce]),
+		}
+	end
 end
 
 -- Drawing ------------------------------------------------------------------------

@@ -19,6 +19,9 @@ local ACTIONS: { [string]: (Player, string, string?) -> boolean } = {
 		return PlotService.sellCreature(player, uid)
 	end,
 	Feed = FeedService.feedByHand,
+	Place = function(player: Player, uid: string): boolean
+		return PlotService.placeFromStash(player, uid)
+	end,
 }
 
 local CreatureActionService = {}

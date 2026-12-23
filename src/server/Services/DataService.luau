@@ -934,6 +934,22 @@ function DataService.refillFromStash(player: Player, slotCount: number): { Types
 	return Collection.refill(data.creatures, data.stash, slotCount)
 end
 
+-- Puts a stashed creature on the base, swapping if it is full: see
+-- Collection.place, whose results it returns.
+function DataService.placeFromStash(
+	player: Player,
+	uid: string,
+	slotCount: number,
+	worth: (record: Types.CreatureRecord) -> number?
+): (Types.CreatureRecord?, Types.CreatureRecord?)
+	local profile = activeProfile(player)
+	if profile == nil then
+		return nil, nil
+	end
+	local data = profile.Data :: PlayerData
+	return Collection.place(data.creatures, data.stash, uid, slotCount, worth)
+end
+
 -- Food --------------------------------------------------------------------------
 
 -- Adds up to `count` of a food, holding at most Config.Feed.MaxHeld. Returns
@@ -990,6 +1006,9 @@ function DataService.rebirth(player: Player): boolean
 	end
 	for tier = 1, #Config.Upgrades.LockTime.seconds do
 		data.owned[`{Config.Upgrades.LockTime.itemPrefix}{tier}`] = nil
+	end
+	for tier = 1, #Config.Upgrades.CarrySpeed.factors do
+		data.owned[`{Config.Upgrades.CarrySpeed.itemPrefix}{tier}`] = nil
 	end
 	data.cash = Config.Gameplay.StartingCash
 	pending[player] = nil

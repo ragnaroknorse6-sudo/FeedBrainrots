@@ -33,4 +33,26 @@ return {
 		itemPrefix = "LockTime", -- catalog ids LockTime2, LockTime3, LockTime4
 		category = "Base Lock", -- the shop tab
 	},
+
+	-- Walk speed while carrying a stolen creature (design doc 3.6a), as a part
+	-- of normal speed. Tier 1 is free; a rebirth resets it. PLACEHOLDER prices.
+	CarrySpeed = {
+		factors = { 0.6, 0.65, 0.7, 0.75, 0.8 },
+		prices = { 0, 10_000, 100_000, 1_000_000, 10_000_000 },
+		rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary" },
+		itemPrefix = "CarrySpeed", -- catalog ids CarrySpeed2 to CarrySpeed5
+		category = "Carry Speed",
+	},
+
+	-- Bubbles one Sky Bow arrow can pop (steps C3, E1). Tier 1 is free with the
+	-- bow (Config.Weapons.Bow.Pierce); kept through a rebirth, like the bow.
+	-- PLACEHOLDER prices.
+	BowPierce = {
+		pierces = { 1, 2, 3, 4 },
+		prices = { 0, 100_000, 1_000_000, 10_000_000 },
+		rarities = { "Common", "Rare", "Epic", "Legendary" },
+		itemPrefix = "BowPierce", -- catalog ids BowPierce2 to BowPierce4
+		category = "Bow Pierce",
+		weapon = "SkyBow", -- must be owned before the first tier
+	},
 }

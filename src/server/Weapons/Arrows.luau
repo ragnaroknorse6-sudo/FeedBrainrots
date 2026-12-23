@@ -14,11 +14,14 @@ local Workspace = game:GetService("Workspace")
 
 local ArrowPath = require(ReplicatedStorage.Shared.Math.ArrowPath)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Inventory = require(ReplicatedStorage.Shared.Math.Inventory)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BubbleService = require(ServerScriptService.Server.Services.BubbleService)
+local DataService = require(ServerScriptService.Server.Services.DataService)
 
 local BOW = Config.Weapons.Bow
+local PIERCE = Config.Upgrades.BowPierce
 
 type Arrow = {
 	owner: Player,
@@ -83,7 +86,13 @@ function Arrows.fire(
 		position = origin,
 		elapsed = 0,
 		travelled = 0,
-		pierce = BOW.Pierce,
+		pierce = PIERCE.pierces[Inventory.trackTier(
+			PIERCE.itemPrefix,
+			#PIERCE.pierces,
+			function(id: string): boolean
+				return DataService.owns(owner, id)
+			end
+		)],
 	}
 	table.insert(flying, arrow)
 

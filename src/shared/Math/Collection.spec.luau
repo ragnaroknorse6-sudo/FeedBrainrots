@@ -35,6 +35,43 @@ return function(t: any)
 		expect.truthy(Config.Collection.StashSize > 0)
 	end)
 
+	local function worth(values: { [string]: number }): (any) -> number?
+		return function(other: any): number?
+			return values[other.uid]
+		end
+	end
+
+	t.test("a stashed creature takes a free slot", function()
+		local creatures, stash = { record("a", 1) }, { record("b", 0), record("c", 0) }
+		local placed, replaced = Collection.place(creatures, stash, "c", 2, worth({ a = 1 }))
+		expect.equal(placed and placed.uid, "c")
+		expect.equal(placed and placed.slot, 2)
+		expect.equal(replaced, nil)
+		expect.equal(#stash, 1)
+		expect.equal(#creatures, 2)
+	end)
+
+	t.test("on a full base it swaps with the least worth, skipping any that can't move", function()
+		local creatures = { record("a", 1), record("b", 2), record("d", 3) }
+		local stash = { record("c", 0) }
+		-- "a" has no worth: it is being stolen.
+		local placed, replaced = Collection.place(creatures, stash, "c", 3, worth({ b = 9, d = 4 }))
+		expect.equal(placed and placed.slot, 3)
+		expect.equal(replaced and replaced.uid, "d")
+		expect.equal(replaced and replaced.slot, 0)
+		expect.equal(creatures[3].uid, "c")
+		expect.equal(stash[1].uid, "d")
+		expect.equal(#stash, 1)
+	end)
+
+	t.test("nothing changes if it isn't stashed or nothing can move", function()
+		local creatures, stash = { record("a", 1) }, { record("c", 0) }
+		expect.equal(Collection.place(creatures, stash, "a", 1, worth({ a = 1 })), nil)
+		expect.equal(Collection.place(creatures, stash, "c", 1, worth({})), nil)
+		expect.equal(creatures[1].uid, "a")
+		expect.equal(stash[1].slot, 0)
+	end)
+
 	t.test("finds by uid", function()
 		expect.equal(Collection.find({ record("a", 1), record("b", 2) }, "b"), 2)
 		expect.equal(Collection.find({}, "b"), nil)
