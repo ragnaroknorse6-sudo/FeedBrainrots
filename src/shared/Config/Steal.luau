@@ -10,7 +10,15 @@ return {
 	HoldSlack = 0.3, -- the server accepts a hold this much shorter (lag)
 	Range = 12, -- studs from the creature to start a hold
 	ServerMargin = 8, -- extra studs the server allows for latency
-	CarrySeconds = 25, -- then the creature goes home
+	-- How long the thief has before the creature goes home: longer the further
+	-- their own collect pad is. Bases are 350 to 540 studs apart and a slowed new
+	-- player walks 9.6 studs a second, on a path about 1.22 times the straight line.
+	CarryTime = {
+		SecondsPerStud = 0.15, -- of straight distance
+		Min = 25,
+		Max = 120, -- bases further away need speed tiers or a jetpack
+		Text = "Get it to your collect pad in %d seconds!",
+	},
 	TouchReturnRange = 6, -- the owner this close to the thief takes it back
 
 	-- Safeguards.
@@ -56,7 +64,7 @@ return {
 		ArrowSize = Vector3.new(1.4, 0.25, 2.2), -- width, thickness, length
 		ArrowMinDistance = 4, -- hidden when the thief is on top of it
 		GraceSeconds = 1.5, -- for the thief's carry attribute to arrive
-		MaxSeconds = 30, -- backstop, past CarrySeconds
+		MaxSeconds = 125, -- backstop, past CarryTime.Max
 		DisplayOrder = 25, -- over open panels
 	},
 

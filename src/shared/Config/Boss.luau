@@ -28,6 +28,7 @@ return {
 	ExclusiveChance = 0.02, -- each of the top ExclusiveTop rolls this
 	ExclusiveTop = 3,
 	ExclusiveCreatureId = "", -- placeholder: no Boss creature in Config.Creatures yet
+	ExclusiveRarity = "Legendary", -- until then the roll gives a random one of these
 
 	-- BossState to every client.
 	StateSeconds = 0.5,

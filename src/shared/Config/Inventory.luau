@@ -58,6 +58,8 @@ return {
 	CarryInfoText = "%d%% speed with a stolen creature",
 	PierceName = "Bow Pierce %d",
 	PierceInfoText = "Arrows pop up to %d bubbles",
+	IncubatorName = "%d Incubators",
+	IncubatorInfoText = "Hatch %d eggs at once",
 	-- Names of PlayerData.boosts keys that have none in Config.Speed.Boosts.
 	BoostNames = { DoubleCash = "2x Cash", Taco = "Taco Speed" } :: { [string]: string },
 	PassColor = Color3.fromRGB(255, 205, 50),

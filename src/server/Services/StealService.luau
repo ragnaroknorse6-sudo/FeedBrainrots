@@ -32,6 +32,7 @@ local STEAL = Config.Steal
 local ROAM = Config.Plot.Roam
 local CARRY = Config.Carry
 local BEACON = STEAL.Beacon
+local TIME = STEAL.CarryTime
 local TOUCH_CHECK_SECONDS = 0.2
 local CREATURE_BODY_HEIGHT = 2 -- studs above the ground point, for distance checks
 local FULL_WARNING_SECONDS = 5
@@ -348,7 +349,14 @@ local function trySteal(thief: Player, victimId: number, uid: string)
 	end
 	alertVictim(victim, thief, record.id)
 
-	task.delay(STEAL.CarrySeconds, function()
+	local thiefPlot = PlotService.getPlot(thief)
+	local home = if thiefPlot then thiefPlot:FindFirstChild(Config.Income.PadName, true) else nil
+	local distance = if home and home:IsA("PVInstance")
+		then (home:GetPivot().Position - root.Position).Magnitude
+		else 0
+	local seconds = Steal.carrySeconds(distance, TIME.SecondsPerStud, TIME.Min, TIME.Max)
+	Net.fire(thief, "Toast", { text = string.format(TIME.Text, seconds) })
+	task.delay(seconds, function()
 		if active[thief] == raid then
 			CarryService.forceDrop(thief)
 		end

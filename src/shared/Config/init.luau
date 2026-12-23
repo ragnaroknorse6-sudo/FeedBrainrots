@@ -85,6 +85,7 @@ local Config = {
 	UpdateLog = require(script.UpdateLog),
 	Settings = require(script.Settings),
 	Sounds = require(script.Sounds),
+	SoundVolumes = require(script.SoundVolumes),
 	Gameplay = require(script.Gameplay),
 	Bubbles = require(script.Bubbles),
 	BubbleSkins = require(script.BubbleSkins),

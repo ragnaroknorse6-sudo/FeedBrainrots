@@ -33,6 +33,7 @@ local function getPlayer(name: string): AudioPlayer?
 	local player = Instance.new("AudioPlayer")
 	player.Name = "Ui_" .. name
 	player.AssetId = id
+	player.Volume = Config.SoundVolumes[name] or Config.SoundVolumes.Default
 	player.Parent = SoundService
 	local wire = Instance.new("Wire")
 	wire.SourceInstance = player

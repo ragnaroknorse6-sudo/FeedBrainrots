@@ -175,7 +175,8 @@ local function buildHammer(): Tool
 end
 
 local function giveHammer(player: Player)
-	local backpack = player:FindFirstChildOfClass("Backpack")
+	-- On a slow join the character can come before the Backpack.
+	local backpack = player:WaitForChild("Backpack", HAMMER.BackpackSeconds)
 	if backpack == nil then
 		return
 	end

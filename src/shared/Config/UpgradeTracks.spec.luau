@@ -1,5 +1,5 @@
 --!strict
--- Config checks for the carry speed and bow pierce tiers. Run with RunTests.
+-- Config checks for the carry speed, bow pierce and incubator tiers. Run with RunTests.
 
 local Config = require(script.Parent)
 
@@ -26,6 +26,16 @@ return function(t: any)
 		sold(carry, carry.factors, nil)
 		expect.near(carry.factors[1], 0.6)
 		expect.near(carry.factors[#carry.factors], 0.8)
+	end)
+
+	t.test("every incubator sold has a spot on the base", function()
+		local track = Config.Upgrades.Incubators
+		sold(track, track.counts, nil)
+		local spots = 0
+		for _, row in Config.Hatch.IncubatorRows do
+			spots += row.count
+		end
+		expect.equal(spots, track.counts[#track.counts])
 	end)
 
 	t.test("bow pierce goes from the bow's own to its maximum and needs the bow", function()

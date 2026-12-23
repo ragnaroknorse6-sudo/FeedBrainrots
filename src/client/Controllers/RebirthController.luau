@@ -73,6 +73,8 @@ local function gainLines(row: Types.RebirthDef, rebirths: number): string
 	local creature = if row.creatureId then Config.Creatures[row.creatureId] else nil
 	if creature then
 		table.insert(lines, `Exclusive creature: {creature.displayName}`)
+	elseif row.creatureRarity then
+		table.insert(lines, `A random {row.creatureRarity} creature`)
 	end
 	if row.title then
 		table.insert(lines, `Title: {row.title}`)

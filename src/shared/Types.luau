@@ -67,6 +67,7 @@ export type RebirthDef = {
 	slots: number, -- extra starting slots
 	baseSkin: string?, -- Config.RebirthFx.BaseSkins key
 	creatureId: string?, -- exclusive creature; "" = not made yet
+	creatureRarity: string?, -- a random creature of this rarity until it is
 	title: string?,
 }
 

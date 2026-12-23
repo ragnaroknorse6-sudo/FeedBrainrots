@@ -22,6 +22,7 @@
 --   ShowOffer   { moment }           shows that smart offer now
 --   FillPlots   { "ridge" | "all" }  dummy plots on the free sockets of your arena or all
 --   ClearPlots  {}                   empties the dummy plots
+--   GiveCapsule { creatureId }       adds a capsule with that creature to the bag
 --   PopNearest  {}                   pops the bubble nearest the player
 --   GiveWeapon  { weaponId }         gives a catalog weapon for free
 --   ForceMutation { mutationId }     the next level-up rolls this mutation
@@ -50,6 +51,7 @@ local EventService = require(ServerScriptService.Server.Services.EventService)
 local FeedService = require(ServerScriptService.Server.Services.FeedService)
 local GiftService = require(ServerScriptService.Server.Services.GiftService)
 local GrowthService = require(ServerScriptService.Server.Services.GrowthService)
+local HatchService = require(ServerScriptService.Server.Services.HatchService)
 local LoginService = require(ServerScriptService.Server.Services.LoginService)
 local OfflineService = require(ServerScriptService.Server.Services.OfflineService)
 local QuestService = require(ServerScriptService.Server.Services.QuestService)
@@ -146,6 +148,10 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	GiveWeapon = function(args)
 		local id = args[1]
 		return #args == 1 and typeof(id) == "string" and Config.Catalog[id] ~= nil
+	end,
+	GiveCapsule = function(args)
+		local id = args[1]
+		return #args == 1 and typeof(id) == "string" and Config.Creatures[id] ~= nil
 	end,
 	PopNearest = function(args)
 		return next(args) == nil
@@ -269,6 +275,10 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		local id = args[1] :: string
 		local ok = DataService.grantItem(player, id)
 		print(`[DebugService] {player.Name} {if ok then "got" else "already has"} {id}`)
+	elseif cmd == "GiveCapsule" then
+		local id = args[1] :: string
+		HatchService.addCapsule(player, { creatureId = id, rarity = Config.Creatures[id].rarity })
+		print(`[DebugService] {player.Name} got a capsule with {id}`)
 	elseif cmd == "PopNearest" then
 		DebugService.PopRequested:Fire(player)
 	elseif cmd == "BubbleWaveNow" then

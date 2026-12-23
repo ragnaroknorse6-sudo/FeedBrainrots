@@ -4,7 +4,8 @@
 --   incomeMult  permanent multiplier once done (not stacked with earlier rows)
 --   slots       extra starting slots, kept for good and added up over rows
 --   baseSkin    Config.RebirthFx.BaseSkins key
---   creatureId  an exclusive creature given after the reset; "" = none yet
+--   creatureId  an exclusive creature given after the reset; "" = none yet, so
+--               a random one of creatureRarity
 --   title       shown on the base sign
 -- Rows 1 to 3 are set by hand (row 1 for a first rebirth in about an hour,
 -- with its jobs: Config.RebirthJobs). After that each costs 10x more and adds
@@ -29,7 +30,13 @@ local Rebirths: { [number]: Types.RebirthDef } = {
 	{ cash = 5_000_000, incomeMult = 1.5, slots = 2 },
 	{ cash = 25_000_000, incomeMult = 2, slots = 0, baseSkin = "Neon" },
 	-- TODO: set creatureId once the exclusive creature exists in Config.Creatures.
-	{ cash = 150_000_000, incomeMult = 3, slots = 0, creatureId = "" },
+	{
+		cash = 150_000_000,
+		incomeMult = 3,
+		slots = 0,
+		creatureId = "",
+		creatureRarity = "Mythic",
+	},
 }
 
 for index, title in TITLES do

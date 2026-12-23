@@ -55,4 +55,15 @@ return {
 		category = "Bow Pierce",
 		weapon = "SkyBow", -- must be owned before the first tier
 	},
+
+	-- Incubators on the base. Tier 1 is free. Bought in the shop or at the
+	-- see-through one on the base; kept through a rebirth, like the eggs in them.
+	-- Spots: Config.Hatch. PLACEHOLDER prices.
+	Incubators = {
+		counts = { 3, 4, 5, 6 },
+		prices = { 0, 25_000, 500_000, 10_000_000 },
+		rarities = { "Common", "Rare", "Epic", "Legendary" },
+		itemPrefix = "Incubator", -- catalog ids Incubator2 to Incubator4
+		category = "Incubators",
+	},
 }

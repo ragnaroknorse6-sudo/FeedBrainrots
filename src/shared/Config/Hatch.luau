@@ -23,11 +23,13 @@ return {
 		Secret = 7200,
 	},
 
-	-- Incubators stand in their own corner (back-left) of the base. Offsets are
+	-- Incubators stand in one line along the left wall, from the back towards the
+	-- gate; a bought one (Config.Upgrades.Incubators) joins the end. Offsets are
 	-- from the plot's pivot, in template studs (they scale with the plot).
-	IncubatorCount = 3,
-	IncubatorFirst = Vector3.new(-25, 0, 4),
-	IncubatorStep = Vector3.new(0, 0, 7),
+	-- Creatures roam beside the line (Config.Plot.Roam MinX).
+	IncubatorRows = {
+		{ first = Vector3.new(-25, 0, 18), step = Vector3.new(0, 0, -7), count = 6 },
+	},
 	IncubatorSize = Vector3.new(5, 1, 5), -- footprint of the use zone, template studs
 	-- Each incubator is a clone of ServerStorage[CapsuleModelName] (the
 	-- ContainmentCapsule import), pivot at its bottom centre. The egg sits
@@ -42,6 +44,15 @@ return {
 	UseRadius = 14, -- studs from the root to an incubator it can use
 	PromptDistance = 10,
 	PromptHold = 0.4, -- seconds
+
+	-- The next incubator to buy: a see-through one with its price over it.
+	SaleTransparency = 0.7,
+	SalePromptHold = 0.8, -- seconds; it spends cash
+	SaleText = "Incubator %d\n$%s",
+	SaleColor = Color3.fromRGB(120, 255, 140),
+	SaleLabelSize = UDim2.fromScale(9, 3), -- studs
+	SaleLabelHeight = 6, -- template studs above the floor
+	SaleLabelDistance = 120,
 
 	EggTag = "IncubatingEgg", -- CollectionService tag the client labels
 

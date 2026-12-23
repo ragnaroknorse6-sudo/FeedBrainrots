@@ -162,6 +162,13 @@ function RebirthService.tryRebirth(player: Player, from: number): boolean
 	SpeedService.refresh(player)
 	if row.creatureId and row.creatureId ~= "" then
 		PlotService.addCreature(player, row.creatureId)
+	elseif row.creatureRarity then
+		local name = RewardService.grant(player, {
+			kind = "Creature",
+			text = "",
+			rarity = row.creatureRarity,
+		})
+		Net.fire(player, "Toast", { text = `You got {name}!` })
 	end
 	Net.fire(player, "Toast", {
 		text = `Rebirth {data.rebirths}! You now earn {row.incomeMult}x income.`,

@@ -214,7 +214,7 @@ return {
 		RecoilTime = 0.25,
 		FlashBrightness = 10,
 		FlashTime = 0.15,
-		FireSoundId = "", -- placeholder: "" plays no pop sound
+		FireSoundId = "rbxassetid://9119669074", -- Pro Sound Effects suction pop; "" = silent
 		FireSoundVolume = 0.6,
 	},
 

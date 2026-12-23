@@ -16,6 +16,8 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Math.Format)
+local Inventory = require(ReplicatedStorage.Shared.Math.Inventory)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -23,10 +25,12 @@ local CarryService = require(ServerScriptService.Server.Services.CarryService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local Moments = require(ServerScriptService.Server.Services.Moments)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local PurchaseService = require(ServerScriptService.Server.Services.PurchaseService)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local StateService = require(ServerScriptService.Server.Services.StateService)
 
 local HATCH = Config.Hatch
+local TRACK = Config.Upgrades.Incubators
 
 export type Contents = {
 	creatureId: string,
@@ -200,14 +204,14 @@ local function hideEgg(setup: Setup, index: number)
 	end
 end
 
-local function nearStand(player: Player, stand: Stand): boolean
+local function nearZone(player: Player, base: BasePart): boolean
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	if root == nil or not root:IsA("BasePart") then
 		return false
 	end
 	local reach = HATCH.UseRadius * Config.Plot.Scale
-	return (root.Position - stand.base.Position).Magnitude <= reach
+	return (root.Position - base.Position).Magnitude <= reach
 end
 
 -- The equipped capsule opens and its egg is set in incubator `index`.
@@ -279,7 +283,7 @@ local function onUse(user: Player, owner: Player, index: number)
 		toast(user, "That's not your incubator.")
 		return
 	end
-	if setup == nil or stand == nil or not nearStand(user, stand) then
+	if setup == nil or stand == nil or not nearZone(user, stand.base) then
 		return
 	end
 	local egg = DataService.getEgg(owner, index)
@@ -307,6 +311,143 @@ local function padFrame(plot: Model): (CFrame?, Vector3?)
 		return pad.CFrame, pad.Size
 	end
 	return nil, nil
+end
+
+-- How many incubators the player has, and the catalog id of the next one to
+-- buy (nil = they have them all).
+local function incubatorsOf(player: Player): (number, string?)
+	local tier = Inventory.trackTier(TRACK.itemPrefix, #TRACK.counts, function(id: string): boolean
+		return DataService.owns(player, id)
+	end)
+	return TRACK.counts[tier], if tier < #TRACK.counts then `{TRACK.itemPrefix}{tier + 1}` else nil
+end
+
+-- One flat tile under a row's incubators, so it reads as its own area. Returns
+-- the height of its top.
+local function buildTile(
+	folder: Folder,
+	origin: CFrame,
+	floorY: number,
+	row: { first: Vector3, step: Vector3, count: number },
+	count: number
+): number
+	local scale = Config.Plot.Scale
+	local span = HATCH.IncubatorSize + row.step:Abs() * (count - 1)
+	local middle = row.first + row.step * ((count - 1) / 2)
+	local size = Vector3.new(
+		span.X + HATCH.PlatformMargin * 2,
+		HATCH.PlatformHeight,
+		span.Z + HATCH.PlatformMargin * 2
+	) * scale
+	local position = (origin * CFrame.new(middle * scale)).Position
+	local tile = Instance.new("Part")
+	tile.Name = "IncubatorTile"
+	tile.Size = size
+	tile.Color = HATCH.PlatformColor
+	tile.Material = Enum.Material.SmoothPlastic
+	tile.Anchored = true
+	tile.CanCollide = false
+	tile.CanQuery = false
+	tile.CanTouch = false
+	tile.CFrame = CFrame.new(position.X, floorY + size.Y / 2, position.Z) * origin.Rotation
+	tile.Parent = folder
+	return floorY + size.Y
+end
+
+-- The invisible use zone of one incubator, with its prompt.
+local function buildZone(capsule: Model, seat: CFrame, index: number): (BasePart, ProximityPrompt)
+	local size = HATCH.IncubatorSize * Config.Plot.Scale
+	local base = Instance.new("Part")
+	base.Name = "UseZone"
+	base.Size = size
+	base.Transparency = 1
+	base.Anchored = true
+	base.CanCollide = false
+	base.CanQuery = false
+	base.CanTouch = false
+	base.CFrame = seat * CFrame.new(0, size.Y / 2, 0)
+	base:SetAttribute("IncubatorIndex", index)
+	base.Parent = capsule
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Use"
+	prompt.ObjectText = "Incubator"
+	prompt.HoldDuration = HATCH.PromptHold
+	prompt.MaxActivationDistance = HATCH.PromptDistance * Config.Plot.Scale
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = base
+	return base, prompt
+end
+
+local function buildStand(
+	player: Player,
+	setup: Setup,
+	capsule: Model,
+	seat: CFrame,
+	index: number
+): Stand
+	-- The egg rests on the glass floor, inside the see-through walls.
+	local glass = capsule:FindFirstChild(HATCH.CapsuleGlassName, true)
+	local glassFloor = if glass and glass:IsA("BasePart")
+		then glass.Position.Y - glass.Size.Y / 2
+		else seat.Position.Y
+	local base, prompt = buildZone(capsule, seat, index)
+	setup.trove:Connect(prompt.Triggered, function(user: Player)
+		onUse(user, player, index)
+	end)
+	return {
+		base = base,
+		eggAt = CFrame.new(seat.Position.X, glassFloor, seat.Position.Z) * seat.Rotation,
+		eggScale = capsule:GetScale(),
+		egg = nil,
+	}
+end
+
+-- The next incubator to buy: see-through, with its price. Buying it rebuilds
+-- the incubators (see ItemGranted in init).
+local function buildForSale(
+	player: Player,
+	setup: Setup,
+	capsule: Model,
+	seat: CFrame,
+	index: number,
+	itemId: string
+)
+	for _, part in capsule:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Transparency = math.max(part.Transparency, HATCH.SaleTransparency)
+			part.CanCollide = false
+			part.CastShadow = false
+		end
+	end
+	local quote = PurchaseService.quote(itemId)
+	local price = if quote and quote.cash then Format.abbreviate(quote.cash) else "?"
+	local base, prompt = buildZone(capsule, seat, index)
+	prompt.ActionText = `Buy for ${price}`
+	prompt.HoldDuration = HATCH.SalePromptHold
+	setup.trove:Connect(prompt.Triggered, function(user: Player)
+		if user ~= player then
+			toast(user, "That's not your incubator.")
+		elseif nearZone(user, base) then
+			PurchaseService.tryBuy(user, itemId, "Cash")
+		end
+	end)
+
+	local sign = Instance.new("BillboardGui")
+	sign.Name = "Price"
+	sign.Size = HATCH.SaleLabelSize
+	sign.StudsOffsetWorldSpace = Vector3.yAxis * HATCH.SaleLabelHeight * Config.Plot.Scale
+	sign.MaxDistance = HATCH.SaleLabelDistance
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Config.UiTheme.Fonts.Title
+	label.Text = string.format(HATCH.SaleText, index, price)
+	label.TextColor3 = HATCH.SaleColor
+	label.TextStrokeTransparency = 0
+	label.TextScaled = true
+	label.Parent = sign
+	sign.Parent = base
 end
 
 local function buildStands(player: Player, plot: Model): Setup?
@@ -337,31 +478,6 @@ local function buildStands(player: Player, plot: Model): Setup?
 	local trove = Trove.new()
 	local setup: Setup = { folder = folder, stands = {}, trove = trove }
 
-	local baseSize = HATCH.IncubatorSize * scale
-	-- One flat tile under the whole corner, so it reads as its own area.
-	local count = HATCH.IncubatorCount
-	local span = HATCH.IncubatorSize + HATCH.IncubatorStep * (count - 1)
-	local mid = HATCH.IncubatorFirst + HATCH.IncubatorStep * ((count - 1) / 2)
-	local platformSize = Vector3.new(
-		math.max(span.X, HATCH.IncubatorSize.X) + HATCH.PlatformMargin * 2,
-		HATCH.PlatformHeight,
-		math.max(span.Z, HATCH.IncubatorSize.Z) + HATCH.PlatformMargin * 2
-	) * scale
-	local platformPos = (origin * CFrame.new(mid * scale)).Position
-	local platform = Instance.new("Part")
-	platform.Name = "IncubatorTile"
-	platform.Size = platformSize
-	platform.Color = HATCH.PlatformColor
-	platform.Material = Enum.Material.SmoothPlastic
-	platform.Anchored = true
-	platform.CanCollide = false
-	platform.CanQuery = false
-	platform.CanTouch = false
-	platform.CFrame = CFrame.new(platformPos.X, floorY + platformSize.Y / 2, platformPos.Z)
-		* origin.Rotation
-	platform.Parent = folder
-	local standFloor = floorY + platformSize.Y
-
 	local template = ServerStorage:FindFirstChild(HATCH.CapsuleModelName)
 	if template == nil or not template:IsA("Model") then
 		warn(`[HatchService] no ServerStorage.{HATCH.CapsuleModelName}: no incubators`)
@@ -369,49 +485,31 @@ local function buildStands(player: Player, plot: Model): Setup?
 		folder:Destroy()
 		return nil
 	end
-	local capsuleScale = HATCH.CapsuleScale * scale
-	for index = 1, count do
-		local offset = HATCH.IncubatorFirst + HATCH.IncubatorStep * (index - 1)
-		local position = (origin * CFrame.new(offset * scale)).Position
-		local seat = CFrame.new(position.X, standFloor, position.Z) * origin.Rotation
 
-		local capsule = template:Clone()
-		capsule.Name = "Incubator"
-		capsule:ScaleTo(capsuleScale)
-		capsule:PivotTo(seat)
-		capsule.Parent = folder
-		-- The egg rests on the glass floor, inside the see-through walls.
-		local glass = capsule:FindFirstChild(HATCH.CapsuleGlassName, true)
-		local glassFloor = if glass and glass:IsA("BasePart")
-			then glass.Position.Y - glass.Size.Y / 2
-			else standFloor
-		local eggAt = CFrame.new(position.X, glassFloor, position.Z) * origin.Rotation
-
-		-- Invisible use zone: holds the prompt and the reach check.
-		local base = Instance.new("Part")
-		base.Name = "UseZone"
-		base.Size = baseSize
-		base.Transparency = 1
-		base.Anchored = true
-		base.CanCollide = false
-		base.CanQuery = false
-		base.CanTouch = false
-		base.CFrame = seat * CFrame.new(0, baseSize.Y / 2, 0)
-		base:SetAttribute("IncubatorIndex", index)
-		base.Parent = capsule
-
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = "Use"
-		prompt.ObjectText = "Incubator"
-		prompt.HoldDuration = HATCH.PromptHold
-		prompt.MaxActivationDistance = HATCH.PromptDistance * scale
-		prompt.RequiresLineOfSight = false
-		prompt.Parent = base
-		trove:Connect(prompt.Triggered, function(user: Player)
-			onUse(user, player, index)
-		end)
-
-		setup.stands[index] = { base = base, eggAt = eggAt, eggScale = capsuleScale, egg = nil }
+	local owned, nextId = incubatorsOf(player)
+	local shown = if nextId then owned + 1 else owned
+	local index = 0
+	for _, row in HATCH.IncubatorRows do
+		local count = math.min(row.count, shown - index)
+		if count <= 0 then
+			break
+		end
+		local standFloor = buildTile(folder, origin, floorY, row, count)
+		for place = 0, count - 1 do
+			index += 1
+			local position = (origin * CFrame.new((row.first + row.step * place) * scale)).Position
+			local seat = CFrame.new(position.X, standFloor, position.Z) * origin.Rotation
+			local capsule = template:Clone()
+			capsule.Name = "Incubator"
+			capsule:ScaleTo(HATCH.CapsuleScale * scale)
+			capsule:PivotTo(seat)
+			capsule.Parent = folder
+			if index <= owned then
+				setup.stands[index] = buildStand(player, setup, capsule, seat, index)
+			elseif nextId then
+				buildForSale(player, setup, capsule, seat, index, nextId)
+			end
+		end
 	end
 	folder.Parent = plot
 	return setup
@@ -432,7 +530,7 @@ local function ensureSetup(player: Player)
 		return
 	end
 	setups[player] = setup
-	for index = 1, HATCH.IncubatorCount do
+	for index in setup.stands do
 		local egg = DataService.getEgg(player, index)
 		if egg then
 			showEgg(setup, index, egg)
@@ -469,6 +567,12 @@ function HatchService.init()
 	end)
 	PlotService.PlotAdded:Connect(function(player: Player)
 		ensureSetup(player)
+	end)
+	DataService.ItemGranted:Connect(function(player: Player, id: string)
+		if setups[player] and string.match(id, `^{TRACK.itemPrefix}%d+$`) then
+			teardown(player)
+			ensureSetup(player)
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		equipped[player] = nil

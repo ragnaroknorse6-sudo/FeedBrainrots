@@ -47,7 +47,7 @@ return {
 		JobColor = Color3.fromRGB(255, 225, 170),
 		JobDoneColor = Color3.fromRGB(170, 225, 150),
 		JobFillColor = Color3.fromRGB(255, 196, 92),
-		KeepText = "You keep: Gems, food, weapons, bow pierce, trails, skins, jetpacks, unopened capsules and eggs.",
+		KeepText = "You keep: Gems, food, weapons, bow pierce, trails, skins, jetpacks, incubators, unopened capsules and eggs.",
 		ConfirmText = "REBIRTH",
 		NeedJobsText = "FINISH YOUR JOBS",
 		NeedCashText = "NEED MORE CASH",

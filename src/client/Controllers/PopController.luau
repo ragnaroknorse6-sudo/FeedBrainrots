@@ -61,6 +61,7 @@ local function loadSound(name: string)
 	end
 	local player = Instance.new("AudioPlayer")
 	player.AssetId = id
+	player.Volume = Config.SoundVolumes[name] or Config.SoundVolumes.Default
 	player.Parent = SoundService
 	local wire = Instance.new("Wire")
 	wire.SourceInstance = player

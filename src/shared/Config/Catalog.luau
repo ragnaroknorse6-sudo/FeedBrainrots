@@ -140,5 +140,19 @@ for tier = 2, #BOW_PIERCE.pierces do
 		requires = if tier > 2 then `{BOW_PIERCE.itemPrefix}{tier - 1}` else BOW_PIERCE.weapon,
 	}
 end
+local INCUBATORS = Upgrades.Incubators
+for tier = 2, #INCUBATORS.counts do
+	local id = `{INCUBATORS.itemPrefix}{tier}`
+	Catalog[id] = {
+		id = id,
+		category = INCUBATORS.category,
+		name = `Incubator {INCUBATORS.counts[tier]}`,
+		rarity = INCUBATORS.rarities[tier] :: any,
+		currency = "Cash",
+		price = INCUBATORS.prices[tier],
+		limited = false,
+		requires = if tier > 2 then `{INCUBATORS.itemPrefix}{tier - 1}` else nil,
+	}
+end
 
 return Catalog

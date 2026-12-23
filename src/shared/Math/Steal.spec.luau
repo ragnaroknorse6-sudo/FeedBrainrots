@@ -57,4 +57,10 @@ return function(t: any)
 		expect.truthy(Steal.heldLongEnough(1.3, 1.5, 0.3))
 		expect.falsy(Steal.heldLongEnough(1, 1.5, 0.3))
 	end)
+
+	t.test("carry time grows with the way home, within limits", function()
+		expect.equal(Steal.carrySeconds(100, 0.15, 25, 120), 25)
+		expect.equal(Steal.carrySeconds(440, 0.15, 25, 120), 66)
+		expect.equal(Steal.carrySeconds(3000, 0.15, 25, 120), 120)
+	end)
 end

@@ -13,6 +13,7 @@ return {
 	-- thief carrying a creature sends that creature home.
 	Hammer = {
 		ToolName = "Foam Hammer",
+		BackpackSeconds = 20, -- longest wait for a new player's Backpack
 		ToolAttribute = "FoamHammer", -- marks the Tool
 		ModelId = 0, -- placeholder: a foam block handle
 		HandleSize = Vector3.new(1, 1, 4),

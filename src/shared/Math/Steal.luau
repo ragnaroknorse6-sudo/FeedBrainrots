@@ -51,4 +51,9 @@ function Steal.heldLongEnough(held: number, required: number, slack: number): bo
 	return held >= required - slack
 end
 
+-- Whole seconds a thief gets to carry a creature `distance` studs home.
+function Steal.carrySeconds(distance: number, perStud: number, min: number, max: number): number
+	return math.floor(math.clamp(distance * perStud, min, max))
+end
+
 return Steal

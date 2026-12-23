@@ -249,6 +249,18 @@ local function addReadOnly(entries: { [string]: Entry })
 			info = string.format(LOOK.PierceInfoText, pierceTrack.pierces[pierce]),
 		}
 	end
+	local incubators = Config.Upgrades.Incubators
+	local incubatorTier = Inventory.trackTier(incubators.itemPrefix, #incubators.counts, owns)
+	if incubatorTier > 1 then
+		local count = incubators.counts[incubatorTier]
+		entries[`Incubators{count}`] = {
+			section = "Upgrade",
+			order = 5,
+			name = string.format(LOOK.IncubatorName, count),
+			color = LOOK.UpgradeColor,
+			info = string.format(LOOK.IncubatorInfoText, count),
+		}
+	end
 end
 
 -- Drawing ------------------------------------------------------------------------

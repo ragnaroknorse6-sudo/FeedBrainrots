@@ -23,6 +23,7 @@ local EventService = require(ServerScriptService.Server.Services.EventService)
 local FeedService = require(ServerScriptService.Server.Services.FeedService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
+local RewardService = require(ServerScriptService.Server.Services.RewardService)
 
 local BOSS = Config.Boss
 
@@ -151,22 +152,25 @@ local function reward(current: Boss)
 				FeedService.giveFood(player, foodId :: Types.FoodId, count, true)
 			end
 		end
-		local exclusive = false
+		local prize: string? = nil
 		if
 			rank <= BOSS.ExclusiveTop
-			and BOSS.ExclusiveCreatureId ~= ""
-			and Config.Creatures[BOSS.ExclusiveCreatureId] ~= nil
 			and rng:NextNumber() < BOSS.ExclusiveChance
+			and PlotService.hasRoom(player) -- to the stash if the base is full
 		then
-			-- To the stash if the base is full.
-			exclusive = PlotService.receiveCreature(player, BOSS.ExclusiveCreatureId) ~= nil
+			local def = Config.Creatures[BOSS.ExclusiveCreatureId]
+			prize = RewardService.grant(player, {
+				kind = "Creature",
+				text = "",
+				rarity = BOSS.ExclusiveRarity,
+			}, if def then BOSS.ExclusiveCreatureId else nil)
 		end
 		local text = `Boss defeated! #{rank}: +${cash}`
 		if pack then
 			text ..= " and a food pack"
 		end
-		if exclusive then
-			text ..= " and the Boss creature!"
+		if prize then
+			text ..= ` and {prize}!`
 		end
 		Net.fire(player, "Toast", { text = text })
 	end
