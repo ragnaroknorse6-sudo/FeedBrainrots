@@ -12,6 +12,8 @@ local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SpeedTiers = require(ReplicatedStorage.Shared.Math.SpeedTiers)
 
+local Hotbar = require(script.Parent.Parent.UI.Hotbar)
+
 local SPEED = Config.Speed
 local HUD = SPEED.Hud
 local LADDER = SPEED.Ladder
@@ -197,6 +199,7 @@ function SpeedController.start()
 	panelCorner.CornerRadius = HUD.Corner
 	panelCorner.Parent = panel
 	panel.Parent = gui
+	Hotbar.coveredBy(panel)
 
 	tierLabel = label(panel, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 26), HUD.TextColor)
 	costLabel = label(panel, UDim2.fromOffset(8, 34), UDim2.new(1, -16, 0, 46), Color3.new(1, 1, 1))

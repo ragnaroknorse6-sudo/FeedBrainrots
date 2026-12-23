@@ -148,7 +148,7 @@ local function reward(current: Boss)
 		local pack = share >= BOSS.MinShare
 		if pack then
 			for foodId, count in BOSS.FoodPack do
-				FeedService.giveFood(player, foodId :: Types.FoodId, count)
+				FeedService.giveFood(player, foodId :: Types.FoodId, count, true)
 			end
 		end
 		local exclusive = false
@@ -158,7 +158,8 @@ local function reward(current: Boss)
 			and Config.Creatures[BOSS.ExclusiveCreatureId] ~= nil
 			and rng:NextNumber() < BOSS.ExclusiveChance
 		then
-			exclusive = PlotService.addCreature(player, BOSS.ExclusiveCreatureId) ~= nil
+			-- To the stash if the base is full.
+			exclusive = PlotService.receiveCreature(player, BOSS.ExclusiveCreatureId) ~= nil
 		end
 		local text = `Boss defeated! #{rank}: +${cash}`
 		if pack then

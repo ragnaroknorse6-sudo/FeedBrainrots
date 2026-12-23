@@ -932,14 +932,21 @@ end
 -- Food --------------------------------------------------------------------------
 
 -- Adds up to `count` of a food, holding at most Config.Feed.MaxHeld. Returns
--- how many were added.
-function DataService.addFood(player: Player, foodId: string, count: number): number
+-- how many were added. `overCap` ignores the limit: food that was paid for or
+-- won must never be lost.
+function DataService.addFood(
+	player: Player,
+	foodId: string,
+	count: number,
+	overCap: boolean?
+): number
 	local data = DataService.getData(player)
 	if data == nil or Config.Foods[foodId :: any] == nil or not isValidAmount(count) then
 		return 0
 	end
 	local have = data.foods[foodId] or 0
-	local added = math.clamp(math.floor(count), 0, math.max(Config.Feed.MaxHeld - have, 0))
+	local room = if overCap then math.huge else math.max(Config.Feed.MaxHeld - have, 0)
+	local added = math.clamp(math.floor(count), 0, room)
 	if added > 0 then
 		data.foods[foodId] = have + added
 	end

@@ -14,6 +14,8 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 type CreatureRecord = Types.CreatureRecord
 
+local Hotbar = require(script.Parent.Parent.UI.Hotbar)
+
 local LOOK = Config.Collection
 local ROW_HEIGHT = 44
 
@@ -138,6 +140,7 @@ local function build()
 	panel.Active = true -- clicks on it don't fire the weapon
 	panel.Visible = false
 	panel.Parent = gui
+	Hotbar.coveredBy(panel)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = LOOK.Corner
 	corner.Parent = panel

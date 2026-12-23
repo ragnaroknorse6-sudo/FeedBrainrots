@@ -14,6 +14,7 @@ local LaunchPads = require(ReplicatedStorage.Shared.Util.LaunchPads)
 
 local DROP = Config.Drop
 local CHUTE = DROP.Chute
+local CHECK = DROP.ServerCheck
 
 local DropService = {}
 
@@ -146,6 +147,27 @@ local function land(character: Model)
 	end
 end
 
+-- Ends a flight whose client never says it landed. A real flight only sinks
+-- once the climb is over; without this, a cheater could keep the flight's
+-- higher speed limit on foot or hover with it.
+local function watchFlight(character: Model, root: BasePart, startTime: number)
+	local function flying(): boolean
+		return character.Parent ~= nil and character:GetAttribute(DROP.FlyingAttribute) == startTime
+	end
+	task.wait(CHECK.ClimbSeconds)
+	local deadline = startTime + DROP.Flight.MaxSeconds
+	while flying() and Workspace:GetServerTimeNow() < deadline do
+		local height = root.Position.Y
+		task.wait(CHECK.WindowSeconds)
+		if height - root.Position.Y < CHECK.MinSink then
+			break
+		end
+	end
+	if flying() then
+		land(character)
+	end
+end
+
 local function launch(player: Player, character: Model, root: BasePart)
 	local pad = LaunchPads.under(root.Position, DROP.Launch.ServerMargin)
 	if
@@ -165,11 +187,7 @@ local function launch(player: Player, character: Model, root: BasePart)
 	local startTime = Workspace:GetServerTimeNow()
 	character:SetAttribute(DROP.OpenAttribute, false)
 	character:SetAttribute(DROP.FlyingAttribute, startTime)
-	task.delay(DROP.Flight.MaxSeconds, function()
-		if character:GetAttribute(DROP.FlyingAttribute) == startTime then
-			land(character)
-		end
-	end)
+	task.spawn(watchFlight, character, root, startTime)
 end
 
 local function setOpen(character: Model, root: BasePart, open: boolean)

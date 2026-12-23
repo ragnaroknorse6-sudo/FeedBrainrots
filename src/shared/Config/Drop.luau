@@ -89,6 +89,14 @@ return {
 		CameraStuds = 1.6, -- the view dips
 	},
 
+	-- The server ends a flight that has stopped sinking. The slowest real one
+	-- (gliding under the canopy) sinks about 35 studs in a window.
+	ServerCheck = {
+		ClimbSeconds = 9, -- the climb and the turn at its top take about 7
+		WindowSeconds = 4,
+		MinSink = 10, -- studs
+	},
+
 	-- Client -> server intents on the Flight remote.
 	Remote = { Rate = 8, Burst = 8 },
 

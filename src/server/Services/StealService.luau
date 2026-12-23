@@ -103,6 +103,21 @@ local function makeBeacon(model: Model, primary: BasePart): Part
 	return beacon
 end
 
+-- The height of the model's lowest point.
+local function bottomOf(model: Model): number
+	local bottom = math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local cf, half = part.CFrame, part.Size / 2
+			local reach = math.abs(cf.RightVector.Y) * half.X
+				+ math.abs(cf.UpVector.Y) * half.Y
+				+ math.abs(cf.LookVector.Y) * half.Z
+			bottom = math.min(bottom, cf.Position.Y - reach)
+		end
+	end
+	return bottom
+end
+
 -- Hangs the creature above the thief's head with a red glow and a beacon.
 local function carryVisuals(thief: Player, model: Model): { Instance }?
 	local character = thief.Character
@@ -120,7 +135,10 @@ local function carryVisuals(thief: Player, model: Model): { Instance }?
 		end
 	end
 	model.PrimaryPart = primary
-	model:PivotTo(head.CFrame * CFrame.new(STEAL.HeadOffset))
+	model:ScaleTo(math.min(model:GetScale(), STEAL.MaxCarryScale))
+	model:PivotTo(head.CFrame)
+	local lift = head.Position.Y + head.Size.Y / 2 + STEAL.HeadGap - bottomOf(model)
+	model:PivotTo(model:GetPivot() + Vector3.yAxis * lift)
 	model.Parent = carriedFolder -- not the character: it must outlive a thief who leaves
 
 	local weld = Instance.new("WeldConstraint")

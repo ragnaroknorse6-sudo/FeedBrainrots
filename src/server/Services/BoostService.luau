@@ -36,7 +36,7 @@ local function food(id: string, foodId: Types.FoodId, count: number)
 				and FeedService.getHeld(player, foodId) + count <= Config.Feed.MaxHeld
 		end,
 		apply = function(player)
-			return FeedService.giveFood(player, foodId, count) > 0
+			return FeedService.giveFood(player, foodId, count, true) > 0
 		end,
 	})
 end
@@ -98,7 +98,7 @@ function BoostService.init()
 			end
 			DataService.setPerk(player, "starterBought", true)
 			DataService.addBoost(player, Config.Income.BoostKey, BOOSTS.Starter.BoostSeconds)
-			FeedService.giveFood(player, "Taco", BOOSTS.Starter.Tacos)
+			FeedService.giveFood(player, "Taco", BOOSTS.Starter.Tacos, true)
 			player:SetAttribute(STARTER.UntilAttribute, nil)
 			return true
 		end,

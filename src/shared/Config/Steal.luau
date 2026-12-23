@@ -29,7 +29,8 @@ return {
 	Highlight = Color3.fromRGB(255, 50, 50),
 
 	-- The carried creature rides above the thief's head.
-	HeadOffset = Vector3.new(0, 4.5, 0),
+	HeadGap = 0.5, -- studs between the top of the head and its lowest point
+	MaxCarryScale = 1.3, -- a bigger one shrinks to this while carried, or it hides the view
 	Beacon = {
 		Height = 300,
 		Width = 1.2,

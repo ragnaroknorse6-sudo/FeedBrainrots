@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local ButtonFx = require(script.Parent.Parent.ButtonFx)
+local Hotbar = require(script.Parent.Parent.Hotbar)
 local UiSound = require(script.Parent.Parent.UiSound)
 local Button = require(script.Parent.Button)
 local Style = require(script.Parent.Style)
@@ -66,6 +67,7 @@ function Panel.new(props: Props): Panel
 	limit.MaxSize = sizes.PanelMax
 	limit.Parent = frame
 	frame.Parent = gui
+	Hotbar.coveredBy(frame)
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"

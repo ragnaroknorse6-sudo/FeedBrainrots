@@ -27,7 +27,20 @@ return {
 		MaxText = "You reached the last rebirth!",
 		LoseColor = Color3.fromRGB(200, 50, 50),
 		GainColor = Color3.fromRGB(40, 140, 50),
-		LineHeight = 32,
+		Size = UDim2.fromScale(0.64, 0.88),
+		ConfirmSize = Vector2.new(260, 54), -- pixels, at most
+		-- Shares of the window below its title, so it also fits phones.
+		Rows = {
+			HeaderHeight = 0.13,
+			HeadingY = 0.14,
+			HeadingHeight = 0.11,
+			ListY = 0.26,
+			ListHeight = 0.32,
+			KeepY = 0.6,
+			KeepHeight = 0.17,
+			ConfirmHeight = 0.2,
+			ColumnWidth = 0.48,
+		},
 		LineTextSize = 25,
 	},
 }

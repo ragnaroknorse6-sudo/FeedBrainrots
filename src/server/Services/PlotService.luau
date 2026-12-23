@@ -600,16 +600,20 @@ function PlotService.getCreatureModel(player: Player, uid: string): Model?
 	return if state then state.creatureModels[uid] else nil
 end
 
+local function growToLevel(model: Model)
+	local growth = Config.Growth[model:GetAttribute("Level") :: number]
+	if growth then
+		model:ScaleTo(growth.scale)
+	end
+end
+
 -- Stops the creature roaming so a thief can carry it. It stays the owner's.
 function PlotService.detachCreature(owner: Player, uid: string): Model?
 	local model = PlotService.getCreatureModel(owner, uid)
 	if model then
 		CollectionService:RemoveTag(model, ROAM.Tag)
 		-- Only clients had grown it until now (GrowthService).
-		local growth = Config.Growth[model:GetAttribute("Level") :: number]
-		if growth then
-			model:ScaleTo(growth.scale)
-		end
+		growToLevel(model)
 	end
 	return model
 end
@@ -627,6 +631,7 @@ function PlotService.reattachCreature(owner: Player, uid: string)
 			part.Massless = false
 		end
 	end
+	growToLevel(model) -- it may have been shrunk to carry
 	setRoaming(state, model)
 	model.Parent = state.creatureFolder
 end

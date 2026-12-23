@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Hotbar = require(script.Parent.Parent.UI.Hotbar)
 local Config = require(ReplicatedStorage.Shared.Config)
 local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
@@ -559,6 +560,7 @@ local function build()
 	panelScale = Instance.new("UIScale")
 	panelScale.Parent = panel
 	panel.Parent = gui
+	Hotbar.coveredBy(panel)
 
 	local close = Instance.new("TextButton")
 	close.AnchorPoint = Vector2.new(1, 0)

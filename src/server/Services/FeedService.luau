@@ -137,9 +137,15 @@ end
 -- Food in hand ------------------------------------------------------------------
 
 -- Gives `count` of a food, up to Config.Feed.MaxHeld. Returns how many were
--- actually added. Server-side callers only.
-function FeedService.giveFood(player: Player, foodId: Types.FoodId, count: number): number
-	local added = DataService.addFood(player, foodId, count)
+-- actually added. `overCap` gives them all (paid for or won). Server-side
+-- callers only.
+function FeedService.giveFood(
+	player: Player,
+	foodId: Types.FoodId,
+	count: number,
+	overCap: boolean?
+): number
+	local added = DataService.addFood(player, foodId, count, overCap)
 	if added > 0 then
 		syncTool(player, foodId)
 		StateService.markDirty(player, "foods")

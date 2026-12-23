@@ -64,6 +64,9 @@ local entries: { Entry } = {
 	-- Fuel under the JET button; the weapon charge bar under the tutorial.
 	{ gui = "Jetpack", child = "Frame", position = UDim2.new(0.86, 0, 0.55, 34), scale = 0.4 },
 	{ gui = "ChargeHud", child = "Charge", position = UDim2.new(0.5, 0, 0, 232), scale = 0.7 },
+	-- Messages, in the free strip above the cash counter.
+	{ gui = "PopMessages", child = "Banner", position = UDim2.fromScale(0.5, 0.02) },
+	{ gui = "PopMessages", child = "Toast", position = UDim2.fromScale(0.5, 0.09) },
 	-- The held food, under the menu buttons.
 	{ gui = "FoodHud", child = "TextLabel", position = UDim2.fromOffset(100, 206), scale = 0.7 },
 }

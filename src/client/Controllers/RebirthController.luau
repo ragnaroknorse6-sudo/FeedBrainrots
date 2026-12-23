@@ -15,6 +15,7 @@ local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local LOOK = Config.RebirthFx.Panel
+local ROWS = LOOK.Rows
 local THEME = Config.UiTheme
 
 local RebirthController = {}
@@ -122,15 +123,15 @@ end
 local function column(x: number, title: string, color: Color3): TextLabel
 	local heading = text(
 		panel.Content,
-		UDim2.new(x, 0, 0, LOOK.LineHeight + 12),
-		UDim2.new(0.48, 0, 0, LOOK.LineHeight),
+		UDim2.fromScale(x, ROWS.HeadingY),
+		UDim2.fromScale(ROWS.ColumnWidth, ROWS.HeadingHeight),
 		color
 	)
 	heading.Text = title
 	local list = text(
 		panel.Content,
-		UDim2.new(x, 0, 0, LOOK.LineHeight * 2 + 16),
-		UDim2.new(0.48, 0, 1, -(LOOK.LineHeight * 4 + 90)),
+		UDim2.fromScale(x, ROWS.ListY),
+		UDim2.fromScale(ROWS.ColumnWidth, ROWS.ListHeight),
 		THEME.Colors.TextDark
 	)
 	list.TextWrapped = true
@@ -139,20 +140,20 @@ local function column(x: number, title: string, color: Color3): TextLabel
 end
 
 local function build()
-	panel = Panel.new({ Name = "Rebirth", Title = LOOK.Title })
+	panel = Panel.new({ Name = "Rebirth", Title = LOOK.Title, Size = LOOK.Size })
 	header = text(
 		panel.Content,
 		UDim2.new(),
-		UDim2.new(1, 0, 0, LOOK.LineHeight + 6),
+		UDim2.fromScale(1, ROWS.HeaderHeight),
 		THEME.Colors.TextDark
 	)
 	loseList = column(0, LOOK.LoseTitle, LOOK.LoseColor)
-	gainList = column(0.52, LOOK.GainTitle, LOOK.GainColor)
+	gainList = column(1 - ROWS.ColumnWidth, LOOK.GainTitle, LOOK.GainColor)
 
 	local keep = text(
 		panel.Content,
-		UDim2.new(0, 0, 1, -(LOOK.LineHeight * 2 + 66)),
-		UDim2.new(1, 0, 0, LOOK.LineHeight * 2),
+		UDim2.fromScale(0, ROWS.KeepY),
+		UDim2.fromScale(1, ROWS.KeepHeight),
 		THEME.Colors.TextDark
 	)
 	keep.TextWrapped = true
@@ -161,12 +162,15 @@ local function build()
 	confirm = Button.new({
 		Text = LOOK.ConfirmText,
 		Color = LOOK.ButtonColor,
-		Size = UDim2.fromOffset(260, 54),
+		Size = UDim2.new(0, LOOK.ConfirmSize.X, ROWS.ConfirmHeight, 0),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
 		OnClick = onConfirm,
 		Parent = panel.Content,
 	})
+	local confirmLimit = Instance.new("UISizeConstraint")
+	confirmLimit.MaxSize = LOOK.ConfirmSize
+	confirmLimit.Parent = confirm.Instance
 
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "RebirthHud"
