@@ -75,6 +75,9 @@ local BUILDERS: { [ClientStateKey]: (data: PlayerData) -> any } = {
 	offline = function(data)
 		return data.offline
 	end,
+	rebirthJobs = function(data)
+		return data.rebirthJobs
+	end,
 	tutorialStep = function(data)
 		return data.flags.tutorialStep
 	end,

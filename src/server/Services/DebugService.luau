@@ -28,6 +28,7 @@
 --   SkipDays    { days: 1 | 2 }        as if the last login was that many days earlier
 --   EarnSpin    {}                   an hour of play time towards a free spin
 --   NextGift    {}                   play time jumps to the next playtime gift
+--   FinishChapter {}                 finishes the open chapter of rebirth jobs
 --   FinishQuests {}                  fills every quest's bar
 --   SkipQuests  { days: 1 | 7 }      as if the quests were rolled that many days earlier
 --   FindAll     {}                   every creature is found in the Index
@@ -52,6 +53,7 @@ local GrowthService = require(ServerScriptService.Server.Services.GrowthService)
 local LoginService = require(ServerScriptService.Server.Services.LoginService)
 local OfflineService = require(ServerScriptService.Server.Services.OfflineService)
 local QuestService = require(ServerScriptService.Server.Services.QuestService)
+local RebirthService = require(ServerScriptService.Server.Services.RebirthService)
 local SpinService = require(ServerScriptService.Server.Services.SpinService)
 local OfferService = require(ServerScriptService.Server.Services.OfferService)
 local PassService = require(ServerScriptService.Server.Services.PassService)
@@ -165,6 +167,9 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	NextGift = function(args)
 		return next(args) == nil
 	end,
+	FinishChapter = function(args)
+		return next(args) == nil
+	end,
 	FinishQuests = function(args)
 		return next(args) == nil
 	end,
@@ -236,6 +241,9 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 	elseif cmd == "NextGift" then
 		GiftService.debugSkip(player)
 		print(`[DebugService] {player.Name} skipped to the next gift`)
+	elseif cmd == "FinishChapter" then
+		RebirthService.debugFinishChapter(player)
+		print(`[DebugService] {player.Name} finished a rebirth chapter`)
 	elseif cmd == "FinishQuests" then
 		QuestService.debugFinish(player)
 		print(`[DebugService] {player.Name} finished all quests`)

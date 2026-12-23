@@ -1,28 +1,37 @@
 --!strict
--- The rebirth panel (step 2.13b): what you lose, what you gain, the price, and
--- a button that needs a second tap. It only sends the intent; the server
--- checks the cash and does the rebirth.
+-- The rebirth panel (step 2.13b): the jobs of the open chapter, what you gain
+-- and lose, the price, and a button that needs a second tap. It only sends the
+-- intent; the server counts the jobs, checks the cash and does the rebirth.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Button = require(script.Parent.Parent.UI.Components.Button)
+local JobMarkers = require(script.Parent.Parent.Rebirth.JobMarkers)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
+local RebirthJobs = require(ReplicatedStorage.Shared.Math.RebirthJobs)
+local Style = require(script.Parent.Parent.UI.Components.Style)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local LOOK = Config.RebirthFx.Panel
 local ROWS = LOOK.Rows
 local THEME = Config.UiTheme
 
+type JobRow = { frame: Frame, fill: Frame, title: TextLabel, count: TextLabel }
+
 local RebirthController = {}
 
 local panel: Panel.Panel
 local confirm: Button.Button
+local hudButton: Button.Button
 local header: TextLabel
+local jobsTitle: TextLabel
+local jobRows: { JobRow } = {}
+local progress: { [string]: number } = {}
 local loseList: TextLabel
 local gainList: TextLabel
 local creatureCount = 0
@@ -71,6 +80,53 @@ local function gainLines(row: Types.RebirthDef, rebirths: number): string
 	return table.concat(lines, "\n")
 end
 
+-- The open chapter's rows, or none when every job is done.
+local function refreshJobs(chapters: { Types.RebirthChapter }): boolean
+	local open = RebirthJobs.current(chapters, progress)
+	local chapter = if open then chapters[open] else nil
+	jobsTitle.Text = if chapter
+		then string.format(LOOK.ChapterTitle, open, #chapters, chapter.name, chapter.reward.text)
+		else LOOK.JobsDoneTitle
+	for index, row in jobRows do
+		local job = if chapter then chapter.jobs[index] else nil
+		row.frame.Visible = job ~= nil
+		if job then
+			local count = math.floor(progress[job.id] or 0) -- Speed Points come in fractions
+			local done = RebirthJobs.isDone(job, progress)
+			row.title.Text = job.text
+			row.count.Text = if done then "DONE" else `{count}/{job.target}`
+			row.fill.Size = UDim2.fromScale(math.min(count / job.target, 1), 1)
+			row.fill.BackgroundColor3 = if done then LOOK.JobDoneColor else LOOK.JobFillColor
+		end
+	end
+	return chapter == nil
+end
+
+-- The HUD button's count and the signs over places to go to.
+local function refreshHud()
+	local rebirths = attribute("Rebirths")
+	local row, chapters = Config.Rebirths[rebirths + 1], Config.RebirthJobs[rebirths + 1]
+	local places: { string } = {}
+	if row == nil or chapters == nil then
+		hudButton:SetText(LOOK.ButtonText)
+		hudButton:SetDot(false)
+		JobMarkers.show(places)
+		return
+	end
+	local done, total = RebirthJobs.count(chapters, progress)
+	hudButton:SetText(
+		if done < total then string.format(LOOK.ButtonJobsText, done, total) else LOOK.ButtonText
+	)
+	hudButton:SetDot(done == total and attribute("Cash") >= row.cash)
+	local open = RebirthJobs.current(chapters, progress)
+	for _, job in if open then chapters[open].jobs else {} do
+		if job.type == "Visit" and job.tag and not RebirthJobs.isDone(job, progress) then
+			table.insert(places, job.tag)
+		end
+	end
+	JobMarkers.show(places)
+end
+
 local function refresh()
 	if not panel:IsOpen() then
 		return
@@ -79,7 +135,10 @@ local function refresh()
 	local row = Config.Rebirths[rebirths + 1]
 	if row == nil then
 		header.Text = LOOK.MaxText
-		loseList.Text, gainList.Text = "", ""
+		loseList.Text, gainList.Text, jobsTitle.Text = "", "", ""
+		for _, jobRow in jobRows do
+			jobRow.frame.Visible = false
+		end
 		confirm.Instance.Visible = false
 		return
 	end
@@ -88,8 +147,15 @@ local function refresh()
 		`Rebirth {rebirths + 1}: ${Format.abbreviate(cash)} / ${Format.abbreviate(row.cash)}`
 	loseList.Text = loseLines()
 	gainList.Text = gainLines(row, rebirths)
-	confirm:SetEnabled(cash >= row.cash)
-	confirm:SetText(if os.clock() < sureUntil then LOOK.SureText else LOOK.ConfirmText)
+	local jobsDone = refreshJobs(Config.RebirthJobs[rebirths + 1])
+	confirm:SetEnabled(jobsDone and cash >= row.cash)
+	confirm:SetText(
+		if not jobsDone
+			then LOOK.NeedJobsText
+			elseif cash < row.cash then LOOK.NeedCashText
+			elseif os.clock() < sureUntil then LOOK.SureText
+			else LOOK.ConfirmText
+	)
 end
 
 local function onConfirm()
@@ -120,23 +186,58 @@ local function text(parent: Instance, position: UDim2, size: UDim2, color: Color
 	return made
 end
 
-local function column(x: number, title: string, color: Color3): TextLabel
+-- A titled list on the right side.
+local function sideList(
+	title: string,
+	color: Color3,
+	titleY: number,
+	listY: number,
+	listHeight: number
+): TextLabel
+	local x = 1 - ROWS.SideWidth
 	local heading = text(
 		panel.Content,
-		UDim2.fromScale(x, ROWS.HeadingY),
-		UDim2.fromScale(ROWS.ColumnWidth, ROWS.HeadingHeight),
+		UDim2.fromScale(x, titleY),
+		UDim2.fromScale(ROWS.SideWidth, ROWS.HeadingHeight),
 		color
 	)
 	heading.Text = title
 	local list = text(
 		panel.Content,
-		UDim2.fromScale(x, ROWS.ListY),
-		UDim2.fromScale(ROWS.ColumnWidth, ROWS.ListHeight),
+		UDim2.fromScale(x, listY),
+		UDim2.fromScale(ROWS.SideWidth, listHeight),
 		THEME.Colors.TextDark
 	)
 	list.TextWrapped = true
 	list.TextYAlignment = Enum.TextYAlignment.Top
 	return list
+end
+
+local function buildJobRow(index: number): JobRow
+	local frame = Instance.new("Frame")
+	frame.Name = "Job"
+	frame.Position = UDim2.fromScale(0, ROWS.JobsY + ROWS.JobStep * (index - 1))
+	frame.Size = UDim2.fromScale(ROWS.JobsWidth, ROWS.JobHeight)
+	frame.BackgroundColor3 = LOOK.JobColor
+	Style.corner(frame, THEME.SmallCorner)
+	Style.outline(frame)
+	frame.Parent = panel.Content
+	-- The row itself is the progress bar.
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.BorderSizePixel = 0
+	fill.Size = UDim2.fromScale(0, 1)
+	Style.corner(fill, THEME.SmallCorner)
+	fill.Parent = frame
+	local title =
+		text(frame, UDim2.fromScale(0.03, 0.12), UDim2.fromScale(0.72, 0.76), THEME.Colors.TextDark)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.ZIndex = fill.ZIndex + 1
+	local count =
+		text(frame, UDim2.fromScale(0.77, 0.12), UDim2.fromScale(0.2, 0.76), THEME.Colors.TextDark)
+	count.TextXAlignment = Enum.TextXAlignment.Right
+	count.ZIndex = fill.ZIndex + 1
+	return { frame = frame, fill = fill, title = title, count = count }
 end
 
 local function build()
@@ -147,8 +248,19 @@ local function build()
 		UDim2.fromScale(1, ROWS.HeaderHeight),
 		THEME.Colors.TextDark
 	)
-	loseList = column(0, LOOK.LoseTitle, LOOK.LoseColor)
-	gainList = column(1 - ROWS.ColumnWidth, LOOK.GainTitle, LOOK.GainColor)
+	jobsTitle = text(
+		panel.Content,
+		UDim2.fromScale(0, ROWS.JobsTitleY),
+		UDim2.fromScale(ROWS.JobsWidth, ROWS.HeadingHeight),
+		THEME.Colors.TextDark
+	)
+	for index = 1, LOOK.MaxJobs do
+		jobRows[index] = buildJobRow(index)
+	end
+	gainList =
+		sideList(LOOK.GainTitle, LOOK.GainColor, ROWS.GainY, ROWS.GainListY, ROWS.GainListHeight)
+	loseList =
+		sideList(LOOK.LoseTitle, LOOK.LoseColor, ROWS.LoseY, ROWS.LoseListY, ROWS.LoseListHeight)
 
 	local keep = text(
 		panel.Content,
@@ -176,7 +288,7 @@ local function build()
 	hud.Name = "RebirthHud"
 	hud.ResetOnSpawn = false
 	hud.DisplayOrder = LOOK.HudOrder
-	Button.new({
+	hudButton = Button.new({
 		Text = LOOK.ButtonText,
 		Color = LOOK.ButtonColor,
 		Size = LOOK.ButtonSize,
@@ -201,11 +313,20 @@ function RebirthController.start()
 			creatureCount = #delta.creatures
 			refresh()
 		end
+		if delta.rebirthJobs then
+			progress = delta.rebirthJobs
+			refresh()
+			refreshHud()
+		end
 	end)
 	local player = Players.LocalPlayer
 	for _, name in { "Cash", "Rebirths", Config.Speed.TierAttribute } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
+	for _, name in { "Cash", "Rebirths" } do
+		player:GetAttributeChangedSignal(name):Connect(refreshHud)
+	end
+	task.spawn(JobMarkers.run)
 end
 
 return RebirthController

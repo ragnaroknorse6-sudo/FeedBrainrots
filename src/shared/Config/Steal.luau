@@ -1,6 +1,6 @@
 --!strict
 -- Sky raids (steps X1, 2.9a-e, 7.1d): a thief holds E on another player's
--- creature, carries it at 60% speed, and delivers it to their own collect pad
+-- creature, carries it slowly (60% speed, or more with Carry Speed), and delivers it to their own collect pad
 -- before the timer runs out. Falling, dying, leaving, the owner touching the
 -- thief, or the timer, send it home. Server: StealService. Client:
 -- StealController. All numbers are placeholders to tune.

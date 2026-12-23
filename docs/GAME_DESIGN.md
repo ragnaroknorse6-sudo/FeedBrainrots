@@ -345,7 +345,7 @@ At a cash goal, players can rebirth. They lose cash, creatures and upgrades but 
 
 |Rebirth|Cash needed|Permanent income mult|Reward|
 |---|---|---|---|
-|1|1M|1.5x|+2 starting slots|
+|1|5M + jobs (Config.RebirthJobs)|1.5x|+2 starting slots|
 |2|10M|2x|Neon base skin|
 |3|100M|3x|Exclusive creature|
 |Each after|10x previous|+1x|New title|

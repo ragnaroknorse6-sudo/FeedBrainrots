@@ -70,6 +70,19 @@ export type RebirthDef = {
 	title: string?,
 }
 
+-- One job before a rebirth (Config.RebirthJobs). `type` and `tag` work as in
+-- QuestDef.
+export type RebirthJob = {
+	id: string, -- unique in its list; saved
+	type: QuestType,
+	target: number,
+	tag: string?,
+	text: string,
+}
+
+-- `reward` is paid once, when its last job is done.
+export type RebirthChapter = { name: string, jobs: { RebirthJob }, reward: Reward }
+
 -- Rebirth (client -> server). `from` is the rebirth count the player saw, so
 -- a repeated message can't rebirth twice.
 export type RebirthPayload = {
@@ -449,6 +462,7 @@ export type QuestType =
 	| "Defend"
 	| "BossHit"
 	| "Spin"
+	| "Visit" -- rebirth jobs only; tag = a Config.Places key
 
 export type QuestDef = {
 	id: string,
@@ -476,6 +490,7 @@ export type PlayerData = {
 	gems: number, -- premium currency: bought with Robux, a slow free drip in play
 	tearTokens: number, -- earned when robbed; buys Goo Traps and Decoys (X2)
 	rebirths: number,
+	rebirthJobs: { [string]: number }, -- job id -> count, for the next rebirth
 	creatures: { CreatureRecord },
 	stash: { CreatureRecord }, -- popped while the base was full; slot = 0
 	capsules: { CapsuleRecord }, -- unopened, in the base's bag
@@ -555,6 +570,7 @@ export type ClientState = {
 	boosts: { [string]: number },
 	login: LoginState,
 	offline: OfflineCash,
+	rebirthJobs: { [string]: number },
 	tutorialStep: number,
 	passes: { [string]: boolean },
 }
@@ -571,6 +587,7 @@ export type ClientStateKey =
 	| "boosts"
 	| "login"
 	| "offline"
+	| "rebirthJobs"
 	| "tutorialStep"
 	| "passes"
 	| "owned"

@@ -27,6 +27,7 @@ local Login = require(ReplicatedStorage.Shared.Math.Login)
 local Pricing = require(ReplicatedStorage.Shared.Math.Pricing)
 local Quests = require(ReplicatedStorage.Shared.Math.Quests)
 local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
+local RebirthJobs = require(ReplicatedStorage.Shared.Math.RebirthJobs)
 local Receipts = require(ReplicatedStorage.Shared.Math.Receipts)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Spin = require(ReplicatedStorage.Shared.Math.Spin)
@@ -675,6 +676,22 @@ function DataService.claimQuest(player: Player, weekly: boolean, id: string): bo
 end
 
 -- Studio testing only: fills every quest's bar.
+-- Counts an event towards the open chapter of rebirth jobs. Returns whether
+-- anything changed and the jobs it finished.
+function DataService.addRebirthJobProgress(
+	player: Player,
+	kind: Types.QuestType,
+	amount: number,
+	tag: string?
+): (boolean, { Types.RebirthJob })
+	local data = DataService.getData(player)
+	local chapters = if data then Config.RebirthJobs[data.rebirths + 1] else nil
+	if data == nil or chapters == nil or not isValidAmount(amount) then
+		return false, {}
+	end
+	return RebirthJobs.apply(chapters, data.rebirthJobs, kind, amount, tag)
+end
+
 function DataService.debugFinishQuests(player: Player)
 	local data = DataService.getData(player)
 	if data == nil or not RunService:IsStudio() then
@@ -997,6 +1014,9 @@ function DataService.rebirth(player: Player): boolean
 	if data == nil or row == nil or data.cash < row.cash then
 		return false
 	end
+	if RebirthJobs.current(Config.RebirthJobs[data.rebirths + 1], data.rebirthJobs) ~= nil then
+		return false
+	end
 	local ladder = Config.Speed.Ladder
 	local paidTier = 0
 	for tier = 1, ladder.Count do
@@ -1020,6 +1040,7 @@ function DataService.rebirth(player: Player): boolean
 	end
 	data.speedTier = Rebirth.keptTier(data.speedTier, ladder.RebirthKeep, paidTier)
 	data.rebirths += 1
+	table.clear(data.rebirthJobs)
 	DataService.CashChanged:Fire(player, data.cash)
 	DataService.SpeedChanged:Fire(player)
 	return true

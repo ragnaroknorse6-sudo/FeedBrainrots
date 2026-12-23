@@ -19,7 +19,7 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 12
+PlayerSchema.VERSION = 13
 
 -- MIGRATIONS[v] upgrades a profile from version v to v + 1.
 PlayerSchema.MIGRATIONS = {
@@ -31,6 +31,11 @@ PlayerSchema.MIGRATIONS = {
 	-- v2 -> v3 (E1): total play time, for the free-Gems curve.
 	[2] = function(data: any)
 		data.playtime.totalSeconds = data.playtime.totalSeconds or 0
+		return data
+	end,
+	-- v12 -> v13: progress on the jobs before the next rebirth.
+	[12] = function(data: any)
+		data.rebirthJobs = data.rebirthJobs or {}
 		return data
 	end,
 	-- v11 -> v12: cosmetics.jetpack. Optional: nil flies the best one owned.
@@ -112,6 +117,7 @@ local DEFAULTS: PlayerData = deepFreeze({
 	speedPoints = 0,
 	speedTier = 0,
 	rebirths = 0,
+	rebirthJobs = {},
 	creatures = {},
 	stash = {},
 	capsules = {},

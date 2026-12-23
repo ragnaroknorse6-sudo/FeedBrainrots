@@ -10,11 +10,14 @@ return function(t: any)
 	local expect = t.expect
 
 	t.test("Config.Rebirths keeps the design table and its growth rule", function()
-		expect.equal(ROWS[1].cash, 1_000_000)
+		expect.equal(ROWS[1].cash, 5_000_000)
 		expect.equal(ROWS[1].incomeMult, 1.5)
 		expect.equal(ROWS[2].incomeMult, 2)
 		expect.equal(ROWS[3].incomeMult, 3)
 		for index = 2, #ROWS do
+			expect.truthy(ROWS[index].cash > ROWS[index - 1].cash)
+		end
+		for index = 5, #ROWS do
 			expect.near(ROWS[index].cash / ROWS[index - 1].cash, 10)
 		end
 		for index = 4, #ROWS do
