@@ -19,7 +19,6 @@ local PROMPT = STEAL.Prompt
 local ROAM = Config.Plot.Roam
 local CARRY = Config.Carry
 local REVENGE = Config.Defence.Revenge
-local DECOY_TAG = Config.Defence.Decoy.Tag
 local REFRESH_SECONDS = 1
 
 type Tracked = { prompt: ProximityPrompt, model: Model }
@@ -123,12 +122,6 @@ function StealController.start()
 	CollectionService:GetInstanceAddedSignal(ROAM.Tag):Connect(track)
 	CollectionService:GetInstanceRemovedSignal(ROAM.Tag):Connect(untrack)
 	for _, instance in CollectionService:GetTagged(ROAM.Tag) do
-		track(instance)
-	end
-	-- Decoy Creatures (X2) get the same prompt; the server knows they are fake.
-	CollectionService:GetInstanceAddedSignal(DECOY_TAG):Connect(track)
-	CollectionService:GetInstanceRemovedSignal(DECOY_TAG):Connect(untrack)
-	for _, instance in CollectionService:GetTagged(DECOY_TAG) do
 		track(instance)
 	end
 

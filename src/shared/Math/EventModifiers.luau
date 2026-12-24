@@ -94,7 +94,15 @@ end
 
 -- `entries` with the rarer ones' weights x `mult` (Server Luck, 5.2).
 function EventModifiers.withLuck<T>(entries: { T }, mult: number): { T }
-	local hit = luckCache[entries]
+	if mult == 1 then
+		return entries
+	end
+	local byMult = luckCache[entries]
+	if byMult == nil then
+		byMult = {}
+		luckCache[entries] = byMult
+	end
+	local hit = byMult[mult]
 	if hit == nil then
 		hit = {}
 		for _, entry in entries do
@@ -104,7 +112,7 @@ function EventModifiers.withLuck<T>(entries: { T }, mult: number): { T }
 			end
 			table.insert(hit, copy)
 		end
-		luckCache[entries] = hit
+		byMult[mult] = hit
 	end
 	return hit :: any
 end

@@ -14,10 +14,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
 local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Net = require(ReplicatedStorage.Shared.Net)
-local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Steal = require(ReplicatedStorage.Shared.Math.Steal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CarryService = require(ServerScriptService.Server.Services.CarryService)
@@ -29,12 +27,10 @@ local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 
 local STEAL = Config.Steal
-local ROAM = Config.Plot.Roam
 local CARRY = Config.Carry
 local BEACON = STEAL.Beacon
 local TIME = STEAL.CarryTime
 local TOUCH_CHECK_SECONDS = 0.2
-local CREATURE_BODY_HEIGHT = 2 -- studs above the ground point, for distance checks
 local FULL_WARNING_SECONDS = 5
 
 type Active = {
@@ -63,18 +59,6 @@ local function rootOf(player: Player): BasePart?
 		return root
 	end
 	return nil
-end
-
--- Where a base creature is right now, worked out from its roam seed (clients
--- walk it from the same numbers), or nil.
-local function creaturePosition(model: Model): Vector3?
-	local seed = model:GetAttribute(ROAM.SeedAttribute)
-	local origin = model:GetAttribute(ROAM.OriginAttribute)
-	if typeof(seed) ~= "number" or typeof(origin) ~= "CFrame" then
-		return nil
-	end
-	local x, z = RoamPath.sample(CreatureRoam.params, seed, Workspace:GetServerTimeNow())
-	return (origin * CFrame.new(x, CREATURE_BODY_HEIGHT, z)).Position
 end
 
 local function alertVictim(victim: Player, thief: Player, creatureId: string)
@@ -282,7 +266,7 @@ local function trySteal(thief: Player, victimId: number, uid: string)
 			record = candidate
 		end
 	end
-	local position = creaturePosition(model)
+	local position = PlotService.creaturePosition(model)
 	if record == nil or position == nil then
 		return
 	end

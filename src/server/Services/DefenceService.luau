@@ -12,7 +12,7 @@
 --     requires StealService.
 -- Every number is in Config.Defence.
 
-local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -38,18 +38,18 @@ local PLOT_HEIGHT_MARGIN = 20 -- studs above the plot's box that still count as 
 local GROUND_PROBE = 30
 
 type Placed = { owner: Player, part: BasePart, model: Instance, expiresAt: number }
+type Decoy = { owner: Player, model: Model, expiresAt: number }
 type Mark = { untilTime: number, gui: BillboardGui? }
 
 local DefenceService = {}
 
 local folder: Folder
 local traps: { Placed } = {}
-local decoys: { [string]: Placed } = {} -- uid -> decoy
+local decoys: { [string]: Decoy } = {} -- uid -> decoy
 local swingReadyAt: { [Player]: number } = {}
 local marks: { [Player]: Mark } = {} -- thief -> mark
 local rights: { [Player]: { [number]: number } } = {} -- victim -> thief UserId -> until (server time)
 local boosted: { [Player]: boolean } = {}
-local decoyCount = 0
 
 -- Helpers ----------------------------------------------------------------------
 
@@ -198,7 +198,7 @@ end
 
 -- Traps and decoys ----------------------------------------------------------------
 
-local function countFor(owner: Player, list: { [any]: Placed }): number
+local function countFor(owner: Player, list: { [any]: any }): number
 	local n = 0
 	for _, placed in list do
 		if placed.owner == owner then
@@ -236,40 +236,15 @@ local function placeTrap(owner: Player, ground: Vector3)
 	})
 end
 
--- ModelId 0: placeholder ball. Tagged so StealController shows a steal prompt.
-local function placeDecoy(owner: Player, ground: Vector3)
-	decoyCount += 1
-	local uid = `{DECOY.UidPrefix}{decoyCount}`
-	local model = Instance.new("Model")
-	model.Name = DECOY.Name
-	local body = Instance.new("Part")
-	body.Name = "Body"
-	body.Shape = Enum.PartType.Ball
-	body.Size = DECOY.Size
-	body.Color = DECOY.Color
-	body.Material = Enum.Material.SmoothPlastic
-	body.Anchored = true
-	body.CanCollide = false
-	body.CFrame = CFrame.new(ground + Vector3.new(0, DECOY.Size.Y / 2, 0))
-	body.Parent = model
-	model.PrimaryPart = body
-	model:SetAttribute("Uid", uid)
-	model:SetAttribute("OwnerUserId", owner.UserId)
-	model:SetAttribute(DECOY.Attribute, true)
-	-- Inside the plot (like real creatures), so the client reads the plot's
-	-- lock and protection from model.Parent.Parent.
-	local plot = PlotService.getPlot(owner)
-	local holder = if plot then plot:FindFirstChild(DECOY.FolderName) else nil
-	if plot and holder == nil then
-		local newHolder = Instance.new("Folder")
-		newHolder.Name = DECOY.FolderName
-		newHolder.Parent = plot
-		holder = newHolder
+-- False, placing nothing, with no creature to copy.
+local function placeDecoy(owner: Player): boolean
+	local uid = HttpService:GenerateGUID(false) -- like a real creature's
+	local model = PlotService.addDecoy(owner, uid)
+	if model == nil then
+		return false
 	end
-	model.Parent = holder or folder
-	CollectionService:AddTag(model, DECOY.Tag)
-	decoys[uid] =
-		{ owner = owner, part = body, model = model, expiresAt = os.clock() + DECOY.LifeSeconds }
+	decoys[uid] = { owner = owner, model = model, expiresAt = os.clock() + DECOY.LifeSeconds }
+	return true
 end
 
 local ACTIONS: { [string]: boolean } = { trap = true, decoy = true }
@@ -297,30 +272,40 @@ local function onAction(player: Player, payload: any)
 		toast(player, `You already have {max} placed.`)
 		return
 	end
+	local data = DataService.getData(player)
+	if not isTrap and (data == nil or #data.creatures == 0) then
+		toast(player, "You need a creature for the decoy to copy.")
+		return
+	end
 	if not DataService.trySpendTearTokens(player, cost) then
 		toast(player, `Needs {cost} Tear Tokens. You earn them when you are robbed.`)
 		return
 	end
-	local ground = groundAt(root)
 	if isTrap then
-		placeTrap(player, ground)
+		placeTrap(player, groundAt(root))
+	elseif placeDecoy(player) then
+		toast(player, DECOY.PlacedText)
 	else
-		placeDecoy(player, ground)
+		DataService.addTearTokens(player, cost)
 	end
 end
 
 -- Called by StealService for every steal. Returns true if `uid` was a decoy
 -- (the steal is used up on it: nothing real is taken).
 function DefenceService.tryDecoy(thief: Player, victimId: number, uid: string): boolean
-	if string.sub(uid, 1, #DECOY.UidPrefix) ~= DECOY.UidPrefix then
+	local decoy = decoys[uid]
+	if decoy == nil then
 		return false
 	end
-	local decoy = decoys[uid]
 	local root = rootOf(thief)
-	if decoy == nil or decoy.owner.UserId ~= victimId or decoy.owner == thief or root == nil then
+	if decoy.owner.UserId ~= victimId or decoy.owner == thief or root == nil then
 		return true
 	end
-	if not Steal.inRange(root.Position, decoy.part.Position, STEAL.Range, STEAL.ServerMargin) then
+	local position = PlotService.creaturePosition(decoy.model)
+	if
+		position == nil
+		or not Steal.inRange(root.Position, position, STEAL.Range, STEAL.ServerMargin)
+	then
 		return true
 	end
 	decoys[uid] = nil

@@ -43,12 +43,14 @@ local function getPlayer(name: string): AudioPlayer?
 	return player
 end
 
-function UiSound.play(name: string?)
+-- `speed` above 1 also raises the pitch.
+function UiSound.play(name: string?, speed: number?)
 	if name == nil then
 		return
 	end
 	local player = getPlayer(name)
 	if player then
+		player.PlaybackSpeed = speed or 1
 		player.TimePosition = 0
 		player:Play()
 	end

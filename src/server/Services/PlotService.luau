@@ -63,6 +63,7 @@ local WORTH_TABLES: Income.Tables = { -- to compare a player's own creatures
 }
 
 local CREATURE_MODELS_FOLDER = "Creatures" -- in ServerStorage
+local CREATURE_BODY_HEIGHT = 2 -- studs above the ground point, for distance checks
 local PLACEHOLDER_CREATURE_SIZE = Vector3.new(3, 3, 3)
 
 type PlotState = {
@@ -602,6 +603,48 @@ end
 
 function PlotService.isLocked(uid: string): boolean
 	return locked[uid] == true
+end
+
+-- Where a base creature is right now, worked out from its roam seed (clients
+-- walk it from the same numbers), or nil.
+function PlotService.creaturePosition(model: Model): Vector3?
+	local seed = model:GetAttribute(ROAM.SeedAttribute)
+	local origin = model:GetAttribute(ROAM.OriginAttribute)
+	if typeof(seed) ~= "number" or typeof(origin) ~= "CFrame" then
+		return nil
+	end
+	local x, z = RoamPath.sample(CreatureRoam.params, seed, Workspace:GetServerTimeNow())
+	return (origin * CFrame.new(x, CREATURE_BODY_HEIGHT, z)).Position
+end
+
+-- Adds a decoy (X2): a copy of the player's rarest creature that walks their
+-- base like a real one, but is in nobody's save. Only the server knows `uid` is
+-- fake. nil if they have no creature to copy.
+function PlotService.addDecoy(player: Player, uid: string): Model?
+	local state, data = plots[player], DataService.getData(player)
+	if state == nil or data == nil then
+		return nil
+	end
+	local best: CreatureRecord? = nil
+	local bestOrder = -1
+	for _, record in data.creatures do
+		local def = Config.Creatures[record.id]
+		local order = if def then Config.Rarities[def.rarity].order else -1
+		if order > bestOrder then
+			best, bestOrder = record, order
+		end
+	end
+	if best == nil then
+		return nil
+	end
+	local copy = table.clone(best)
+	copy.uid = uid
+	local model = buildCreatureModel(copy, player.UserId)
+	if model then
+		setRoaming(state, model)
+		model.Parent = state.creatureFolder
+	end
+	return model
 end
 
 -- The model of one of the player's base creatures, or nil.

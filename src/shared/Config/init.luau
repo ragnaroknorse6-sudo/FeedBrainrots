@@ -32,6 +32,7 @@ local Config = {
 	Mutations = require(script.Mutations),
 	MutationFx = require(script.MutationFx),
 	Pop = require(script.Pop),
+	Luck = require(script.Luck),
 	Capsule = require(script.Capsule),
 	Hatch = require(script.Hatch),
 	Carry = require(script.Carry),

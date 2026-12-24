@@ -14,5 +14,8 @@ return function(t: any)
 		expect.equal(lucky[1].weight, 10)
 		expect.equal(lucky[2].weight, 8)
 		expect.equal(list[2].weight, 4)
+		-- Another luck on the same list isn't mixed up with the first.
+		expect.equal(EventModifiers.withLuck(list, 3)[2].weight, 12)
+		expect.equal(EventModifiers.withLuck(list, 2)[2].weight, 8)
 	end)
 end

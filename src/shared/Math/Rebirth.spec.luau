@@ -10,7 +10,7 @@ return function(t: any)
 	local expect = t.expect
 
 	t.test("Config.Rebirths keeps the design table and its growth rule", function()
-		expect.equal(ROWS[1].cash, 5_000_000)
+		expect.equal(ROWS[1].cash, 25_000_000)
 		expect.equal(ROWS[1].incomeMult, 1.5)
 		expect.equal(ROWS[2].incomeMult, 2)
 		expect.equal(ROWS[3].incomeMult, 3)

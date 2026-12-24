@@ -68,6 +68,7 @@ export type ServerToClient =
 	| "ShotResult"
 	| "ArrowShot"
 	| "PopReveal"
+	| "LuckState"
 	| "CapsuleSpawned"
 	| "CapsuleRemoved"
 	| "Knockback"
@@ -131,6 +132,7 @@ local SERVER_TO_CLIENT: { ServerToClient } = {
 	"ShotResult",
 	"ArrowShot",
 	"PopReveal",
+	"LuckState",
 	"CapsuleSpawned",
 	"CapsuleRemoved",
 	"Knockback",

@@ -345,6 +345,16 @@ export type PopRevealPayload = {
 	stashCount: number,
 }
 
+-- LuckState (server -> popper): their luck after a pop (Config.Luck).
+export type LuckStatePayload = {
+	streak: number, -- pops in a row
+	mult: number, -- luck from the streak alone
+	endsAt: number, -- server time the streak runs out
+	untilLucky: number, -- 1 = the next pop is guaranteed
+	lucky: boolean, -- this pop was
+	position: Vector3, -- of the bubble
+}
+
 -- CapsuleSpawned (server -> clients): a mystery capsule. Never its contents.
 export type CapsuleSpawnedPayload = {
 	id: number,

@@ -12,6 +12,8 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
+local Availability = require(ReplicatedStorage.Shared.Math.Availability)
+local Luck = require(ReplicatedStorage.Shared.Math.Luck)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BubbleController = require(script.Parent.BubbleController)
@@ -229,6 +231,22 @@ local function onPopped(_: number, position: Vector3)
 	play("BubblePop")
 end
 
+-- "1 in 67": how rare the creature is at the normal odds.
+local function oddsText(def: Types.CreatureDef, mutationChance: number?): string?
+	local total, count, now = 0, 0, os.time()
+	for _, row in Config.Rarities do
+		total += row.spawnWeight
+	end
+	for _, other in Config.Creatures do
+		if other.rarity == def.rarity and Availability.isOpen(other, now) then
+			count += 1
+		end
+	end
+	local weight = Config.Rarities[def.rarity].spawnWeight
+	local oneIn = Luck.oneIn(weight, total, count, mutationChance)
+	return if oneIn then `1 in {Format.abbreviate(oneIn)}` else nil
+end
+
 local function onReveal(payload: Types.PopRevealPayload)
 	local def = Config.Creatures[payload.creatureId]
 	local rarity = Config.Rarities[payload.rarity :: Types.RarityId]
@@ -242,7 +260,9 @@ local function onReveal(payload: Types.PopRevealPayload)
 	reveal.BackgroundColor3 = rarity.color
 	title.Text = def.displayName
 	title.TextColor3 = rarity.color
-	subtitle.Text = if mutation then `{rarity.displayName} - {mutation}` else rarity.displayName
+	local odds = oddsText(def, if boost then boost.chance else nil)
+	subtitle.Text = (if mutation then `{rarity.displayName} - {mutation}` else rarity.displayName)
+		.. (if odds then ` - {odds}` else "")
 	local mutationColor = if mutation then (FX.MutationColors :: any)[mutation] else nil
 	subtitle.TextColor3 = mutationColor or Color3.new(1, 1, 1)
 	note.Text = if payload.stashed

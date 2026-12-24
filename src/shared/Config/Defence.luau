@@ -44,20 +44,13 @@ return {
 		StuckAttribute = "GooStuckUntil", -- on the character, server time
 	},
 
-	-- Decoy Creature: a fake creature in your plot. A thief who steals it gets
-	-- stuck in goo instead and is told it was a decoy.
+	-- Decoy Creature: a fake copy of your rarest creature that walks your base. A
+	-- thief who steals it gets stuck in goo instead and is told it was a decoy.
 	Decoy = {
 		Cost = 4, -- Tear Tokens
 		MaxPerPlot = 2,
 		LifeSeconds = 900,
-		ModelId = 0, -- placeholder: a ball with a face colour
-		Size = Vector3.new(3, 3, 3),
-		Color = Color3.fromRGB(255, 200, 60),
-		Name = "Mystery Brainrot", -- what the steal prompt shows
-		UidPrefix = "decoy:",
-		Attribute = "Decoy", -- true on decoy models
-		Tag = "DecoyCreature", -- StealController puts a steal prompt on these too
-		FolderName = "Decoys", -- inside the owner's plot
+		PlacedText = "Decoy placed! It looks just like your rarest creature.",
 	},
 
 	-- Revenge Mark: after a successful raid the thief is marked for

@@ -57,6 +57,7 @@ local CapsuleService = require(ServerScriptService.Server.Services.CapsuleServic
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
 local DebugService = require(ServerScriptService.Server.Services.DebugService)
+local LuckService = require(ServerScriptService.Server.Services.LuckService)
 local MapService = require(ServerScriptService.Server.Services.MapService)
 local Moments = require(ServerScriptService.Server.Services.Moments)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
@@ -148,14 +149,15 @@ local function buildEntries()
 	entries = built
 end
 
--- What this moment's bubbles roll from: the running event, then Server Luck.
-local function currentEntries(): { BubbleRoll.Entry }
+-- What this moment's bubbles roll from: the running event, then Server Luck
+-- times `luck` (LuckService).
+local function currentEntries(luck: number): { BubbleRoll.Entry }
 	local list = EventModifiers.rarityEntries(entries, EventModifiers.current())
 	local luckUntil = ReplicatedStorage:GetAttribute(LUCK.LuckAttribute)
 	if typeof(luckUntil) == "number" and luckUntil > Workspace:GetServerTimeNow() then
-		return EventModifiers.withLuck(list, LUCK.LuckMult)
+		luck *= LUCK.LuckMult
 	end
-	return list
+	return EventModifiers.withLuck(list, luck)
 end
 
 local function buildSkins()
@@ -297,7 +299,8 @@ local function spawnBubble(generator: Generator, spawnTime: number)
 		end
 	end
 	local forced: string? = DebugService.takeForcedRarity()
-	local spawn = BubbleRoll.spawn(rng, currentEntries(), Config.Pop, skinIds, aurasAlive, forced)
+	local entriesNow = currentEntries(LuckService.serverMult())
+	local spawn = BubbleRoll.spawn(rng, entriesNow, Config.Pop, skinIds, aurasAlive, forced)
 	nextBubbleId += 1
 	local origin = generator.nozzle.WorldCFrame
 	local payload = BubbleRoll.payload(spawn, nextBubbleId, generator.id, spawnTime, origin)
@@ -464,13 +467,14 @@ function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 		if bubble.payload.id ~= bubbleId then
 			continue
 		end
+		local lucky = LuckService.isLucky(player)
 		local result = BubbleRoll.pop(
 			rng,
-			currentEntries(),
+			currentEntries(LuckService.playerMult(player)),
 			Config.Pop,
 			EventModifiers.mutations(Config.Mutations, currentEventId()),
 			bubble.rarity,
-			data.pity
+			if lucky then Config.Pop.PityPops - 1 else data.pity
 		)
 		live[index] = live[#live]
 		live[#live] = nil
@@ -478,12 +482,9 @@ function BubbleService.pop(player: Player, bubbleId: number): BubbleRoll.Pop?
 		QuestEvents.report(player, "Pop", 1, result.rarity)
 		Net.fireAll("BubblePopped", { id = bubbleId })
 		local age = Workspace:GetServerTimeNow() - bubble.payload.spawnTime
-		CapsuleService.spawn(
-			player,
-			result,
-			BubblePath.positionAt(bubble.launch, BUBBLES.Path, age),
-			bubble.payload.origin.Position
-		)
+		local position = BubblePath.positionAt(bubble.launch, BUBBLES.Path, age)
+		LuckService.popped(player, position, lucky)
+		CapsuleService.spawn(player, result, position, bubble.payload.origin.Position)
 		return result
 	end
 	return nil

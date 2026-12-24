@@ -1,8 +1,8 @@
 --!strict
 -- The jobs before each rebirth, on top of its cash (Config.Rebirths). They come
 -- in chapters: only the open chapter counts, and finishing it opens the next.
--- Tuned for a first rebirth in about an hour of play (simulated: $5M takes 40
--- to 48 minutes, and the jobs add the trips). Later rebirths ask for more.
+-- Tuned for a first rebirth in about an hour of play (simulated: $25M takes 43
+-- to 64 minutes, without the jobs). Later rebirths ask for more.
 --
 -- Every job can be done alone on an empty server: no steals, boss or luck-only
 -- jobs. No bought foods either until the island that sells them exists.

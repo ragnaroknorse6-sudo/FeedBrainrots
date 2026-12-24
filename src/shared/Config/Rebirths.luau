@@ -14,7 +14,7 @@
 local Types = require(script.Parent.Parent.Types)
 
 local COST_GROWTH = 10
-local COST_FIRST = 1_000_000_000 -- row 4
+local COST_FIRST = 2_000_000_000 -- row 4
 local MULT_STEP = 1
 local TITLES = {
 	"Sky Snacker",
@@ -27,11 +27,11 @@ local TITLES = {
 }
 
 local Rebirths: { [number]: Types.RebirthDef } = {
-	{ cash = 5_000_000, incomeMult = 1.5, slots = 2 },
-	{ cash = 25_000_000, incomeMult = 2, slots = 0, baseSkin = "Neon" },
+	{ cash = 25_000_000, incomeMult = 1.5, slots = 2 },
+	{ cash = 125_000_000, incomeMult = 2, slots = 0, baseSkin = "Neon" },
 	-- TODO: set creatureId once the exclusive creature exists in Config.Creatures.
 	{
-		cash = 150_000_000,
+		cash = 750_000_000,
 		incomeMult = 3,
 		slots = 0,
 		creatureId = "",
