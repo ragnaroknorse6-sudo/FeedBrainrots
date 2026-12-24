@@ -4,7 +4,7 @@
 
 return {
 	Version = "0.9.0",
-	Title = "WHAT'S NEW",
+	Title = "What's new",
 	Entries = {
 		{
 			version = "0.9.0",

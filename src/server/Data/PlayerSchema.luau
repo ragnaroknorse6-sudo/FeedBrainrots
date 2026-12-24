@@ -19,7 +19,7 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 13
+PlayerSchema.VERSION = 16
 
 -- MIGRATIONS[v] upgrades a profile from version v to v + 1.
 PlayerSchema.MIGRATIONS = {
@@ -31,6 +31,26 @@ PlayerSchema.MIGRATIONS = {
 	-- v2 -> v3 (E1): total play time, for the free-Gems curve.
 	[2] = function(data: any)
 		data.playtime.totalSeconds = data.playtime.totalSeconds or 0
+		return data
+	end,
+	-- v15 -> v16 (DU2): duel XP matches today. Creatures also get restUntil,
+	-- which is optional, so old ones are ready to fight.
+	[15] = function(data: any)
+		data.duel = data.duel or { xpDay = 0, xpMatches = 0 }
+		return data
+	end,
+	-- v14 -> v15: orders filled this period.
+	[14] = function(data: any)
+		data.orders = data.orders or { period = 0, done = {} }
+		return data
+	end,
+	-- v13 -> v14: rebirth skills, expeditions and auto-sell.
+	[13] = function(data: any)
+		data.mastery = data.mastery or {}
+		data.expeditions = data.expeditions or {}
+		for _, key in { "autoSellCommon", "autoSellUncommon" } do
+			data.settings[key] = data.settings[key] or false
+		end
 		return data
 	end,
 	-- v12 -> v13: progress on the jobs before the next rebirth.
@@ -118,6 +138,9 @@ local DEFAULTS: PlayerData = deepFreeze({
 	speedTier = 0,
 	rebirths = 0,
 	rebirthJobs = {},
+	mastery = {},
+	expeditions = {},
+	orders = { period = 0, done = {} },
 	creatures = {},
 	stash = {},
 	capsules = {},
@@ -146,7 +169,23 @@ local DEFAULTS: PlayerData = deepFreeze({
 	owned = {},
 	cosmetics = { trail = "", skins = {} },
 	weapon = Config.Weapons.Default,
-	settings = { music = true, sfx = true, lowGraphics = false, hideAnnouncements = false },
+	settings = {
+		music = true,
+		sfx = true,
+		lowGraphics = false,
+		hideAnnouncements = false,
+		hudQuests = false,
+		hudPlot = false,
+		hudBoosts = false,
+		hudWave = false,
+		hudEvent = false,
+		hudSpeed = false,
+		hudTears = false,
+		hudLuck = true,
+		hudMap = true,
+		autoSellCommon = false,
+		autoSellUncommon = false,
+	},
 	redeemedCodes = {},
 	processedPurchases = {},
 	robuxIntent = { id = "", productId = 0, at = 0 },
@@ -157,6 +196,7 @@ local DEFAULTS: PlayerData = deepFreeze({
 		lastSeenVersion = "",
 	},
 	perks = { starterBought = false, vipDay = 0, premiumDay = 0, weeklyPaid = 0 },
+	duel = { xpDay = 0, xpMatches = 0 },
 	firstJoin = 0,
 })
 

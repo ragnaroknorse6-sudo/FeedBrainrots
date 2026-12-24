@@ -1,0 +1,4 @@
+const fs=require('fs'),F='C:/Users/Krishive/AppData/Local/Roblox/Versions/version-9ac8595712b447a7/content/fonts/',b=f=>fs.readFileSync(F+f).toString('base64');
+const L=fs.readFileSync('C:/Users/Krishive/Downloads/FeedBrainrots/src/shared/Config/IslandLayout.luau','utf8');const R=n=>JSON.stringify(L.slice(L.indexOf(n)).match(/Radii = \{([^}]*)\}/)[1].split(',').map(x=>x.trim()).filter(Boolean).map(Number));
+let h=fs.readFileSync('page.html','utf8').replace('/*FONTS*/',()=>`@font-face{font-family:Round;src:url(data:font/ttf;base64,${b('FredokaOne-Regular.ttf')})}@font-face{font-family:Small;src:url(data:font/otf;base64,${b('BuilderSans-Bold.otf')})}`).replace('/*RADII*/',()=>`const RB=${R('Main_World')},RA=${R('Floating_Island_A')},RI=${R('Floating_Island_B')};`).replace('/*CODE*/',()=>fs.readFileSync('art.js','utf8')+fs.readFileSync('app.js','utf8'));
+fs.writeFileSync('C:/Users/Krishive/Downloads/FeedBrainrots/ui/Calm_UI.html',h);

@@ -223,6 +223,33 @@ Order: 0, B1-B3, C1-C4, 2.8 and 4.2a, E1-E3, J1, S1-S2, X1-X2, then the rest.
 
 **Dependencies:** C2 and C3 need B2 (server path) and B3 (roll at pop). E1 needs income (2.8). J1 and E3 need E1. S2 needs E1 and only stores the rebirth rule until 2.13. X2 needs X1.
 
+### Retention mechanics (added 2026-12-24)
+
+From the economy review. Models, animations, sounds and effects these need are
+listed in docs/ASSETS_NEEDED.md; the code uses stand-ins until they exist.
+
+| # | Step | Status |
+|---|---|---|
+| R1 | Fuse 3 of one creature into a Golden one | Done, solo playtest |
+| R2 | Pops speed up eggs | Done, solo playtest |
+| R3 | Top poppers win Gems at Luck Fever | Done, solo playtest |
+| R4 | Rebirth skill tree: tokens per rebirth, kept for good | Code done, solo playtest and a real save passed; two players and phones untested |
+| R5 | Auto-sell hatched Commons and Uncommons on a full base | Code done, solo playtest and a real save passed; two players and phones untested |
+| R6 | Expeditions: stashed creatures go away and bring back loot | Code done, solo playtest and a real save passed; two players and phones untested |
+| R7 | Element team bonuses | Code done, solo playtest; two players and phones untested |
+| R8 | Travelling merchant | Code done, solo playtest; needs a model |
+| R9 | Exclusive boss, rebirth 3 and monthly creatures | Planned, needs models |
+| R13 | Creature of the Hour | Done, tested with two players, live in v398 |
+| R14 | Orders for spare creatures | Done, tested with two players, live in v398 |
+| R15 | Wanted: bounty on repeat thieves | Done, tested with two players, live in v414 |
+| R10 | Creature hats and collars | Later, needs models |
+| R11 | Volcano, Ocean and Space islands | Later, needs models |
+| R12 | Guilds and a shared sanctuary | Later |
+
+Left out on purpose: bank interest (pays for not spending), trading (scams and
+item copying, competes with stealing), level 10 prestige (income already grows
+too fast).
+
 ---
 
 ## 7. Risks and handling

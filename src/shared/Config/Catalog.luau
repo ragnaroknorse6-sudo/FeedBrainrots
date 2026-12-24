@@ -154,5 +154,19 @@ for tier = 2, #INCUBATORS.counts do
 		requires = if tier > 2 then `{INCUBATORS.itemPrefix}{tier - 1}` else nil,
 	}
 end
+local CART = Upgrades.Cart
+for tier = 2, #CART.counts do
+	local id = `{CART.itemPrefix}{tier}`
+	Catalog[id] = {
+		id = id,
+		category = CART.category,
+		name = `Cart for {CART.counts[tier]}`,
+		rarity = CART.rarities[tier] :: any,
+		currency = "Cash",
+		price = CART.prices[tier],
+		limited = false,
+		requires = if tier > 2 then `{CART.itemPrefix}{tier - 1}` else nil,
+	}
+end
 
 return Catalog

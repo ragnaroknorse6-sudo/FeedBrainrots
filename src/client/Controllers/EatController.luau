@@ -12,6 +12,8 @@ local Workspace = game:GetService("Workspace")
 local UiSound = require(script.Parent.Parent.UI.UiSound)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local HudScale = require(script.Parent.Parent.UI.HudScale)
+local Kit = require(script.Parent.Parent.UI.Kit)
 
 local EAT = Config.Eat
 local HUD = EAT.Hud
@@ -189,32 +191,28 @@ function EatController.start()
 	button.Position = HUD.ButtonPosition
 	button.Size = UDim2.fromScale(HUD.ButtonScale, HUD.ButtonScale)
 	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	button.BackgroundColor3 = HUD.ButtonColor
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.Font = Enum.Font.FredokaOne
-	button.Text = HUD.ButtonText
+	button.Text = ""
 	button.TextScaled = true
 	button.Visible = false
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = button
+	Kit.touch(button, "eat")
 	button.Parent = gui
 	local touch = Instance.new("InputBinding")
 	touch.UIButton = button
 	touch.Parent = action
 
-	hint = Instance.new("TextLabel")
-	hint.AnchorPoint = Vector2.new(0.5, 1)
-	hint.Position = UDim2.new(0.5, 0, 1, -(FEED.Hud.Bottom + FEED.Hud.Size.Y.Offset))
-	hint.Size = FEED.Hud.Size
-	hint.BackgroundTransparency = 1
-	hint.Font = Enum.Font.FredokaOne
-	hint.TextSize = FEED.Hud.TextSize
-	hint.TextColor3 = FEED.Hud.TextColor
-	hint.TextStrokeTransparency = 0
+	hint = Kit.label(gui, UDim2.new(), HUD.HintSize, HUD.HintTextSize)
+	hint.TextXAlignment = Enum.TextXAlignment.Center
+	hint.BackgroundTransparency = 0
+	hint.BackgroundColor3 = Config.Hud.Colors.Card
 	hint.Text = HUD.Hint
 	hint.Visible = false
-	hint.Parent = gui
+	Kit.corner(hint)
+	HudScale.dock(hint, HUD.HintAbove)
 
 	context.Parent = ReplicatedStorage
 	gui.Parent = player:WaitForChild("PlayerGui")

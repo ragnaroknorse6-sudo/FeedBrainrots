@@ -21,6 +21,7 @@ export type ClientToServer =
 	| "EquipFood"
 	| "EatFood"
 	| "Dash"
+	| "Sprint"
 	| "BuyShopItem"
 	| "BuyGemPack"
 	| "EquipCosmetic"
@@ -28,6 +29,10 @@ export type ClientToServer =
 	| "BuySpeedTier"
 	| "StealIntent"
 	| "CreatureAction"
+	| "BuyMastery"
+	| "Expedition"
+	| "BuyMerchant"
+	| "FillOrder"
 	| "Rebirth"
 	| "ClaimLogin"
 	| "ClaimOffline"
@@ -69,6 +74,7 @@ export type ServerToClient =
 	| "ArrowShot"
 	| "PopReveal"
 	| "LuckState"
+	| "ParkGame"
 	| "CapsuleSpawned"
 	| "CapsuleRemoved"
 	| "Knockback"
@@ -83,6 +89,7 @@ local CLIENT_TO_SERVER: { ClientToServer } = {
 	"EquipFood",
 	"EatFood",
 	"Dash",
+	"Sprint",
 	"BuyShopItem",
 	"BuyGemPack",
 	"EquipCosmetic",
@@ -90,6 +97,10 @@ local CLIENT_TO_SERVER: { ClientToServer } = {
 	"BuySpeedTier",
 	"StealIntent",
 	"CreatureAction",
+	"BuyMastery",
+	"Expedition",
+	"BuyMerchant",
+	"FillOrder",
 	"Rebirth",
 	"ClaimLogin",
 	"ClaimOffline",
@@ -133,6 +144,7 @@ local SERVER_TO_CLIENT: { ServerToClient } = {
 	"ArrowShot",
 	"PopReveal",
 	"LuckState",
+	"ParkGame",
 	"CapsuleSpawned",
 	"CapsuleRemoved",
 	"Knockback",

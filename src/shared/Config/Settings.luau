@@ -9,32 +9,39 @@ return {
 		{ key = "lowGraphics", text = "Low graphics" },
 		{ key = "hideAnnouncements", text = "Hide others' announcements" },
 	},
+	-- What the main menu shows and hides (Config.Hud.Menu.Switches).
+	Hud = {
+		"hudQuests",
+		"hudPlot",
+		"hudBoosts",
+		"hudWave",
+		"hudEvent",
+		"hudSpeed",
+		"hudTears",
+		"hudLuck",
+		"hudMap",
+	},
 	Rate = 4, -- SetSetting messages per second per player
 	Burst = 8,
 	-- CollectionService tag: tagged sounds follow Music, all others Sound effects.
 	MusicTag = "Music",
 
 	Panel = {
-		ButtonText = "Settings",
-		ButtonPosition = UDim2.new(0, 268, 0.4, 64), -- under the Index button
-		ButtonSize = UDim2.fromOffset(120, 52),
-		ButtonColor = "Blue", -- Config.UiTheme.Colors keys
-		HudOrder = 3,
-		Title = "SETTINGS",
+		Title = "Settings",
 		Size = UDim2.fromScale(0.42, 0.7),
 		TextSize = 26,
-		RowHeight = 0.13, -- shares of the content height
-		RowGap = 0.025,
-		OnText = "ON",
-		OffText = "OFF",
+		RowHeight = 0.145, -- shares of the content height
+		RowGap = 0.01,
+		OnText = "On",
+		OffText = "Off",
 		OnColor = "Green",
 		OffColor = "Grey",
 		CodeTitle = "Got a code?",
 		CodeHint = "Type it here",
-		CodeButton = "REDEEM",
+		CodeButton = "Redeem",
 		CodeButtonColor = "Yellow",
-		CodeBoxColor = Color3.fromRGB(255, 255, 255),
-		GoodColor = Color3.fromRGB(40, 140, 40),
-		BadColor = Color3.fromRGB(200, 40, 40),
+		CodeBoxColor = Color3.fromRGB(42, 22, 78),
+		GoodColor = Color3.fromRGB(112, 222, 150),
+		BadColor = Color3.fromRGB(255, 141, 120),
 	},
 }

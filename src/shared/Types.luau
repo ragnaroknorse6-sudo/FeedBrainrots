@@ -255,6 +255,64 @@ export type PriceQuote = {
 	robux: number?,
 }
 
+-- Battle elements (docs/DUEL_PLAN.md). Config.Duel.Elements defines each one.
+export type ElementId =
+	"Fire"
+	| "Water"
+	| "Nature"
+	| "Earth"
+	| "Electric"
+	| "Ice"
+	| "Wind"
+	| "Metal"
+	| "Magma"
+	| "Poison"
+	| "Light"
+	| "Shadow"
+	| "Sound"
+	| "Mind"
+	| "Cosmic"
+
+export type DuelStat = "atk" | "def"
+export type DuelEffect = "Burn" | "Stun" | "Shield" | "Boost" | "Heal"
+
+-- One row of Config.Powers.
+export type PowerDef = {
+	name: string,
+	element: ElementId?, -- nil = no element, so never strong or weak
+	power: number, -- 0 = no hit
+	cooldown: number, -- seconds; 0 = no timer
+	effect: DuelEffect?,
+	stat: DuelStat?, -- Boost only
+}
+
+-- What a player's save remembers of duels (DU2).
+export type DuelState = {
+	xpDay: number, -- UTC day xpMatches counts
+	xpMatches: number, -- matches that gave XP that day
+}
+
+-- One creature in a battle (Shared.Math.Duel). Never saved. Times are on the
+-- caller's clock, in seconds.
+export type DuelFighter = {
+	uid: string,
+	creatureId: string,
+	element: ElementId,
+	maxHp: number,
+	hp: number, -- 0 = fainted
+	atk: number,
+	def: number,
+	powers: { string }, -- Config.Powers keys, the basic attack first
+	burnFrom: number, -- burn damage is paid up to here
+	burnUntil: number,
+	stunUntil: number,
+	stunImmuneUntil: number,
+	shield: number, -- HP it still absorbs
+	shieldUntil: number,
+	boostUntil: { atk: number, def: number },
+	healsUsed: number,
+}
+
 -- One row of Config.Creatures.
 export type CreatureDef = {
 	id: string, -- same as its key in Config.Creatures
@@ -264,6 +322,7 @@ export type CreatureDef = {
 	baseIncome: number, -- cash per second at level 1, before multipliers
 	modelName: string, -- model in ServerStorage.Creatures (assets/creatures, 2.2)
 	favouriteFood: FoodId, -- 2x XP when fed this
+	element: ElementId, -- in duels
 	-- Part-name prefix -> colour, applied by CreatureVisuals.applyColours.
 	-- The longest matching prefix wins; unmatched parts keep their look.
 	colours: { [string]: CreatureColour }?,
@@ -338,11 +397,38 @@ export type ArrowShotPayload = {
 
 -- PopReveal (server -> whoever registered a capsule): what was in it.
 export type PopRevealPayload = {
+	uid: string,
 	creatureId: string,
 	rarity: string,
 	mutation: string?,
 	stashed: boolean, -- the base was full
 	stashCount: number,
+}
+
+-- The waterpark games (Config.ParkGames). Places are from the island's origin.
+export type ParkZone = {
+	spots: { Vector3 }, -- any of them
+	radius: number,
+	dry: boolean?, -- standing on it, not swimming beside it
+}
+export type ParkMedal = { name: string, color: Color3, reward: Reward }
+export type ParkGame = {
+	id: string,
+	name: string,
+	kind: "Race" | "Dive",
+	start: ParkZone,
+	spots: { ParkZone },
+	wander: Vector2?,
+	limits: { number },
+	help: string,
+}
+
+-- ParkGame (server -> player): their run now; empty when it is over.
+export type ParkGamePayload = {
+	id: string?,
+	step: number?, -- the spot to touch next
+	since: number?, -- server time the clock started; nil in the start
+	target: Vector3?, -- where to dive
 }
 
 -- LuckState (server -> popper): their luck after a pop (Config.Luck).
@@ -380,6 +466,39 @@ export type Settings = {
 	sfx: boolean,
 	lowGraphics: boolean, -- no particles
 	hideAnnouncements: boolean, -- other players' only
+	-- What is on screen, switched in the main menu.
+	hudQuests: boolean,
+	hudPlot: boolean,
+	hudBoosts: boolean,
+	hudWave: boolean,
+	hudEvent: boolean,
+	hudSpeed: boolean,
+	hudTears: boolean,
+	hudLuck: boolean,
+	hudMap: boolean,
+	-- Hatched creatures to sell at once on a full base (Config.Collection.AutoSell).
+	autoSellCommon: boolean,
+	autoSellUncommon: boolean,
+}
+
+-- A stashed creature sent away (Config.Expeditions).
+export type ExpeditionRecord = {
+	creature: CreatureRecord,
+	trip: string, -- Config.Expeditions.Trips id
+	endsAt: number, -- unix seconds
+}
+
+-- The orders filled in one period (Config.Orders).
+export type OrdersRecord = {
+	period: number,
+	done: { [string]: boolean }, -- by order id
+}
+
+-- Expedition (client -> server).
+export type ExpeditionPayload = {
+	action: "Send" | "Claim",
+	uid: string, -- the creature
+	trip: string?, -- Send only
 }
 
 -- Announcement (server -> everyone): a rare catch, mutation or food combo.
@@ -406,7 +525,7 @@ export type ToastPayload = {
 
 -- CreatureAction (client -> server).
 export type CreatureActionPayload = {
-	action: "Sell" | "Feed" | "Place", -- Place: from the stash onto the base
+	action: "Sell" | "Feed" | "Place" | "Fuse" | "Show", -- Place: from the stash onto the base; Show: its photo card to players nearby
 	uid: string,
 	foodId: string?, -- Feed: the food picked; nil = the best one held
 }
@@ -425,6 +544,7 @@ export type CreatureRecord = {
 	slot: number, -- 1..slotCount
 	acquiredAt: number?, -- unix seconds the owner got it (X1: new Secrets are safe)
 	meal: Meal?, -- nil = none
+	restUntil: number?, -- unix seconds; no duels before then (DU2)
 }
 
 -- An unopened mystery capsule in the base's bag. Contents were rolled at the
@@ -466,6 +586,7 @@ export type QuestType =
 	| "Level"
 	| "Hatch"
 	| "Deliver"
+	| "Incubate" -- a capsule put in an incubator; only the tutorial uses it
 	| "Collect"
 	| "SpeedPoints"
 	| "Play"
@@ -502,6 +623,9 @@ export type PlayerData = {
 	tearTokens: number, -- earned when robbed; buys Goo Traps and Decoys (X2)
 	rebirths: number,
 	rebirthJobs: { [string]: number }, -- job id -> count, for the next rebirth
+	mastery: { [string]: number }, -- Config.Mastery skill -> level, kept for good
+	expeditions: { ExpeditionRecord },
+	orders: OrdersRecord,
 	creatures: { CreatureRecord },
 	stash: { CreatureRecord }, -- popped while the base was full; slot = 0
 	capsules: { CapsuleRecord }, -- unopened, in the base's bag
@@ -553,6 +677,7 @@ export type PlayerData = {
 		premiumDay: number, -- UTC day of the last Premium gift
 		weeklyPaid: number, -- last leaderboard week checked for a reward (6.6e)
 	},
+	duel: DuelState,
 	firstJoin: number, -- unix seconds, set when the profile is created
 }
 
@@ -582,6 +707,9 @@ export type ClientState = {
 	login: LoginState,
 	offline: OfflineCash,
 	rebirthJobs: { [string]: number },
+	mastery: { [string]: number },
+	expeditions: { ExpeditionRecord },
+	orders: OrdersRecord,
 	tutorialStep: number,
 	passes: { [string]: boolean },
 }
@@ -599,6 +727,9 @@ export type ClientStateKey =
 	| "login"
 	| "offline"
 	| "rebirthJobs"
+	| "mastery"
+	| "expeditions"
+	| "orders"
 	| "tutorialStep"
 	| "passes"
 	| "owned"

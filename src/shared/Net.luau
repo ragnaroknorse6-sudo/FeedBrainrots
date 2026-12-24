@@ -35,6 +35,15 @@ local Net = {}
 local IS_SERVER = RunService:IsServer()
 local cache: { [string]: RemoteEvent } = {}
 
+-- Client only. Messages that carry parts of one state, with many listeners.
+-- The full state is sent once, often before a slow phone has started its
+-- controllers, and Roblox gives a waiting message only to the first listener.
+-- So these are kept, put together, and given to every later listener too.
+local KEPT: { [string]: boolean } = { StateDelta = true }
+
+type Kept = { state: { [any]: any }, relay: BindableEvent }
+local kept: { [string]: Kept } = {}
+
 -- Looks up a remote and checks it goes the way the caller expects.
 local function getRemote(name: string, expected: Direction): RemoteEvent
 	local direction = Remotes.direction(name)
@@ -123,10 +132,36 @@ function Net.send(name: ClientToServer, payload: any)
 	getRemote(name, "ClientToServer"):FireServer(payload)
 end
 
+local function keep(name: ServerToClient): Kept
+	local existing = kept[name]
+	if existing then
+		return existing
+	end
+	local made: Kept = { state = {}, relay = Instance.new("BindableEvent") }
+	kept[name] = made
+	getRemote(name, "ServerToClient").OnClientEvent:Connect(function(delta: { [any]: any })
+		for key, value in delta do
+			made.state[key] = value
+		end
+		made.relay:Fire(delta)
+	end)
+	return made
+end
+
 -- Client only. Handles `name` from the server. Returns the connection.
+-- A listener of a KEPT message that comes late first gets all of it so far.
 function Net.listen(name: ServerToClient, handler: (payload: any) -> ()): RBXScriptConnection
 	assert(not IS_SERVER, "[Net] Net.listen is client-only")
-	return getRemote(name, "ServerToClient").OnClientEvent:Connect(handler)
+	if not KEPT[name] then
+		return getRemote(name, "ServerToClient").OnClientEvent:Connect(handler)
+	end
+	local message = keep(name)
+	local missed = if next(message.state) then table.clone(message.state) else nil
+	local connection = message.relay.Event:Connect(handler)
+	if missed then
+		task.defer(handler, missed)
+	end
+	return connection
 end
 
 return Net

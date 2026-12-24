@@ -94,17 +94,96 @@ return {
 	Burst = 8,
 
 	Hud = {
-		Position = UDim2.new(0.5, 0, 1, -130),
-		Size = UDim2.fromOffset(200, 14),
-		BackColor = Color3.fromRGB(60, 40, 90),
-		FuelColor = Color3.fromRGB(255, 170, 60),
-		LowColor = Color3.fromRGB(255, 80, 80),
-		LowFraction = 0.25,
-		Corner = UDim.new(0, 7),
+		-- The fuel bar (UI/FuelMeter). Boxes are px inside Size, before scaling.
+		Size = Vector2.new(300, 96),
+		Scale = 0.86,
+		PhoneScale = 0.62,
+		Right = 16,
+		Bottom = 14,
+		PhoneRight = 12, -- px from the right
+		PhoneAbove = 180, -- px from the bottom: over the jetpack button
+		Badge = 88,
+		Bar = Rect.new(46, 24, 296, 88), -- the frame
+		Border = 7, -- frame around the glass
+		Corner = 20,
+		Surface = 5, -- width of the fuel's bright end
+		Notches = 17,
+		LongNotch = 4, -- every this many
+		TextSize = 24,
+		Tag = Rect.new(108, 0, 252, 28),
+		TagSize = 16,
+		Star = 36,
+		TagColor = Color3.fromRGB(255, 205, 84),
+		TagText = Color3.fromRGB(70, 38, 12),
+		Edge = Color3.fromRGB(31, 23, 72),
+		Glass = Color3.fromRGB(36, 30, 84),
+		NotchColor = Color3.fromRGB(214, 226, 255),
+		GlowBlur = 16,
+		GlowSpread = 6,
+		GlowRest = 0.55, -- transparencies
+		GlowBright = 0.1,
+		-- The first whose upTo is not under the fuel, 0 to 1. "%d" is the level.
+		States = {
+			{
+				upTo = 0.2,
+				top = Color3.fromRGB(255, 104, 120),
+				bottom = Color3.fromRGB(206, 28, 62),
+				surface = Color3.fromRGB(255, 166, 174),
+				frame = Color3.fromRGB(255, 92, 108),
+				tag = "FUEL LOW!",
+				warns = true,
+				glows = true,
+				full = false,
+			},
+			{
+				upTo = 0.6,
+				top = Color3.fromRGB(92, 226, 142),
+				bottom = Color3.fromRGB(18, 140, 104),
+				surface = Color3.fromRGB(176, 255, 204),
+				frame = Color3.fromRGB(240, 178, 78),
+				tag = "JETPACK LV. %d",
+				warns = false,
+				glows = false,
+				full = false,
+			},
+			{
+				upTo = 0.99,
+				top = Color3.fromRGB(72, 226, 236),
+				bottom = Color3.fromRGB(20, 112, 206),
+				surface = Color3.fromRGB(180, 252, 255),
+				frame = Color3.fromRGB(240, 178, 78),
+				tag = "JETPACK LV. %d",
+				warns = false,
+				glows = false,
+				full = false,
+			},
+			{
+				upTo = 1,
+				top = Color3.fromRGB(255, 232, 112),
+				bottom = Color3.fromRGB(92, 222, 196),
+				surface = Color3.fromRGB(255, 250, 196),
+				frame = Color3.fromRGB(240, 178, 78),
+				tag = "MAX LV. %d",
+				warns = false,
+				glows = true,
+				full = true,
+			},
+		},
+		-- x and y are shares of the glass.
+		Sparkles = {
+			{ x = 0.18, y = 0.35, size = 18, seconds = 0.7 },
+			{ x = 0.36, y = 0.7, size = 14, seconds = 0.95 },
+			{ x = 0.74, y = 0.3, size = 20, seconds = 0.8 },
+			{ x = 0.9, y = 0.65, size = 14, seconds = 0.6 },
+		},
+		FillSeconds = 0.12,
+		AlarmSeconds = 0.35,
+		BurnScale = 1.08, -- the badge beats while flying
+		BurnSeconds = 0.12,
+		EnterFrom = 0.7,
+		EnterSeconds = 0.35,
 		DisplayOrder = 3,
-		ButtonText = "JET",
-		ButtonPosition = UDim2.fromScale(0.86, 0.55),
+		ButtonPosition = UDim2.new(1, -110, 1, -290),
 		ButtonScale = 0.16,
-		ButtonColor = Color3.fromRGB(255, 120, 40),
 	},
 }

@@ -728,6 +728,42 @@ function PlotService.transferCreature(from: Player, to: Player, uid: string): bo
 	return true
 end
 
+-- A creature came to or left the stash some other way (ExpeditionService).
+function PlotService.stashChanged(player: Player)
+	creaturesChanged(player)
+	refill(player)
+end
+
+local function paySale(player: Player, def: Types.CreatureDef, value: number)
+	DataService.addCash(player, value, "Sell")
+	local order = Config.Rarities[def.rarity].order
+	GemService.grant(player, order * Config.Gems.SellPerTier, "selling", true)
+end
+
+-- Sells a creature that just hatched, if the player asked for that: a full base,
+-- its rarity switched on, no mutation, and one they have had before. Returns
+-- the cash, or nil if it is to be kept.
+function PlotService.autoSell(player: Player, creatureId: string, mutation: string?): number?
+	local data = DataService.getData(player)
+	local def = Config.Creatures[creatureId]
+	if data == nil or def == nil or mutation ~= nil then
+		return nil
+	end
+	local key = COLLECTION.AutoSell[def.rarity]
+	local value = Collection.sellValue(def.price, COLLECTION.SellRatio)
+	if
+		key == nil
+		or value == nil
+		or (data.settings :: any)[key] ~= true
+		or data.discovered[creatureId] == nil
+		or PlotService.firstFreeSlot(player) ~= nil
+	then
+		return nil
+	end
+	paySale(player, def, value)
+	return value
+end
+
 -- Sells an owned creature for part of its price, then refills from the stash.
 function PlotService.sellCreature(player: Player, uid: string): boolean
 	local data = DataService.getData(player)
@@ -744,14 +780,10 @@ function PlotService.sellCreature(player: Player, uid: string): boolean
 	end
 	local def = if record then Config.Creatures[record.id] else nil
 	local value = if def then Collection.sellValue(def.price, Config.Collection.SellRatio) else nil
-	if value == nil or DataService.removeCreature(player, uid) == nil then
+	if def == nil or value == nil or DataService.removeCreature(player, uid) == nil then
 		return false
 	end
-	DataService.addCash(player, value, "Sell")
-	local rarity = if def then Config.Rarities[def.rarity] else nil
-	if rarity then
-		GemService.grant(player, rarity.order * Config.Gems.SellPerTier, "selling", true)
-	end
+	paySale(player, def, value)
 	local model = state.creatureModels[uid]
 	if model then
 		state.creatureModels[uid] = nil
@@ -800,6 +832,65 @@ function PlotService.placeFromStash(player: Player, uid: string): boolean
 	placeCreature(state, player.UserId, placed)
 	creaturesChanged(player)
 	Net.fire(player, "Toast", { text = text })
+	return true
+end
+
+-- Fuses the creature with others of its kind (Config.Collection.FuseCount in
+-- all) into one Golden one. Any being stolen are left out.
+function PlotService.fuseCreatures(player: Player, uid: string): boolean
+	local state = plots[player]
+	local data = DataService.getData(player)
+	if state == nil or data == nil or locked[uid] then
+		return false
+	end
+	local picked: CreatureRecord? = nil
+	for _, list in { data.creatures, data.stash } do
+		local index = Collection.find(list, uid)
+		if index then
+			picked = list[index]
+		end
+	end
+	if picked == nil or picked.mutation ~= nil then
+		return false
+	end
+	local kept, used = DataService.fuseCreatures(
+		player,
+		picked.id,
+		function(record: CreatureRecord): boolean
+			return not locked[record.uid]
+		end
+	)
+	if kept == nil then
+		return false
+	end
+	for _, record in used do
+		local model = state.creatureModels[record.uid]
+		if model then
+			state.creatureModels[record.uid] = nil
+			model:Destroy()
+		end
+	end
+	local mutation = COLLECTION.FuseMutation
+	local model = state.creatureModels[kept.uid]
+	if model then
+		CreatureVisuals.setMutation(model, mutation)
+	end
+	creaturesChanged(player)
+	refill(player)
+	Net.fire(player, "Toast", {
+		text = string.format(
+			COLLECTION.FusedText,
+			COLLECTION.FuseCount,
+			Config.Creatures[kept.id].displayName,
+			mutation,
+			tostring(Config.Mutations[mutation].incomeMult)
+		),
+	})
+	Net.fire(player, "Fx", {
+		kind = Config.MutationFx.Reveal.FxKind,
+		creatureId = kept.id,
+		mutation = mutation,
+	})
 	return true
 end
 

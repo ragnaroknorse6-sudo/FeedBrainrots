@@ -97,30 +97,24 @@ return {
 	Burst = 6,
 
 	Panel = {
-		ButtonPosition = UDim2.new(0, 140, 0.4, 188), -- under the Spin button
-		ButtonSize = UDim2.fromOffset(120, 52),
-		ButtonText = "Quests",
-		ButtonReadyText = "Quests (%d)", -- rewards to claim
-		ButtonColor = "Blue", -- Config.UiTheme.Colors keys
 		ReadyColor = "Green",
-		HudOrder = 3,
 
-		Title = "QUESTS",
+		Title = "Quests",
 		Size = UDim2.fromScale(0.64, 0.88),
-		DailyTitle = "DAILY: new in %s",
-		WeeklyTitle = "WEEKLY: new in %s",
+		DailyTitle = "Daily: new in %s",
+		WeeklyTitle = "Weekly: new in %s",
 		HeaderHeight = 0.08, -- shares of the panel's height
 		RowGap = 0.02,
 		ColumnGap = 0.02, -- share of its width
-		CardColor = Color3.fromRGB(255, 225, 170),
-		CardReadyColor = Color3.fromRGB(255, 240, 140),
-		CardClaimedColor = Color3.fromRGB(170, 225, 150),
-		BarBackColor = Color3.fromRGB(120, 100, 85),
-		BarColor = Color3.fromRGB(88, 204, 72),
-		RewardColor = Color3.fromRGB(150, 80, 20),
+		CardColor = Color3.fromRGB(87, 50, 151),
+		CardReadyColor = Color3.fromRGB(40, 122, 88),
+		CardClaimedColor = Color3.fromRGB(72, 48, 115),
+		BarBackColor = Color3.fromRGB(38, 20, 70),
+		BarColor = Color3.fromRGB(140, 220, 96),
+		RewardColor = Color3.fromRGB(255, 236, 170),
 		TextSize = 22,
 		RewardText = "%s + Gems",
-		ClaimText = "CLAIM",
-		ClaimedText = "DONE",
+		ClaimText = "Claim",
+		ClaimedText = "Done",
 	},
 }

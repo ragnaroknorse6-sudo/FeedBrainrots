@@ -19,12 +19,15 @@ return {
 	GeneratorPointTag = "GeneratorSpawnPoint",
 	RidgeIdAttribute = "RidgeId",
 
-	-- Arenas: 24 players on three arenas of 8 plots.
-	ArenaBearingsDegrees = { 0, 120, 240 },
-	ArenaDistance = 1200, -- hub centre to arena centre
+	-- Arenas: six of 8 plots, in a ring round the hub and the waterpark
+	-- (assets/world/spread_arenas.luau put them there). The first three keep their
+	-- old numbers, so the order round the ring is 1, 4, 2, 5, 3, 6.
+	ArenaBearingsDegrees = { 0, 120, 240, 60, 180, 300 },
+	ArenaCentre = Vector3.new(0, 0, 326), -- the ring's middle; bearings are seen from here
+	ArenaDistance = 1850, -- from there to an arena's centre
 	-- Studs above the hub, in the order of ArenaBearingsDegrees. Applied by
 	-- assets/world/scenery_setup.luau.
-	ArenaHeights = { 35, -35, 15 },
+	ArenaHeights = { 35, -35, 15, -21, 25, 43 },
 	PlotsPerArena = 8,
 	-- Size of each arena's island and floor (the hub keeps HubIslandScale).
 	ArenaScale = 1.5,

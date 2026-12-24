@@ -82,7 +82,7 @@ return {
 	DailyCheckSeconds = 60,
 
 	-- Player attributes, set by the server.
-	BonusAttribute = "IncomeBonus", -- passes x Premium x friends
+	BonusAttribute = "IncomeBonus", -- passes x Premium x friends x element teams
 	VipAttribute = "VIP",
 	StealHoldAttribute = "StealHold", -- seconds
 

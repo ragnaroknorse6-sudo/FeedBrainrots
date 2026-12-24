@@ -54,7 +54,9 @@ return {
 	Layout = require(script.Parent.IslandLayout),
 	HubIslandScale = 0.48,
 
-	-- Islands A and B drifting between the arenas, then far off.
+	-- Islands A and B drifting between the arenas, then far off. These are their
+	-- places before the map grew to six arenas; assets/world/spread_arenas.luau
+	-- moved them on from here. Kinds, heights and sizes still hold.
 	Floaters = {
 		secondary(floater("A", 60, 1200, 120, 2.8, 20)),
 		secondary(floater("B", 180, 1200, 90, 2.0, 140)),

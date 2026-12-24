@@ -7,9 +7,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local ButtonFx = require(script.Parent.Parent.UI.ButtonFx)
+local Accent = require(script.Parent.Parent.UI.Accent)
 local Button = require(script.Parent.Parent.UI.Components.Button)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Goal = require(script.Parent.Parent.UI.Goal)
+local Icon = require(script.Parent.Parent.UI.Icon)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(script.Parent.Parent.UI.Components.Style)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Gifts = require(ReplicatedStorage.Shared.Math.Gifts)
@@ -18,6 +21,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local GIFTS = Config.Gifts
 local LIST = GIFTS.Gifts
 local LOOK = GIFTS.Panel
+local GOAL = Config.Hud.Goal
 local THEME = Config.UiTheme
 
 type Card = { frame: Frame, button: Button.Button }
@@ -26,10 +30,8 @@ local GiftController = {}
 
 local localPlayer = Players.LocalPlayer
 local panel: Panel.Panel
-local hudButton: Button.Button
-local fill: Frame
+local hudButton: Menu.Entry
 local cards: { Card } = {}
-local wasReady = false
 
 local function text(parent: Instance, position: UDim2, size: UDim2): TextLabel
 	local made = Instance.new("TextLabel")
@@ -48,6 +50,13 @@ local function text(parent: Instance, position: UDim2, size: UDim2): TextLabel
 	return made
 end
 
+local function openPanel()
+	panel:Toggle()
+end
+
+local readyGoal: Goal.Goal =
+	{ icon = "gift", text = GOAL.GiftReadyText, done = true, onClick = openPanel }
+
 local function clock(seconds: number): string
 	local whole = math.ceil(seconds)
 	return string.format("%d:%02d", whole // 60, whole % 60)
@@ -57,22 +66,21 @@ local function refreshHud(claimed: number, played: number)
 	local ready = Gifts.anyReady(LIST, claimed, played)
 	local nextIndex = Gifts.nextLocked(LIST, played)
 	hudButton:SetDot(ready)
-	hudButton:SetColor(if ready then LOOK.ReadyColor else LOOK.ButtonColor)
-	fill.Visible = nextIndex ~= nil and not ready
-	if ready then
-		hudButton:SetText(LOOK.HudReadyText)
-	elseif nextIndex then
-		hudButton:SetText(
-			string.format(LOOK.WaitText, clock(Gifts.secondsLeft(LIST, nextIndex, played)))
-		)
-		fill.Size = UDim2.fromScale(Gifts.progress(LIST, nextIndex, played), 1)
-	else
-		hudButton:SetText(LOOK.DoneText)
-	end
-	if ready and not wasReady then
-		ButtonFx.pop(hudButton.Instance)
-	end
-	wasReady = ready
+	Goal.set("GiftReady", if ready then readyGoal else nil)
+	Goal.set(
+		"GiftNext",
+		if nextIndex
+			then {
+				icon = "gift",
+				text = string.format(
+					GOAL.GiftNextText,
+					clock(Gifts.secondsLeft(LIST, nextIndex, played))
+				),
+				progress = Gifts.progress(LIST, nextIndex, played),
+				onClick = openPanel,
+			}
+			else nil
+	)
 end
 
 local function refreshCards(claimed: number, played: number)
@@ -82,7 +90,7 @@ local function refreshCards(claimed: number, played: number)
 		card.frame.BackgroundColor3 = if taken
 			then LOOK.CardClaimedColor
 			elseif ready then LOOK.CardReadyColor
-			else LOOK.CardColor
+			else Accent.card(index)
 		card.button:SetEnabled(ready)
 		card.button:SetText(
 			if taken
@@ -98,7 +106,7 @@ local function refresh()
 	local claimed = localPlayer:GetAttribute(GIFTS.ClaimedAttribute)
 	-- Neither is set until the save has loaded.
 	local loaded = typeof(startedAt) == "number" and typeof(claimed) == "number"
-	hudButton.Instance.Visible = loaded
+	hudButton:SetVisible(loaded)
 	if not loaded then
 		return
 	end
@@ -123,10 +131,11 @@ local function buildCards(area: Frame)
 		Style.corner(frame)
 		Style.outline(frame)
 
-		local heading = text(frame, UDim2.fromScale(0.05, 0.06), UDim2.fromScale(0.9, 0.2))
+		local heading = text(frame, UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.9, 0.15))
 		heading.Text = string.format(LOOK.HeadingText, gift.minutes)
-		local body = text(frame, UDim2.fromScale(0.06, 0.28), UDim2.fromScale(0.88, 0.32))
+		local body = text(frame, UDim2.fromScale(0.06, 0.46), UDim2.fromScale(0.88, 0.16))
 		body.Text = gift.reward.text
+		Icon.reward(gift.reward, UDim2.fromScale(0.5, 0.2), UDim2.fromScale(0.9, 0.26), frame)
 		local button = Button.new({
 			Color = LOOK.ReadyColor,
 			-- Centred, because a button grows when hovered.
@@ -152,29 +161,9 @@ local function build()
 	area.Parent = panel.Content
 	buildCards(area)
 
-	local hud = Instance.new("ScreenGui")
-	hud.Name = "GiftHud"
-	hud.ResetOnSpawn = false
-	hud.DisplayOrder = LOOK.HudOrder
-	hudButton = Button.new({
-		Color = LOOK.ButtonColor,
-		Size = LOOK.ButtonSize,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = LOOK.ButtonPosition,
-		OnClick = function()
-			panel:Toggle()
-		end,
-		Parent = hud,
-	})
-	fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.BorderSizePixel = 0
-	fill.BackgroundColor3 = LOOK.BarColor
-	fill.Size = UDim2.fromScale(0, 1)
-	Style.corner(fill)
-	fill.Parent = hudButton.Instance
-	hudButton.Label.ZIndex = fill.ZIndex + 1
-	hud.Parent = localPlayer:WaitForChild("PlayerGui")
+	hudButton = Menu.button("Gifts", function()
+		panel:Toggle()
+	end)
 end
 
 function GiftController.start()

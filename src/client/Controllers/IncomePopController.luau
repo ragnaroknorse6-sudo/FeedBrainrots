@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local CreatureInfo = require(script.Parent.Parent.Creatures.CreatureInfo)
+local HudScale = require(script.Parent.Parent.UI.HudScale)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -18,7 +19,7 @@ local INCOME = Config.Income
 local POP = INCOME.Pop
 local TAG = Config.Plot.Roam.Tag
 
-type Label = { part: Part, text: TextLabel }
+type Label = { part: Part, gui: BillboardGui, text: TextLabel }
 
 local IncomePopController = {}
 
@@ -36,7 +37,6 @@ local function buildPool()
 		part.Transparency = 1
 		part.Size = Vector3.one
 		local gui = Instance.new("BillboardGui")
-		gui.Size = POP.Size
 		gui.MaxDistance = POP.Range
 		gui.StudsOffset = Vector3.zAxis * POP.TowardCamera
 		gui.Parent = part
@@ -50,7 +50,7 @@ local function buildPool()
 		text.TextStrokeTransparency = 1
 		text.Parent = gui
 		part.Parent = folder
-		pool[index] = { part = part, text = text }
+		pool[index] = { part = part, gui = gui, text = text }
 	end
 	folder.Parent = Workspace
 end
@@ -116,6 +116,11 @@ end
 
 function IncomePopController.start()
 	buildPool()
+	HudScale.observe(function(compact: boolean)
+		for _, label in pool do
+			label.gui.Size = if compact then POP.PhoneSize else POP.Size
+		end
+	end)
 	Net.listen("StateDelta", function(delta: Types.StateDelta)
 		if delta.boosts then
 			boostUntil = delta.boosts[INCOME.BoostKey] or 0

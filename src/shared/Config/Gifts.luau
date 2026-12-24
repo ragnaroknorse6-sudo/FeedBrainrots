@@ -38,27 +38,19 @@ return {
 	Burst = 4,
 
 	Panel = {
-		ButtonPosition = UDim2.new(0, 140, 0.4, 2), -- above the Daily button
-		ButtonSize = UDim2.fromOffset(120, 52),
-		WaitText = "Gift %s",
-		HudReadyText = "Gift!",
-		DoneText = "Gifts done",
-		BarColor = Color3.fromRGB(255, 170, 60), -- fills as the next gift gets closer
-		ButtonColor = "Blue", -- Config.UiTheme.Colors keys
 		ReadyColor = "Green",
-		HudOrder = 3,
 		RefreshSeconds = 1,
 
-		Title = "PLAYTIME GIFTS",
+		Title = "Gifts",
 		Size = UDim2.fromScale(0.64, 0.88),
 		Columns = 3,
 		Gap = 0.02, -- between cards, as a share of the card area
-		CardColor = Color3.fromRGB(255, 225, 170),
-		CardReadyColor = Color3.fromRGB(255, 240, 140),
-		CardClaimedColor = Color3.fromRGB(170, 225, 150),
+		CardColor = Color3.fromRGB(87, 50, 151),
+		CardReadyColor = Color3.fromRGB(40, 122, 88),
+		CardClaimedColor = Color3.fromRGB(72, 48, 115),
 		TextSize = 24,
 		HeadingText = "%d min",
-		ClaimText = "CLAIM",
-		ClaimedText = "CLAIMED",
+		ClaimText = "Claim",
+		ClaimedText = "Claimed",
 	},
 }

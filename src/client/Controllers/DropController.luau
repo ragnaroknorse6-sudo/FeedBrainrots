@@ -19,6 +19,7 @@ local DropInput = require(script.Parent.Parent.Chute.DropInput)
 local DropPose = require(script.Parent.Parent.Chute.DropPose)
 local PadSpring = require(script.Parent.Parent.Chute.PadSpring)
 local Toggles = require(script.Parent.Parent.Chute.Toggles)
+local LockBarrierController = require(script.Parent.LockBarrierController)
 
 local DROP = Config.Drop
 local CARRY = Config.Carry
@@ -358,6 +359,9 @@ local function fly(player: Player, character: Model, pad: Model?)
 		if blocked then
 			rise = math.min(rise, 0)
 		end
+		-- A locked base's shield: slide down its outside, still flying.
+		local held, shield = LockBarrierController.hold(position + step, dt)
+		step = held - position
 
 		if rise <= 0 then
 			local stand = standHeight(humanoid, root)
@@ -383,7 +387,9 @@ local function fly(player: Player, character: Model, pad: Model?)
 			end
 			-- Touched down beside the centre (a ledge, a rock), or wedged: let go
 			-- here and stand up; walking physics settles the player.
-			stalled = if step.Y > wanted.Y * FLIGHT.StallShare then stalled + dt else 0
+			stalled = if shield == nil and step.Y > wanted.Y * FLIGHT.StallShare
+				then stalled + dt
+				else 0
 			if floored or stalled >= FLIGHT.StallSeconds then
 				position += step
 				if floored then -- the sweep's ball is lower than standing height
@@ -478,9 +484,14 @@ local function fly(player: Player, character: Model, pad: Model?)
 	end
 
 	-- PreSimulation runs after the animator, so these poses win.
+	local steppedAt = os.clock()
 	table.insert(
 		connections,
-		RunService.PreSimulation:Connect(function(dt: number)
+		RunService.PreSimulation:Connect(function()
+			-- Real time: the physics step is capped on a slow device.
+			local clock = os.clock()
+			local dt = math.min(clock - steppedAt, FLIGHT.MaxCatchUp)
+			steppedAt = clock
 			elapsed += dt
 			-- The server can end a flight too; ours is marked a moment after launch.
 			local marked = character:GetAttribute(DROP.FlyingAttribute) ~= nil
@@ -510,8 +521,14 @@ local function fly(player: Player, character: Model, pad: Model?)
 			end
 			animate(os.clock(), dt)
 
-			if mine and move(dt) then
-				finish()
+			local left = if mine then dt else 0
+			while left > 0 do
+				local part = math.min(left, FLIGHT.StepSeconds)
+				left -= part
+				if move(part) then
+					finish()
+					return
+				end
 			end
 		end)
 	)

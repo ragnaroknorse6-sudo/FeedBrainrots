@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
+local Skin = require(script.Parent.Parent.Skin)
+
 local THEME = Config.UiTheme
 
 local Style = {}
@@ -16,22 +18,28 @@ function Style.corner(parent: GuiObject, radius: UDim?)
 end
 
 function Style.outline(parent: GuiObject)
-	local s = Instance.new("UIStroke")
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Color = THEME.Colors.Outline
-	s.Thickness = THEME.Outline.Thickness
-	s.Parent = parent
+	Skin.border(parent, THEME.Colors.Outline, THEME.Outline.Thickness)
 end
 
 function Style.text(label: TextLabel | TextButton, font: Enum.Font, color: Color3)
 	label.Font = font
 	label.TextColor3 = color
 	label.TextScaled = true
+	if THEME.Outline.TextThickness <= 0 then
+		return
+	end
 	local s = Instance.new("UIStroke")
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	s.Color = THEME.Colors.Outline
 	s.Thickness = THEME.Outline.TextThickness
 	s.Parent = label
+end
+
+-- Scaled text shrinks to fit but never grows past `size`.
+function Style.maxText(label: TextLabel | TextButton, size: number)
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = size
+	limit.Parent = label
 end
 
 function Style.padding(parent: GuiObject)

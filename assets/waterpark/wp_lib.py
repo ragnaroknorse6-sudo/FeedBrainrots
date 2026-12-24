@@ -14,7 +14,7 @@ PALETTE = {
     "WP_Steel": ("#8F959A", 0.38, 0.0), "WP_Stone": ("#9A9892", 0.80, 0.0),
 }
 UV_STUDS = 8.0          # one texture repeat covers this many studs
-STUD_R, STUD_H = 0.42, 0.26   # shared prop stud
+STUD_R, STUD_H = 0.45, 0.36   # shared prop stud
 
 
 def lin(hexcol):
@@ -94,6 +94,8 @@ def material(name):
     return m
 
 
+TOY_STUDS = {"WP_Stone", "WP_Wood", "WP_WoodDark", "WP_Teal", "WP_Yellow", "WP_GrassStud", "WP_GrassStudHigh", "WP_RockLight"}
+
 class Part:
     """Collects bevelled primitives into one mesh with clean UVs."""
 
@@ -161,7 +163,8 @@ class Part:
 
     def stud(self, mat, xf, r=STUD_R, h=STUD_H, segs=10):
         """Stud standing on local z = 0. The hidden underside is left open."""
-        self.lathe([(r, -.03), (r, h * .7), (r * .84, h), (0, h)], mat, xf, segs)
+        if mat in TOY_STUDS: return             # no toy-brick studs on the island; metal bolts stay
+        self.lathe([(r, -.03), (r * .9, h), (0, h)], mat, xf, segs)
 
     def object(self, name, coll, parent=None, loc=(0, 0, 0)):
         me = bpy.data.meshes.new(name)

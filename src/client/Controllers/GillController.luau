@@ -13,6 +13,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
 local GillRig = require(script.Parent.Parent.Weapons.GillRig)
+local AimController = require(script.Parent.AimController)
 local WeaponController = require(script.Parent.WeaponController)
 
 local GILL = Config.GillOWatt
@@ -128,6 +129,7 @@ local function step(dt: number)
 		end
 		if userId == localId then
 			rig:step(now, dt, WeaponController.blasterShots(), true)
+			rig:point(AimController.direction(), dt)
 		else
 			local distance = (rig.handle.Position - eye).Magnitude
 			if distance <= GILL.FarDistance then

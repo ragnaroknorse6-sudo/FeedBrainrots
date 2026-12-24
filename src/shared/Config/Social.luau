@@ -36,21 +36,22 @@ return {
 		Burst = 1,
 	},
 	Panel = {
-		ButtonText = "Friends",
-		ButtonPosition = UDim2.new(0, 268, 0.4, 126), -- under the Settings button
-		ButtonSize = UDim2.fromOffset(120, 52),
-		ButtonColor = "Orange",
-		HudOrder = 3,
-		Title = "FRIENDS & MORE",
+		Title = "Friends",
 		Size = UDim2.fromScale(0.42, 0.72),
+		-- Shares of the content height: the buttons sit between the friend
+		-- boost line and the bug box, each at most RowMax with its gap.
+		RowsTop = 0.15,
+		RowsHeight = 0.63,
+		RowMax = 0.2,
+		RowGap = 0.03,
 		TextSize = 24,
 		BoostText = "Friends here: +%d%% cash (+10%% each, up to +50%%)",
-		InviteText = "INVITE FRIENDS",
-		JoinText = "JOIN GROUP",
-		ClaimText = "CLAIM GROUP GIFT",
-		NewsText = "WHAT'S NEW",
+		InviteText = "Invite friends",
+		JoinText = "Join group",
+		ClaimText = "Claim group gift",
+		NewsText = "What's new",
 		BugHint = "Found a bug? Tell us here",
-		BugButton = "SEND",
+		BugButton = "Send",
 	},
 	Text = {
 		NoGroup = "The group isn't open yet.",

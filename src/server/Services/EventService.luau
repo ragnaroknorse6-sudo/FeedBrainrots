@@ -92,7 +92,7 @@ function EventService.stop()
 end
 
 -- Starts `id` now (ending any running event). The next scheduled event is
--- counted from this start.
+-- counted from this start, unless this one is an extra.
 function EventService.force(id: string): boolean
 	local def = EVENTS.Events[id]
 	if def == nil then
@@ -101,10 +101,12 @@ function EventService.force(id: string): boolean
 	EventService.stop()
 	local t = now()
 	currentId = id
-	endsAt = t + EVENTS.Duration
-	nextAt = t + EVENTS.Interval
+	endsAt = t + (def.duration or EVENTS.Duration)
+	nextAt = if def.extra then math.max(nextAt, endsAt) else t + EVENTS.Interval
 	publish()
-	Net.fireAll("Toast", { text = `{def.displayName} has started!` })
+	if not def.extra then -- whoever starts an extra says so
+		Net.fireAll("Toast", { text = `{def.displayName} has started!` })
+	end
 	EventService.Started:Fire(id)
 	return true
 end

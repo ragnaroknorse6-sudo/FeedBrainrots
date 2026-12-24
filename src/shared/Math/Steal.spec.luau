@@ -17,6 +17,7 @@ local function facts(change: any): Steal.Facts
 		creatureAge = 9999,
 		secretProtectSeconds = 300,
 		creatureTaken = false,
+		isLastSafe = false,
 	}
 	for key, value in change do
 		base[key] = value
@@ -36,6 +37,7 @@ return function(t: any)
 		expect.truthy(Steal.refusal(facts({ thiefCarrying = true })))
 		expect.truthy(Steal.refusal(facts({ creatureTaken = true })))
 		expect.truthy(Steal.refusal(facts({ locked = true })))
+		expect.truthy(Steal.refusal(facts({ isLastSafe = true })))
 		expect.truthy(Steal.refusal(facts({ protectedUntil = 6000 })))
 		expect.truthy(Steal.refusal(facts({ thiefReadyAt = 1100 })))
 		expect.truthy(Steal.refusal(facts({ victimReadyAt = 1100 })))

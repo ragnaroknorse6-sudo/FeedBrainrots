@@ -1,7 +1,7 @@
 --!strict
 -- The creature info card (steps 4.5a, 4.5b). Tapping one of your own roaming
 -- creatures opens its level, XP, mutation, income and favourite food, with a
--- food picker and Feed and Sell buttons. With food in hand the tap throws it instead.
+-- food picker and Feed and Sell buttons. Only with empty hands: with an item out the tap is the item's.
 -- Everything shown is read from the model's attributes, which only the server
 -- writes; the buttons send intents (CreatureActionService).
 
@@ -252,8 +252,8 @@ end
 local function onTap(ray: Ray)
 	local character = player.Character
 	local tool = if character then character:FindFirstChildWhichIsA("Tool") else nil
-	-- Held food is thrown at the creature instead.
-	if character == nil or (tool and tool:GetAttribute(Config.Feed.ToolFoodAttribute)) then
+	-- A tap with an item in hand is that item's: food is thrown, weapons shoot.
+	if character == nil or tool then
 		return
 	end
 	local model = pick(ray)

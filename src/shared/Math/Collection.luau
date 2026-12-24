@@ -90,6 +90,35 @@ function Collection.find(list: { CreatureRecord }, uid: string): number?
 	return nil
 end
 
+-- Fusing: which of the `id` creatures stays (the most fed; on a tie one on the
+-- base) and which count - 1 are used up (the least fed). Only unmutated ones
+-- that `canUse` allows count. nil if there are too few.
+function Collection.fusion(
+	creatures: { CreatureRecord },
+	stash: { CreatureRecord },
+	id: string,
+	count: number,
+	canUse: (record: CreatureRecord) -> boolean
+): (CreatureRecord?, { CreatureRecord })
+	local found: { CreatureRecord } = {}
+	local order: { [CreatureRecord]: number } = {}
+	for _, list in { creatures, stash } do
+		for _, record in list do
+			if record.id == id and record.mutation == nil and canUse(record) then
+				table.insert(found, record)
+				order[record] = #found
+			end
+		end
+	end
+	if #found < count then
+		return nil, {}
+	end
+	table.sort(found, function(a: CreatureRecord, b: CreatureRecord): boolean
+		return if a.xp ~= b.xp then a.xp > b.xp else order[a] < order[b]
+	end)
+	return found[1], table.move(found, #found - count + 2, #found, 1, {})
+end
+
 -- Cash for selling a creature of this price, or nil if it can't be sold.
 function Collection.sellValue(price: number?, ratio: number): number?
 	return if price then math.floor(price * ratio) else nil

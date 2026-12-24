@@ -14,14 +14,14 @@ return {
 	DebugAwayHours = 3, -- Studio-only SkipAway command
 
 	Panel = {
-		Title = "WELCOME BACK!",
+		Title = "Welcome back!",
 		Size = UDim2.fromOffset(460, 320),
 		DisplayOrder = 30, -- above the other panels
 		BodyText = "Your creatures earned this in %s away",
 		CountSeconds = 1.2,
-		CashColor = Color3.fromRGB(40, 150, 50),
-		CollectText = "COLLECT",
-		DoubleText = "2x FOR R$ %d",
-		SoonText = "2x (SOON)", -- until the product exists
+		CashColor = Color3.fromRGB(112, 222, 150),
+		CollectText = "Collect",
+		DoubleText = "2x for R$ %d",
+		SoonText = "2x (soon)", -- until the product exists
 	},
 }

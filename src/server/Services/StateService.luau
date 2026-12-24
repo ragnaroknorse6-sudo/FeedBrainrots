@@ -78,6 +78,15 @@ local BUILDERS: { [ClientStateKey]: (data: PlayerData) -> any } = {
 	rebirthJobs = function(data)
 		return data.rebirthJobs
 	end,
+	mastery = function(data)
+		return data.mastery
+	end,
+	expeditions = function(data)
+		return data.expeditions
+	end,
+	orders = function(data)
+		return data.orders
+	end,
 	tutorialStep = function(data)
 		return data.flags.tutorialStep
 	end,

@@ -3,12 +3,12 @@
 -- steer, Space or A opens and closes the parachute, and touch gets buttons in
 -- place of the thumbstick and jump button, plus a slide down to glide.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local TouchControls = require(script.Parent.Parent.UI.TouchControls)
 
 local INPUT = Config.Drop.Input
 
@@ -107,14 +107,18 @@ function DropInput.new(): DropInput
 		made.Position = position
 		made.Size = UDim2.fromScale(INPUT.ButtonScale, INPUT.ButtonScale)
 		made.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		made.BackgroundTransparency = 0.3
+		made.BackgroundTransparency = Config.Hud.Touch.Transparency
 		made.BackgroundColor3 = INPUT.ButtonColor
-		made.TextColor3 = Color3.new(1, 1, 1)
+		made.TextColor3 = Config.Hud.Colors.Ink
 		made.Font = Enum.Font.FredokaOne
 		made.TextScaled = true
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0.5, 0)
 		corner.Parent = made
+		local inset = Instance.new("UIPadding")
+		inset.PaddingLeft = UDim.new(INPUT.ButtonPad, 0)
+		inset.PaddingRight = UDim.new(INPUT.ButtonPad, 0)
+		inset.Parent = made
 		made.Parent = gui
 
 		local action = Instance.new("InputAction")
@@ -137,11 +141,19 @@ function DropInput.new(): DropInput
 	local function refresh()
 		local touch = context.Enabled
 			and UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		gui.Enabled = touch
-		GuiService.TouchControlsEnabled = not touch
+		gui.Enabled = touch and not TouchControls.isHiddenBy("Window")
+		TouchControls.hide("Flight", touch)
+		for _, name in INPUT.HiddenHud do
+			local other = playerGui:FindFirstChild(name)
+			if other and other:IsA("ScreenGui") then
+				other.Enabled = not context.Enabled
+			end
+		end
 	end
 	-- Lives as long as the client: DropInput is made once.
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
+
+	TouchControls.watch("Window", refresh)
 
 	-- Not PlayerGui: a respawn clears it, which would leave the keys dead.
 	context.Parent = ReplicatedStorage

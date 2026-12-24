@@ -32,6 +32,13 @@ return function(t: any)
 		expect.equal(Aim.pick(Vector3.zero, FORWARD, centers, { 3 }, 200, 0), nil)
 	end)
 
+	t.test("looking starts level with the body, never behind the camera", function()
+		local at = Aim.start(Vector3.new(2, 1, 12), FORWARD, Vector3.zero)
+		expect.near(at.Z, 0)
+		expect.near(at.X, 2)
+		expect.near(Aim.start(Vector3.zero, FORWARD, Vector3.new(0, 0, 5)).Z, 0)
+	end)
+
 	t.test("assist ignores bubbles outside its angle", function()
 		local centers = { Vector3.new(30, 0, -80) }
 		expect.equal(Aim.pick(Vector3.zero, FORWARD, centers, { 3 }, 200, ASSIST), nil)

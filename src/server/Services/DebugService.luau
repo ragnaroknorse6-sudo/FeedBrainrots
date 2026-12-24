@@ -10,9 +10,10 @@
 --   GiveCash    { amount: number }   adds cash through DataService
 --   ForceRarity { rarity: RarityId } next bubble (BubbleService) uses this rarity
 --   UpgradeSlots {}                  buys the next slot upgrade (real price)
---   GiveCreature { creatureId }      adds a level-1 creature to a free slot
+--   GiveCreature { creatureId }      adds a level-1 creature to a free slot, or the stash
 --   BubbleWaveNow {}                 the coming bubble wave fires after its windup
 --   BubbleStorm {}                   toggles the Bubble Storm event (through EventService)
+--   Merchant { visit }               the travelling merchant comes now, with that visit's offers
 --   ForceEvent { eventId }           starts that event now (3.4e)
 --   EndEvent {}                      ends the running event
 --   FeedBoss {}                      fills Config.Boss.DebugFillShare of the boss bar
@@ -53,10 +54,12 @@ local GiftService = require(ServerScriptService.Server.Services.GiftService)
 local GrowthService = require(ServerScriptService.Server.Services.GrowthService)
 local HatchService = require(ServerScriptService.Server.Services.HatchService)
 local LoginService = require(ServerScriptService.Server.Services.LoginService)
+local MerchantService = require(ServerScriptService.Server.Services.MerchantService)
 local OfflineService = require(ServerScriptService.Server.Services.OfflineService)
 local QuestService = require(ServerScriptService.Server.Services.QuestService)
 local RebirthService = require(ServerScriptService.Server.Services.RebirthService)
 local SpinService = require(ServerScriptService.Server.Services.SpinService)
+local StateService = require(ServerScriptService.Server.Services.StateService)
 local OfferService = require(ServerScriptService.Server.Services.OfferService)
 local PassService = require(ServerScriptService.Server.Services.PassService)
 local PurchaseService = require(ServerScriptService.Server.Services.PurchaseService)
@@ -185,6 +188,12 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	FindAll = function(args)
 		return next(args) == nil
 	end,
+	EndTrips = function(args)
+		return next(args) == nil
+	end,
+	Merchant = function(args)
+		return #args == 1 and isFiniteNumber(args[1]) and args[1] % 1 == 0 and args[1] >= 0
+	end,
 	SkipAway = function(args)
 		return next(args) == nil
 	end,
@@ -225,11 +234,11 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 			print(`[DebugService] {player.Name} slot upgrade refused: {reason}`)
 		end
 	elseif cmd == "GiveCreature" then
-		local record = PlotService.addCreature(player, args[1] :: string)
+		local record = PlotService.receiveCreature(player, args[1] :: string)
 		if record then
 			print(`[DebugService] {player.Name} got {record.id} on slot {record.slot}`)
 		else
-			print(`[DebugService] {player.Name} GiveCreature refused (base full or not loaded)`)
+			print(`[DebugService] {player.Name} GiveCreature refused (stash full or not loaded)`)
 		end
 	elseif cmd == "GiveFood" then
 		local added =
@@ -259,6 +268,13 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 	elseif cmd == "FindAll" then
 		DataService.debugDiscoverAll(player)
 		print(`[DebugService] {player.Name} found every creature`)
+	elseif cmd == "EndTrips" then
+		DataService.debugEndTrips(player)
+		StateService.markDirty(player, "expeditions")
+		print(`[DebugService] {player.Name} ended every trip`)
+	elseif cmd == "Merchant" then
+		MerchantService.debugVisit(args[1] :: number)
+		print(`[DebugService] {player.Name} called the merchant for visit {args[1]}`)
 	elseif cmd == "SkipAway" then
 		OfflineService.debugAway(player, Config.Offline.DebugAwayHours)
 		print(`[DebugService] {player.Name} away for {Config.Offline.DebugAwayHours} h`)

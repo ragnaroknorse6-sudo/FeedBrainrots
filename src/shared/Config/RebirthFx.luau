@@ -32,30 +32,25 @@ return {
 	},
 
 	Panel = {
-		ButtonPosition = UDim2.new(0, 12, 0.4, 188), -- under the Speed button
-		ButtonSize = UDim2.fromOffset(120, 52),
-		ButtonText = "Rebirth",
-		ButtonJobsText = "Rebirth %d/%d", -- jobs done, jobs in all
 		ButtonColor = "Yellow", -- Config.UiTheme.Colors keys
-		HudOrder = 3,
-		Title = "REBIRTH",
-		LoseTitle = "YOU LOSE",
-		GainTitle = "YOU GAIN",
-		ChapterTitle = "CHAPTER %d OF %d: %s (%s)", -- its reward last
-		JobsDoneTitle = "ALL JOBS DONE!",
+		Title = "Rebirth",
+		LoseTitle = "You lose",
+		GainTitle = "You gain",
+		ChapterTitle = "Chapter %d of %d: %s (%s)", -- its reward last
+		JobsDoneTitle = "All jobs done!",
 		MaxJobs = 5, -- job rows; no chapter may have more
-		JobColor = Color3.fromRGB(255, 225, 170),
-		JobDoneColor = Color3.fromRGB(170, 225, 150),
-		JobFillColor = Color3.fromRGB(255, 196, 92),
-		KeepText = "You keep: Gems, food, weapons, bow pierce, trails, skins, jetpacks, incubators, unopened capsules and eggs.",
-		ConfirmText = "REBIRTH",
-		NeedJobsText = "FINISH YOUR JOBS",
-		NeedCashText = "NEED MORE CASH",
-		SureText = "SURE? TAP AGAIN",
+		JobColor = Color3.fromRGB(87, 50, 151),
+		JobDoneColor = Color3.fromRGB(40, 122, 88),
+		JobFillColor = Color3.fromRGB(146, 108, 40),
+		KeepText = "You keep: Gems, food, weapons, bow pierce, trails, skins, jetpacks, incubators, carts, unopened capsules, eggs and rebirth skills.",
+		ConfirmText = "Rebirth",
+		NeedJobsText = "Finish your jobs",
+		NeedCashText = "Need more cash",
+		SureText = "Sure? Tap again",
 		SureSeconds = 4, -- the second tap must come within this
 		MaxText = "You reached the last rebirth!",
-		LoseColor = Color3.fromRGB(200, 50, 50),
-		GainColor = Color3.fromRGB(40, 140, 50),
+		LoseColor = Color3.fromRGB(255, 141, 120),
+		GainColor = Color3.fromRGB(112, 222, 150),
 		Size = UDim2.fromScale(0.64, 0.88),
 		ConfirmSize = Vector2.new(260, 54), -- pixels, at most
 		-- Shares of the window below its title, so it also fits phones.
@@ -79,6 +74,7 @@ return {
 			KeepY = 0.77,
 			KeepHeight = 0.1,
 			ConfirmHeight = 0.12,
+			SkillsWidth = 0.2,
 		},
 		LineTextSize = 22,
 	},

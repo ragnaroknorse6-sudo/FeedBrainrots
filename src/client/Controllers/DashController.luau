@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Kit = require(script.Parent.Parent.UI.Kit)
 
 local DASH = Config.Dash
 local HUD = DASH.Hud
@@ -20,6 +21,7 @@ local DashController = {}
 local player = Players.LocalPlayer
 local localReadyAt = 0 -- os.clock(); the client's own guess, so a spam does nothing
 local button: TextButton
+local icon: ImageLabel
 
 local function serverReadyIn(): number
 	local readyAt = player:GetAttribute(DASH.ReadyAttribute)
@@ -71,11 +73,15 @@ end
 local function updateButton()
 	button.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local left = math.max(serverReadyIn(), localReadyAt - os.clock())
-	button.BackgroundColor3 = if left > 0 then HUD.CoolingColor else HUD.ButtonColor
-	button.Text = if left > 0 then tostring(math.ceil(left)) else HUD.ButtonText
+	button.Text = if left > 0 then tostring(math.ceil(left)) else ""
+	button.TextTransparency = 0
+	icon.ImageTransparency = if left > 0 then 0.75 else 0
 end
 
 function DashController.start()
+	if not DASH.Enabled then
+		return
+	end
 	local context = Instance.new("InputContext")
 	context.Name = "Dash"
 	context.Priority = 1
@@ -106,6 +112,7 @@ function DashController.start()
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = button
+	icon = Kit.touch(button, "dash")
 	button.Parent = gui
 	local touch = Instance.new("InputBinding")
 	touch.UIButton = button

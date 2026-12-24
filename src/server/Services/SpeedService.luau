@@ -8,8 +8,9 @@
 --
 -- Speed tiers (S2): Speed Points + Cash buy the next tier (BuySpeedTier);
 -- Robux buys any tier through the catalog (Speed Tier items) and jumps there.
--- The server alone sets WalkSpeed: tier plus active boosts, capped, and
--- slowed while carrying. A speed check pulls back anyone covering more ground
+-- The server alone sets WalkSpeed: tier plus active boosts, capped, then
+-- faster while sprinting (Config.Sprint) and slowed while carrying. A speed
+-- check pulls back anyone covering more ground
 -- than their speed allows. Flights, dashes and knockbacks get a higher limit;
 -- only a fresh spawn and the server's own teleports are not checked.
 
@@ -32,6 +33,7 @@ local SPEED = Config.Speed
 local LADDER = SPEED.Ladder
 local CHECK = SPEED.Check
 local CARRY = Config.Carry
+local SPRINT = Config.Sprint
 local FLYING = Config.Drop.FlyingAttribute
 
 local SpeedService = {}
@@ -154,7 +156,14 @@ local function targetSpeed(player: Player, humanoid: Humanoid): number
 	if typeof(revenge) == "number" and revenge > 0 then
 		speed *= revenge
 	end
-	if character and character:GetAttribute(CARRY.Attribute) ~= nil then
+	local carrying = character ~= nil and character:GetAttribute(CARRY.Attribute) ~= nil
+	if
+		player:GetAttribute(SPRINT.Attribute) == true
+		and (SPRINT.AllowWhileCarrying or not carrying)
+	then
+		speed *= SPRINT.Factor
+	end
+	if character and carrying then
 		if character:GetAttribute(CARRY.Attribute) == Config.Steal.CarryKind then
 			-- The stolen creature's meal can slow the thief further (StealService).
 			local slow = character:GetAttribute(Config.Steal.SlowAttribute)
@@ -353,11 +362,16 @@ end
 
 -- Lifecycle ---------------------------------------------------------------------
 
-local function onCharacter(player: Player)
+local function onCharacter(player: Player, character: Model)
 	unwatchedUntil[player] = os.clock() + CHECK.Grace
 	watches[player] = nil
 	lastPosition[player] = nil
 	task.defer(applySpeed, player)
+	-- Picking something up ends a sprint at once, not at the next tick. The
+	-- connection goes with the character.
+	character:GetAttributeChangedSignal(CARRY.Attribute):Connect(function()
+		applySpeed(player)
+	end)
 end
 
 function SpeedService.init()
@@ -365,11 +379,11 @@ function SpeedService.init()
 		defsByName[def.name] = def
 	end
 	DataService.ProfileLoaded:Connect(function(player: Player)
-		player.CharacterAdded:Connect(function()
-			onCharacter(player)
+		player.CharacterAdded:Connect(function(character: Model)
+			onCharacter(player, character)
 		end)
 		if player.Character then
-			onCharacter(player)
+			onCharacter(player, player.Character)
 		end
 	end)
 	DataService.ItemGranted:Connect(onItemGranted)
@@ -389,6 +403,17 @@ function SpeedService.init()
 		end,
 	}, function(player: Player)
 		SpeedService.buyNextTier(player)
+	end)
+	Net.on("Sprint", {
+		rate = SPRINT.Rate,
+		burst = SPRINT.Burst,
+		validate = function(payload: unknown): boolean
+			return typeof(payload) == "table"
+				and typeof((payload :: { [string]: unknown }).on) == "boolean"
+		end,
+	}, function(player: Player, payload: any)
+		player:SetAttribute(SPRINT.Attribute, payload.on)
+		applySpeed(player)
 	end)
 	Net.on("BuyBoost", {
 		rate = SPEED.BoostBuyRate,

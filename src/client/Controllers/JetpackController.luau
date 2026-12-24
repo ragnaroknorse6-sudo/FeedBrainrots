@@ -2,7 +2,8 @@
 -- Jetpack flight (step J1, client). Hold Space (or A, or the JET button on
 -- touch) in the air to climb. The character is moved here, but the server owns
 -- the fuel and ownership: it must confirm each burn (character attribute
--- JetpackOn) and cuts it when the tank is empty. Shows a fuel bar.
+-- JetpackOn) and cuts it when the tank is empty. Shows a
+-- fuel meter while a jetpack is worn (UI/FuelMeter).
 --
 -- No allocations per frame: one Heartbeat connection reads attributes and
 -- sets one velocity.
@@ -15,6 +16,8 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local FuelMeter = require(script.Parent.Parent.UI.FuelMeter)
+local Kit = require(script.Parent.Parent.UI.Kit)
 
 local JETPACK = Config.Jetpack
 local HUD = JETPACK.Hud
@@ -26,8 +29,7 @@ local held = false -- the thrust control is down
 local active = false -- we told the server a burn is on
 local refused = false -- the server didn't confirm; wait for a new press
 local startedAt = 0
-local barFill: Frame
-local barBack: Frame
+local meter: FuelMeter.FuelMeter
 local touchButton: TextButton
 
 local function localHumanoid(): (Humanoid?, BasePart?)
@@ -56,15 +58,13 @@ local function setActive(on: boolean)
 	end
 	active = on
 	startedAt = os.clock()
+	meter:burn(on)
 	Net.send("Jetpack", on)
 end
 
 local function updateHud()
 	local tier = tierOf()
-	local fuel = fuelOf()
-	barBack.Visible = tier > 0
-	barFill.Size = UDim2.fromScale(fuel, 1)
-	barFill.BackgroundColor3 = if fuel <= HUD.LowFraction then HUD.LowColor else HUD.FuelColor
+	meter:show(tier > 0, fuelOf(), tier)
 	touchButton.Visible = tier > 0 and UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
 
@@ -72,7 +72,10 @@ local function onHeartbeat(dt: number)
 	local humanoid, root = localHumanoid()
 	local character = Players.LocalPlayer.Character
 	if humanoid == nil or root == nil or character == nil then
-		active = false
+		if active then
+			active = false
+			meter:burn(false)
+		end
 		return
 	end
 	local tier = tierOf()
@@ -100,6 +103,7 @@ local function onHeartbeat(dt: number)
 		and os.clock() - startedAt > JETPACK.ConfirmGrace
 	then
 		active = false
+		meter:burn(false)
 		refused = true
 		return
 	end
@@ -133,34 +137,16 @@ local function build()
 	gui.Name = "Jetpack"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = HUD.DisplayOrder
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	barBack = Instance.new("Frame")
-	barBack.AnchorPoint = Vector2.new(0.5, 0.5)
-	barBack.Position = HUD.Position
-	barBack.Size = HUD.Size
-	barBack.BackgroundColor3 = HUD.BackColor
-	barBack.BackgroundTransparency = 0.2
-	barBack.Visible = false
-	local backCorner = Instance.new("UICorner")
-	backCorner.CornerRadius = HUD.Corner
-	backCorner.Parent = barBack
-	barBack.Parent = gui
-
-	barFill = Instance.new("Frame")
-	barFill.Size = UDim2.fromScale(1, 1)
-	barFill.BackgroundColor3 = HUD.FuelColor
-	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = HUD.Corner
-	fillCorner.Parent = barFill
-	barFill.Parent = barBack
+	meter = FuelMeter.new(gui)
 
 	touchButton = Instance.new("TextButton")
-	touchButton.Text = HUD.ButtonText
+	touchButton.Text = ""
 	touchButton.AnchorPoint = Vector2.new(0.5, 0.5)
 	touchButton.Position = HUD.ButtonPosition
 	touchButton.Size = UDim2.fromScale(HUD.ButtonScale, HUD.ButtonScale)
 	touchButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	touchButton.BackgroundColor3 = HUD.ButtonColor
 	touchButton.BackgroundTransparency = 0.3
 	touchButton.TextColor3 = Color3.new(1, 1, 1)
 	touchButton.Font = Enum.Font.FredokaOne
@@ -169,6 +155,7 @@ local function build()
 	local buttonCorner = Instance.new("UICorner")
 	buttonCorner.CornerRadius = UDim.new(0.5, 0)
 	buttonCorner.Parent = touchButton
+	Kit.touch(touchButton, "jet")
 	touchButton.Parent = gui
 	binding(thrust).UIButton = touchButton
 

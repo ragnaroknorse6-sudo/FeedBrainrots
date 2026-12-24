@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Inventory = require(ReplicatedStorage.Shared.Math.Inventory)
+local Mastery = require(ReplicatedStorage.Shared.Math.Mastery)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -30,6 +31,7 @@ local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local StateService = require(ServerScriptService.Server.Services.StateService)
 
 local HATCH = Config.Hatch
+local TUTORIAL = Config.Tutorial
 local TRACK = Config.Upgrades.Incubators
 
 export type Contents = {
@@ -117,7 +119,8 @@ end
 -- Bag -------------------------------------------------------------------------
 
 -- Puts a delivered capsule in the player's bag. False if the bag is full.
-function HatchService.addCapsule(player: Player, contents: Contents): boolean
+-- `quiet`: no message when it goes in (part of a cart load).
+function HatchService.addCapsule(player: Player, contents: Contents, quiet: boolean?): boolean
 	local record: Types.CapsuleRecord = {
 		uid = HttpService:GenerateGUID(false),
 		creatureId = contents.creatureId,
@@ -129,7 +132,9 @@ function HatchService.addCapsule(player: Player, contents: Contents): boolean
 		return false
 	end
 	StateService.markDirty(player, "capsules")
-	toast(player, "Capsule added to your base! Equip it and take it to an incubator.")
+	if not quiet then
+		toast(player, "Capsule added to your base! Equip it and take it to an incubator.")
+	end
 	return true
 end
 
@@ -217,11 +222,18 @@ end
 -- The equipped capsule opens and its egg is set in incubator `index`.
 local function openInto(player: Player, setup: Setup, index: number)
 	local uid = equipped[player]
-	local capsule = if uid then DataService.removeCapsule(player, uid) else nil
-	if capsule == nil then
+	local data = DataService.getData(player)
+	local capsule = if uid and data then DataService.removeCapsule(player, uid) else nil
+	if data == nil or capsule == nil then
 		return
 	end
 	local seconds = (HATCH.HatchSeconds :: { [string]: number })[capsule.rarity]
+		* (1 - Mastery.bonus(data.mastery, "Hatch"))
+	-- A new player's first egg is quick, so they see one hatch right away.
+	local step = TUTORIAL.Steps[data.flags.tutorialStep + 1]
+	if step and step.event == "Incubate" then
+		seconds = math.min(seconds, TUTORIAL.FirstEggSeconds)
+	end
 	local egg: Types.EggRecord = {
 		uid = capsule.uid,
 		creatureId = capsule.creatureId,
@@ -236,10 +248,23 @@ local function openInto(player: Player, setup: Setup, index: number)
 	HatchService.unequip(player)
 	StateService.markDirty(player, "capsules")
 	showEgg(setup, index, egg)
-	toast(player, `The capsule opened! A {capsule.rarity} egg is hatching ({clock(seconds)}).`)
+	QuestEvents.report(player, "Incubate", 1)
+	toast(
+		player,
+		`The capsule opened! A {capsule.rarity} egg is hatching ({clock(seconds)}). Pop bubbles to speed it up!`
+	)
 end
 
 local function hatch(player: Player, setup: Setup, index: number, egg: Types.EggRecord)
+	local sold = PlotService.autoSell(player, egg.creatureId, egg.mutation)
+	if sold then
+		DataService.clearEgg(player, index)
+		hideEgg(setup, index)
+		QuestEvents.report(player, "Hatch", 1)
+		local name = Config.Creatures[egg.creatureId].displayName
+		toast(player, string.format(Config.Collection.AutoSoldText, name, Format.abbreviate(sold)))
+		return
+	end
 	if not PlotService.hasRoom(player) then
 		warnFull(player)
 		return
@@ -256,6 +281,7 @@ local function hatch(player: Player, setup: Setup, index: number, egg: Types.Egg
 	hideEgg(setup, index)
 	QuestEvents.report(player, "Hatch", 1)
 	Net.fire(player, "PopReveal", {
+		uid = record.uid,
 		creatureId = egg.creatureId,
 		rarity = egg.rarity,
 		mutation = egg.mutation,
@@ -547,6 +573,21 @@ local function teardown(player: Player)
 	end
 end
 
+-- A pop brings all of the popper's eggs closer to hatching.
+local function onPop(player: Player)
+	local eggs = DataService.hurryEggs(player, HATCH.PopHurrySeconds, Workspace:GetServerTimeNow())
+	local setup = setups[player]
+	if setup == nil then
+		return
+	end
+	for index, egg in eggs do
+		local stand = setup.stands[index]
+		if stand and stand.egg then
+			stand.egg:SetAttribute("HatchAt", egg.hatchAt)
+		end
+	end
+end
+
 -- Lifecycle -------------------------------------------------------------------
 
 local function isItemAction(value: unknown): boolean
@@ -572,6 +613,11 @@ function HatchService.init()
 		if setups[player] and string.match(id, `^{TRACK.itemPrefix}%d+$`) then
 			teardown(player)
 			ensureSetup(player)
+		end
+	end)
+	QuestEvents.Happened:Connect(function(player: Player, kind: Types.QuestType)
+		if kind == "Pop" then
+			onPop(player)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)

@@ -18,11 +18,12 @@ return {
 	Input = { KeyCode = Enum.KeyCode.F, GamepadKeyCode = Enum.KeyCode.ButtonB },
 
 	Hud = {
-		ButtonText = "EAT",
 		Hint = "F: eat",
-		ButtonPosition = UDim2.new(1, -190, 1, -310), -- above the Throw button
+		ButtonPosition = UDim2.new(1, -370, 1, -160),
+		HintSize = UDim2.fromOffset(230, 30),
+		HintTextSize = 15,
+		HintAbove = 34, -- px over the item bar
 		ButtonScale = 0.11,
-		ButtonColor = Color3.fromRGB(90, 200, 110),
 		DisplayOrder = 3,
 	},
 

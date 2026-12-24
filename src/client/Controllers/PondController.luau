@@ -140,6 +140,7 @@ local function add(instance: Instance)
 		warn(`[PondController] {instance:GetFullName()} is missing its pond attributes`)
 		return
 	end
+	instance.CanCollide = false -- a leaping fish must not throw a swimmer
 	local orbit = random:NextNumber(FISH.Orbit.X, FISH.Orbit.Y) * radius
 	local way = if random:NextNumber() < 0.5 then -1 else 1
 	fishes[instance] = {

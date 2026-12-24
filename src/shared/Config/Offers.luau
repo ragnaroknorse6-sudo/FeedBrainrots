@@ -44,7 +44,7 @@ local Moments: { [string]: Offer } = {
 	Starter = {
 		kind = "Consumable",
 		id = "StarterPack",
-		title = "STARTER PACK",
+		title = "Starter Pack",
 		text = "A Rare creature, 1 hour of 2x cash and 50 Tacos. One time only!",
 	},
 }
@@ -62,19 +62,19 @@ return {
 		UntilAttribute = "StarterUntil", -- player attribute, unix seconds
 	},
 	Card = {
-		Position = UDim2.new(0.5, 0, 1, -190),
+		Position = UDim2.new(0.5, 0, 1, -148),
 		Size = UDim2.fromOffset(380, 130),
+		-- Just above the item bar on phones (Config.CompactHud).
+		PhonePosition = UDim2.new(0.5, 0, 1, -72),
+		PhoneSize = UDim2.fromOffset(360, 122),
 		HiddenOffset = 340, -- px below its place
 		SlideSeconds = 0.3,
 		ShowSeconds = 15,
 		DisplayOrder = 15, -- under open panels
-		Color = Color3.fromRGB(255, 244, 222),
+		Color = Color3.fromRGB(84, 52, 139),
 		BuyText = "R$ %d",
 		CashText = "$%s",
 		NoText = "No thanks",
 		-- The small button that reopens the Starter Pack card.
-		StarterPosition = UDim2.new(0, 268, 0.4, 188),
-		StarterSize = UDim2.fromOffset(120, 52),
-		StarterText = "Starter %dh",
 	},
 }

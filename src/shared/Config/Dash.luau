@@ -6,6 +6,8 @@
 -- numbers to tune.
 
 return {
+	Enabled = false, -- switched off for now; Config.Sprint has its button spot
+
 	Speed = 70, -- studs per second during the burst (flat)
 	Seconds = 0.25, -- burst length
 	Cooldown = 6,
@@ -24,11 +26,8 @@ return {
 	},
 
 	Hud = {
-		ButtonText = "Dash",
-		ButtonPosition = UDim2.new(1, -190, 1, -110),
+		ButtonPosition = UDim2.new(1, -250, 1, -110),
 		ButtonScale = 0.11, -- of the screen height
-		ButtonColor = Color3.fromRGB(90, 170, 255),
-		CoolingColor = Color3.fromRGB(110, 100, 125),
 		DisplayOrder = 3,
 		RefreshSeconds = 0.25, -- cooldown number refresh
 	},

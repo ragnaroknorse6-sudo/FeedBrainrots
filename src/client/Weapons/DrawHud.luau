@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local HudScale = require(script.Parent.Parent.UI.HudScale)
 
 local HUD = Config.Weapons.DrawHud
 local FULL = TweenInfo.new(Config.Weapons.Bow.DrawTime, Enum.EasingStyle.Linear)
@@ -32,12 +33,11 @@ function DrawHud.new(): DrawHud
 	local back = Instance.new("Frame")
 	back.Name = "Back"
 	back.AnchorPoint = Vector2.new(0.5, 1)
-	back.Position = HUD.Position
 	back.Size = HUD.Size
 	back.BackgroundColor3 = HUD.Back
-	back.BackgroundTransparency = 0.25
 	back.BorderSizePixel = 0
 	round(back)
+	HudScale.dock(back, HUD.Above)
 	back.Parent = gui
 
 	local fill = Instance.new("Frame")

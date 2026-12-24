@@ -24,6 +24,8 @@ export type EventDef = {
 	modifiers: Modifiers,
 	visual: string?, -- EventController effect key
 	tacoRain: boolean?,
+	duration: number?, -- seconds; Duration if missing
+	extra: boolean?, -- comes on top of the timetable: the next event is not put off
 }
 
 local Events: { [string]: EventDef } = {
@@ -67,6 +69,14 @@ local Events: { [string]: EventDef } = {
 		displayName = "Bubble Storm",
 		weight = 10,
 		modifiers = { bubbleInterval = 0.35, bubbleBurst = 2 },
+	},
+	BubbleParty = { -- started by a full pop meter (Config.Luck.Fever), which brings the luck
+		displayName = "Bubble Party",
+		weight = 0,
+		modifiers = { bubbleInterval = 0.3, bubbleBurst = 2 },
+		visual = "BubbleParty",
+		duration = 90, -- as long as Config.Luck.Fever.Seconds
+		extra = true,
 	},
 	BossBrainrot = {
 		displayName = "Boss Brainrot",
@@ -134,17 +144,22 @@ return {
 		RainbowCycleSeconds = 8, -- one trip around the hue wheel
 		RainbowSaturation = 0.25, -- of the tint colour
 		TweenSeconds = 2,
+		PartyCycleSeconds = 6,
+		PartySaturation = 0.12, -- of the tint colour
+		PartyRate = 260, -- confetti per second
+		PartySpeed = NumberRange.new(6, 10),
+		PartyLifetime = NumberRange.new(5, 6),
+		PartySize = 0.9,
+		PartyHeight = 24, -- studs above the camera
+		PartyColors = {
+			Color3.fromRGB(255, 92, 138),
+			Color3.fromRGB(255, 200, 60),
+			Color3.fromRGB(80, 210, 160),
+			Color3.fromRGB(90, 160, 255),
+		},
 		SnowParticleSize = 0.3,
 	},
 
 	-- Countdown label (the full banner and HUD come with 4.2e).
-	Hud = {
-		Position = UDim2.new(0.5, 0, 0, 206),
-		Size = UDim2.fromOffset(260, 26),
-		TextColor = Color3.fromRGB(255, 240, 120),
-		NextText = "Next event in %s",
-		LiveText = "%s: %s left",
-		DisplayOrder = 2,
-		RefreshSeconds = 0.25,
-	},
+	Hud = { LiveText = "%s: %s left", RefreshSeconds = 0.25 }, -- in the goal pill (Config.Hud.Goal)
 }

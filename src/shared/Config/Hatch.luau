@@ -8,7 +8,7 @@
 -- timer ends, using the incubator hatches the creature.
 
 return {
-	MaxCapsules = 20, -- the bag; a full bag refuses delivery
+	MaxCapsules = 30, -- the bag; a full bag refuses delivery. At least one full cart
 	ActionRate = 6, -- ItemAction messages per second
 	ActionBurst = 8,
 
@@ -22,6 +22,8 @@ return {
 		Mythic = 3600,
 		Secret = 7200,
 	},
+
+	PopHurrySeconds = 10, -- each bubble the player pops takes this off all their eggs
 
 	-- Incubators stand in one line along the left wall, from the back towards the
 	-- gate; a bought one (Config.Upgrades.Incubators) joins the end. Offsets are
@@ -72,11 +74,64 @@ return {
 	HeldOffset = CFrame.new(1.4, -0.6, -1.2), -- from the root
 	HeldScale = 0.45,
 
-	-- Capsule bag bar (client).
-	SlotSize = 54,
-	SlotGap = 6,
-	SlotColor = Color3.fromRGB(60, 40, 90),
-	SlotEquippedColor = Color3.fromRGB(255, 210, 80),
-	BarBottom = 150, -- pixels above the bottom edge (clear of the weapon charge and jetpack fuel bars)
-	Corner = UDim.new(0, 10),
+	-- The egg bag (client, ItemController): one button beside the item bar, and a
+	-- window with a card for each kind of egg.
+	Corner = UDim.new(0, 12),
+	Bag = {
+		Title = "Eggs %d/%d",
+		CountText = "x%d",
+		HoldText = "Hold",
+		PutAwayText = "Put away",
+		EmptyText = "No eggs yet. Pop bubbles and bring the capsules to your base!",
+		DisplayOrder = 3,
+		Gap = 12, -- px to the item bar
+		ButtonSize = 58,
+		ButtonEgg = 38, -- height of the egg on it
+		Color = Color3.fromRGB(150, 72, 226),
+		BorderColor = Color3.fromRGB(42, 21, 77),
+		HeldColor = Color3.fromRGB(255, 210, 80), -- while an egg is in hand
+		Size = UDim2.fromScale(0.42, 0.36),
+		CardSize = UDim2.fromOffset(168, 208),
+		CardGap = 14,
+		EggSize = 84,
+		EggY = 66,
+		NameY = 116,
+		NameSize = 20,
+		CountSize = 26,
+		ButtonHeight = 46,
+		-- By glow (Config.Bubbles.Auras); the first is a capsule with none.
+		Kinds = {
+			{
+				name = "Mystery Egg",
+				accent = "Purple",
+				color = Color3.fromRGB(214, 176, 255),
+			},
+			{
+				aura = "GoldPulse",
+				name = "Golden Egg",
+				accent = "Orange",
+				color = Color3.fromRGB(255, 226, 92),
+			},
+			{
+				aura = "RainbowSwirl",
+				name = "Rainbow Egg",
+				accent = "Pink",
+				color = Color3.fromRGB(96, 226, 255),
+				second = Color3.fromRGB(255, 80, 200),
+			},
+		} :: { { aura: string?, name: string, accent: string, color: Color3, second: Color3? } },
+		EggWidth = 0.78, -- of its height
+		EggEdge = Color3.fromRGB(42, 21, 77),
+		EggShade = 0.35, -- how far its far side goes to the edge colour
+		SpotColor = Color3.fromRGB(255, 255, 255),
+		SpotTransparency = 0.6,
+		-- x, y and size are shares of the egg.
+		Spots = {
+			{ x = 0.28, y = 0.24, size = 0.15 },
+			{ x = 0.76, y = 0.34, size = 0.1 },
+			{ x = 0.7, y = 0.8, size = 0.14 },
+			{ x = 0.24, y = 0.7, size = 0.09 },
+		},
+		MarkSize = 0.46,
+	},
 }

@@ -29,30 +29,24 @@ return {
 	Burst = 3,
 
 	Panel = {
-		ButtonPosition = UDim2.new(0, 140, 0.4, 64), -- right of the Shop button
-		ButtonSize = UDim2.fromOffset(120, 52),
-		ButtonText = "Daily",
-		ButtonReadyText = "Daily!",
-		ButtonColor = "Blue", -- Config.UiTheme.Colors keys
 		ReadyColor = "Green",
-		HudOrder = 3,
-		Title = "DAILY REWARDS",
+		Title = "Daily",
 		Size = UDim2.fromScale(0.64, 0.88), -- tall, so the cards stay readable on phones
 		AutoOpenDelay = 2, -- seconds after your save arrives
 		StreakHeight = 28,
 		FooterHeight = 66,
 		Columns = 4, -- the last day fills what is left of the last row
 		Gap = 0.02, -- between cards, as a share of the card area
-		CardColor = Color3.fromRGB(255, 225, 170),
-		TodayColor = Color3.fromRGB(255, 240, 140),
-		ClaimedColor = Color3.fromRGB(170, 225, 150),
-		GlowColor = Color3.fromRGB(255, 170, 0),
-		GlowThickness = 7,
+		CardColor = Color3.fromRGB(87, 50, 151),
+		TodayColor = Color3.fromRGB(146, 108, 40),
+		ClaimedColor = Color3.fromRGB(40, 122, 88),
+		GlowColor = Color3.fromRGB(255, 209, 84),
+		GlowThickness = 4,
 		GlowSeconds = 0.7,
-		TickText = "✔ CLAIMED",
-		TickColor = Color3.fromRGB(40, 140, 50),
+		TickText = "✔ Claimed",
+		TickColor = Color3.fromRGB(112, 222, 150),
 		TextSize = 24,
-		ClaimText = "CLAIM",
-		ClaimedText = "COME BACK TOMORROW",
+		ClaimText = "Claim",
+		ClaimedText = "Come back tomorrow",
 	},
 }

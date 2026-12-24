@@ -1,7 +1,8 @@
 --!strict
--- Speed Points counter under the cash counter, and a floating "+N SP" over the
--- player's head each time points arrive (step S1). Reads the SpeedPoints
--- attribute; the server sends nothing extra.
+-- The Speed window (step S1): your tier, the upgrade, the Speed Potion and the
+-- fastest players. Also a floating "+N SP" over the player's head each time
+-- points arrive. Reads player attributes;
+-- the server sends nothing extra.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,20 +13,26 @@ local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SpeedTiers = require(ReplicatedStorage.Shared.Math.SpeedTiers)
 
-local Hotbar = require(script.Parent.Parent.UI.Hotbar)
+local Button = require(script.Parent.Parent.UI.Components.Button)
+local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Skin = require(script.Parent.Parent.UI.Skin)
+local Menu = require(script.Parent.Parent.UI.Menu)
 
 local SPEED = Config.Speed
 local HUD = SPEED.Hud
 local LADDER = SPEED.Ladder
+local WINDOW = Config.Hud.Window
+local COLORS = Config.Hud.Colors
+local CORNER = Config.UiTheme.SmallCorner
 
 local SpeedController = {}
 
-local counter: TextLabel
-local meter: TextLabel
-local panel: Frame
+local panel: Panel.Panel
 local tierLabel: TextLabel
+local pointsLabel: TextLabel
 local costLabel: TextLabel
-local buyButton: TextButton
+local buyButton: Button.Button
 local rows: { TextLabel } = {}
 local last: number? = nil
 
@@ -67,49 +74,30 @@ local function number(player: Player, attribute: string): number
 	return if typeof(value) == "number" then value else 0
 end
 
-local function label(parent: Instance, position: UDim2, size: UDim2, color: Color3): TextLabel
-	local made = Instance.new("TextLabel")
-	made.BackgroundTransparency = 1
-	made.Position = position
-	made.Size = size
-	made.Font = Enum.Font.FredokaOne
-	made.TextColor3 = color
-	made.TextScaled = true
-	made.Parent = parent
-	return made
-end
-
-local function refreshMeter()
-	local player = Players.LocalPlayer
-	local speed = number(player, SPEED.SpeedAttribute)
-	local text =
-		`{HUD.MeterLabel} {math.floor(speed + 0.5)} (T{number(player, SPEED.TierAttribute)})`
-	-- A running boost (Taco, Speed Potion) shows its time left.
-	local left = number(player, SPEED.BoostAttribute) - os.time()
-	if left > 0 then
-		text ..= string.format(HUD.BoostText, left)
-	end
-	meter.Text = text
-end
-
 -- The next tier's speed and price, and whether the buy button can be pressed.
 local function refreshPanel()
 	local player = Players.LocalPlayer
 	local tier = number(player, SPEED.TierAttribute)
-	tierLabel.Text = `Tier {tier}: speed {SpeedTiers.baseSpeed(tier, LADDER)}`
+	tierLabel.Text = string.format(HUD.TierText, tier, SpeedTiers.baseSpeed(tier, LADDER))
+	pointsLabel.Text = string.format(
+		HUD.PointsText,
+		Format.abbreviate(math.floor(number(player, SPEED.PointsAttribute)))
+	)
 	local points, cash = SpeedTiers.cost(tier + 1, LADDER)
+	buyButton.Instance.Visible = points ~= nil and cash ~= nil
 	if points == nil or cash == nil then
 		costLabel.Text = HUD.MaxedText
-		buyButton.Visible = false
 		return
 	end
-	buyButton.Visible = true
-	costLabel.Text = `Next: {SpeedTiers.baseSpeed(tier + 1, LADDER)} speed\n{Format.abbreviate(
-		points
-	)} SP + ${Format.abbreviate(cash)}`
-	local affordable = number(player, SPEED.PointsAttribute) >= points
-		and number(player, "Cash") >= cash
-	buyButton.BackgroundColor3 = if affordable then HUD.BuyColor else HUD.DisabledColor
+	costLabel.Text = string.format(
+		HUD.NextText,
+		SpeedTiers.baseSpeed(tier + 1, LADDER),
+		Format.abbreviate(points),
+		Format.abbreviate(cash)
+	)
+	buyButton:SetEnabled(
+		number(player, SPEED.PointsAttribute) >= points and number(player, "Cash") >= cash
+	)
 end
 
 -- The fastest players in this server, highest tier first.
@@ -125,15 +113,14 @@ local function refreshBoard()
 	for index, row in rows do
 		local player = list[index]
 		row.Text = if player
-			then `{index}. {player.DisplayName}  T{number(player, SPEED.TierAttribute)}`
+			then `{index}.  {player.DisplayName}  -  tier {number(player, SPEED.TierAttribute)}`
 			else ""
 	end
 end
 
 local function onPoints()
 	local points = pointsOf()
-	counter.Text = `{Format.abbreviate(math.floor(points))} {HUD.Label}`
-	if panel.Visible then
+	if panel:IsOpen() then
 		refreshPanel()
 	end
 	local before = last
@@ -143,149 +130,100 @@ local function onPoints()
 	end
 end
 
-function SpeedController.start()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "SpeedPoints"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = HUD.DisplayOrder
+local function buildPanel()
+	panel = Panel.new({ Name = "Speed", Title = HUD.Title, Size = HUD.PanelSize })
+	local left = Kit.frame(panel.Content, UDim2.new(0.52, -6, 1, 0), COLORS.Soft, CORNER)
+	local right = Kit.frame(panel.Content, UDim2.new(0.48, -6, 1, 0), COLORS.Soft, CORNER)
+	for _, half in { left, right } do
+		Skin.border(half, nil, Config.UiTheme.Skin.ButtonThickness)
+	end
+	right.Position = UDim2.new(0.52, 6, 0, 0)
 
-	counter = Instance.new("TextLabel")
-	counter.Name = "Counter"
-	counter.AnchorPoint = Vector2.new(0.5, 0)
-	counter.Position = HUD.Position
-	counter.Size = HUD.Size
-	counter.BackgroundColor3 = HUD.Color
-	counter.BackgroundTransparency = 0.25
-	counter.Font = Enum.Font.FredokaOne
-	counter.TextColor3 = HUD.TextColor
-	counter.TextScaled = true
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = HUD.Corner
-	corner.Parent = counter
-	counter.Parent = gui
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-
-	meter = label(gui, HUD.MeterPosition, HUD.MeterSize, HUD.TextColor)
-	meter.Name = "Meter"
-	meter.AnchorPoint = Vector2.new(0.5, 0)
-
-	local openButton = Instance.new("TextButton")
-	openButton.Name = "OpenButton"
-	openButton.AnchorPoint = Vector2.new(0, 0.5)
-	openButton.Position = HUD.PanelPosition
-	openButton.Size = HUD.PanelButtonSize
-	openButton.Text = HUD.PanelButtonText
-	openButton.Font = Enum.Font.FredokaOne
-	openButton.TextColor3 = Color3.new(1, 1, 1)
-	openButton.TextScaled = true
-	openButton.BackgroundColor3 = HUD.Color
-	local openCorner = Instance.new("UICorner")
-	openCorner.CornerRadius = HUD.Corner
-	openCorner.Parent = openButton
-	openButton.Parent = gui
-
-	panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.AnchorPoint = Vector2.new(0, 0)
-	panel.Position = UDim2.new(0, 144, HUD.PanelPosition.Y.Scale, HUD.PanelPosition.Y.Offset - 26)
-	panel.Size = UDim2.fromOffset(
-		HUD.BoardWidth,
-		150 + HUD.PotionRowHeight + HUD.BoardRows * HUD.BoardRowHeight
+	tierLabel = Kit.label(
+		left,
+		UDim2.fromScale(0.06, 0.05),
+		UDim2.fromScale(0.88, 0.13),
+		24,
+		nil,
+		Config.Hud.TitleFont
 	)
-	panel.BackgroundColor3 = HUD.Color
-	panel.BackgroundTransparency = 0.1
-	panel.Visible = false
-	local panelCorner = Instance.new("UICorner")
-	panelCorner.CornerRadius = HUD.Corner
-	panelCorner.Parent = panel
-	panel.Parent = gui
-	Hotbar.coveredBy(panel)
-
-	tierLabel = label(panel, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 26), HUD.TextColor)
-	costLabel = label(panel, UDim2.fromOffset(8, 34), UDim2.new(1, -16, 0, 46), Color3.new(1, 1, 1))
-	buyButton = Instance.new("TextButton")
-	buyButton.Position = UDim2.fromOffset(8, 84)
-	buyButton.Size = UDim2.new(1, -16, 0, 32)
-	buyButton.Text = "Upgrade"
-	buyButton.Font = Enum.Font.FredokaOne
-	buyButton.TextColor3 = Color3.new(1, 1, 1)
-	buyButton.TextScaled = true
-	buyButton.BackgroundColor3 = HUD.DisabledColor
-	local buyCorner = Instance.new("UICorner")
-	buyCorner.CornerRadius = HUD.Corner
-	buyCorner.Parent = buyButton
-	buyButton.Parent = panel
-	buyButton.Activated:Connect(function()
-		Net.send("BuySpeedTier", {})
-	end)
-
+	pointsLabel = Kit.label(
+		left,
+		UDim2.fromScale(0.06, 0.19),
+		UDim2.fromScale(0.88, 0.09),
+		WINDOW.SmallTextSize,
+		COLORS.Muted
+	)
+	costLabel =
+		Kit.label(left, UDim2.fromScale(0.06, 0.31), UDim2.fromScale(0.88, 0.2), WINDOW.TextSize)
+	buyButton = Button.new({
+		Text = HUD.UpgradeText,
+		Color = "Green",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.64),
+		Size = UDim2.fromScale(0.88, 0.17),
+		OnClick = function()
+			Net.send("BuySpeedTier", {})
+		end,
+		Parent = left,
+	})
 	-- The Speed Potion (S2), bought with Gems; the server refuses it while it runs.
 	local potion = SPEED.Boosts[HUD.PotionKey]
-	local potionButton = Instance.new("TextButton")
-	potionButton.Position = UDim2.fromOffset(8, 120)
-	potionButton.Size = UDim2.new(1, -16, 0, HUD.PotionRowHeight - 4)
-	potionButton.Text = if potion
-		then `{potion.label or HUD.PotionKey}: {potion.gems or 0} Gems`
-		else HUD.PotionKey
-	potionButton.Font = Enum.Font.FredokaOne
-	potionButton.TextColor3 = Color3.new(1, 1, 1)
-	potionButton.TextScaled = true
-	potionButton.BackgroundColor3 = HUD.PotionColor
-	local potionCorner = Instance.new("UICorner")
-	potionCorner.CornerRadius = HUD.Corner
-	potionCorner.Parent = potionButton
-	potionButton.Parent = panel
-	potionButton.Activated:Connect(function()
-		Net.send("BuyBoost", { key = HUD.PotionKey })
-	end)
+	Button.new({
+		Text = if potion
+			then `{potion.label or HUD.PotionKey}: {potion.gems or 0} Gems`
+			else HUD.PotionKey,
+		Color = "Yellow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.85),
+		Size = UDim2.fromScale(0.88, 0.17),
+		OnClick = function()
+			Net.send("BuyBoost", { key = HUD.PotionKey })
+		end,
+		Parent = left,
+	})
 
-	local heading = label(
-		panel,
-		UDim2.fromOffset(8, 122 + HUD.PotionRowHeight),
-		UDim2.new(1, -16, 0, 22),
-		HUD.GainColor
+	local heading = Kit.label(
+		right,
+		UDim2.fromScale(0.06, 0.05),
+		UDim2.fromScale(0.88, 0.12),
+		WINDOW.TextSize,
+		nil,
+		Config.Hud.TitleFont
 	)
-	heading.Text = "Fastest players"
+	heading.Text = HUD.BoardTitle
+	local height = 0.76 / HUD.BoardRows
 	for index = 1, HUD.BoardRows do
-		rows[index] = label(
-			panel,
-			UDim2.fromOffset(8, 146 + HUD.PotionRowHeight + (index - 1) * HUD.BoardRowHeight),
-			UDim2.new(1, -16, 0, HUD.BoardRowHeight - 2),
-			Color3.new(1, 1, 1)
+		rows[index] = Kit.label(
+			right,
+			UDim2.fromScale(0.06, 0.2 + (index - 1) * height),
+			UDim2.fromScale(0.88, height * 0.7),
+			WINDOW.SmallTextSize
 		)
-		rows[index].TextXAlignment = Enum.TextXAlignment.Left
 	end
+end
 
-	openButton.Activated:Connect(function()
-		panel.Visible = not panel.Visible
-		if panel.Visible then
-			refreshPanel()
-			refreshBoard()
-		end
+function SpeedController.start()
+	buildPanel()
+	Menu.button("Speed", function()
+		panel:Toggle()
 	end)
 
 	local player = Players.LocalPlayer
 	player:GetAttributeChangedSignal(SPEED.PointsAttribute):Connect(onPoints)
-	for _, attribute in { SPEED.TierAttribute, SPEED.SpeedAttribute } do
-		player:GetAttributeChangedSignal(attribute):Connect(refreshMeter)
-	end
 	player:GetAttributeChangedSignal("Cash"):Connect(function()
-		if panel.Visible then
+		if panel:IsOpen() then
 			refreshPanel()
 		end
 	end)
 	-- The board changes slowly: refresh it once a second while it is open.
-	task.spawn(function()
-		while true do
+	panel.Opened:Connect(function()
+		while panel:IsOpen() do
+			refreshPanel()
+			refreshBoard()
 			task.wait(1)
-			refreshMeter() -- boost countdown
-			if panel.Visible then
-				refreshBoard()
-				refreshPanel()
-			end
 		end
 	end)
-	refreshMeter()
 	onPoints()
 end
 

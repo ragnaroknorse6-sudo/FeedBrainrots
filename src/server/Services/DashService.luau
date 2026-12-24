@@ -46,6 +46,9 @@ local function onDash(player: Player)
 end
 
 function DashService.init()
+	if not DASH.Enabled then
+		return
+	end
 	Net.on("Dash", {
 		rate = DASH.Rate,
 		burst = DASH.Burst,

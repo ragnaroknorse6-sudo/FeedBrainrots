@@ -13,13 +13,14 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Pricing = require(ReplicatedStorage.Shared.Math.Pricing)
 local Components = script.Parent.Parent.UI.Components
 local Button = require(Components.Button)
+local HudScale = require(script.Parent.Parent.UI.HudScale)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(Components.Style)
 
 local OFFERS = Config.Offers
 local CARD = OFFERS.Card
 local STARTER = OFFERS.Starter
 local THEME = Config.UiTheme
-local SECONDS_PER_HOUR = 3600
 local REFRESH_SECONDS = 10
 
 local OfferController = {}
@@ -28,17 +29,21 @@ local card: Frame
 local titleLabel: TextLabel
 local bodyLabel: TextLabel
 local buyButton: Button.Button
-local starterButton: Button.Button
+local starterEntry: Menu.Entry
 local current: string? = nil
 local token = 0
 
 local slide = TweenInfo.new(CARD.SlideSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local HIDDEN = CARD.Position + UDim2.fromOffset(0, CARD.HiddenOffset)
+local shownAt = CARD.Position
+
+local function hiddenAt(): UDim2
+	return shownAt + UDim2.fromOffset(0, CARD.HiddenOffset)
+end
 
 local function hide()
 	token += 1
 	current = nil
-	TweenService:Create(card, slide, { Position = HIDDEN }):Play()
+	TweenService:Create(card, slide, { Position = hiddenAt() }):Play()
 end
 
 local function priceText(moment: string): string
@@ -65,7 +70,7 @@ local function show(moment: string)
 	titleLabel.Text = offer.title
 	bodyLabel.Text = offer.text
 	buyButton:SetText(priceText(moment))
-	TweenService:Create(card, slide, { Position = CARD.Position }):Play()
+	TweenService:Create(card, slide, { Position = shownAt }):Play()
 	task.delay(CARD.ShowSeconds, function()
 		if token == mine then
 			hide()
@@ -105,10 +110,14 @@ local function build()
 	gui.DisplayOrder = CARD.DisplayOrder
 
 	card = Instance.new("Frame")
+	card.Active = true -- a finger on it must not walk the player
 	card.Name = "OfferCard"
 	card.AnchorPoint = Vector2.new(0.5, 1)
-	card.Position = HIDDEN
-	card.Size = CARD.Size
+	HudScale.observe(function(compact: boolean)
+		shownAt = if compact then CARD.PhonePosition else CARD.Position
+		card.Size = if compact then CARD.PhoneSize else CARD.Size
+		card.Position = if current then shownAt else hiddenAt()
+	end)
 	card.BackgroundColor3 = CARD.Color
 	Style.corner(card)
 	Style.outline(card)
@@ -127,7 +136,7 @@ local function build()
 		Color = "Green",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.fromScale(0.48, 0.34),
+		Size = UDim2.fromScale(0.48, 0.4),
 		OnClick = buy,
 		Parent = card,
 	})
@@ -136,29 +145,21 @@ local function build()
 		Color = "Red",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.fromScale(1, 1),
-		Size = UDim2.fromScale(0.48, 0.34),
+		Size = UDim2.fromScale(0.48, 0.4),
 		OnClick = hide,
 		Parent = card,
 	})
-	starterButton = Button.new({
-		Text = "",
-		Color = "Orange",
-		Position = CARD.StarterPosition,
-		Size = CARD.StarterSize,
-		OnClick = function()
-			show("Starter")
-		end,
-		Parent = gui,
-	})
-	starterButton.Instance.Visible = false
+	starterEntry = Menu.button("Offer", function()
+		show("Starter")
+	end)
+	starterEntry:SetVisible(false)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
 local function refreshStarter()
 	local untilTime = Players.LocalPlayer:GetAttribute(STARTER.UntilAttribute)
 	local left = if typeof(untilTime) == "number" then untilTime - os.time() else 0
-	starterButton.Instance.Visible = left > 0
-	starterButton:SetText(string.format(CARD.StarterText, math.ceil(left / SECONDS_PER_HOUR)))
+	starterEntry:SetVisible(left > 0)
 end
 
 function OfferController.start()

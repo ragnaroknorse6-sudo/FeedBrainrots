@@ -7,23 +7,26 @@
 -- answers at once; ShotResult corrects the tank and shows other players'
 -- tracers.
 --
--- The Sky Bow is held to draw and released to shoot: mouse button or R2, or a
--- finger held still on the world (moving it is a camera drag and cancels).
--- Touch aim is raised a little to make up for the arrow's drop.
+-- The Sky Bow is held to draw and released to shoot. Lowering the aim while
+-- drawing cancels the shot.
 --
--- Mouse and gamepad use an InputContext that is on only while a weapon is
--- held (mouse aims where the cursor is, gamepad at the screen's centre).
--- Touch fires where the screen is tapped, with a little aim assist.
+-- Nothing fires unless the player is aiming, and every shot goes where the
+-- crosshair is: see AimController. Fire is the left mouse button or R2, in
+-- an InputContext that is on only while a weapon is held.
+--
+-- On touch the left half of the screen walks and the right half shoots: a tap
+-- fires the Blaster; a finger held still draws the bow, may then slide to aim,
+-- and shoots when lifted. A finger that slides at once only turns the camera.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local Aim = require(ReplicatedStorage.Shared.Math.Aim)
 local ArrowPath = require(ReplicatedStorage.Shared.Math.ArrowPath)
 local Charge = require(ReplicatedStorage.Shared.Math.Charge)
 local Config = require(ReplicatedStorage.Shared.Config)
+local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
@@ -34,7 +37,7 @@ local ChargeHud = require(script.Parent.Parent.Weapons.ChargeHud)
 local DrawHud = require(script.Parent.Parent.Weapons.DrawHud)
 local EmptyFx = require(script.Parent.Parent.Weapons.EmptyFx)
 local Tracers = require(script.Parent.Parent.Weapons.Tracers)
-local BubbleController = require(script.Parent.BubbleController)
+local AimController = require(script.Parent.AimController)
 
 local WEAPONS = Config.Weapons
 local BLASTER = WEAPONS.Blaster
@@ -55,19 +58,12 @@ local held: string? = nil -- id of the weapon in hand
 local context: InputContext
 local characterTrove = Trove.new()
 
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Exclude
-
--- Reused for every shot.
-local centers: { Vector3 } = {}
-local radii: { number } = {}
-
 local charge = Charge.new(BLASTER)
 local refillTimer: thread? = nil
 local hud: ChargeHud.ChargeHud
 local drawHud: DrawHud.DrawHud
 local drawStart: number? = nil -- server time the bow draw began
-local drawTouch: InputObject? = nil -- the finger drawing it
+local drawTouch: InputObject? = nil -- the finger drawing it, or about to
 local drawTouchAt = Vector3.zero
 local lastFired = -math.huge -- server time of the last Blaster shot
 
@@ -129,24 +125,21 @@ local function arrowKey(shooterId: number, time: number): string
 	return `{shooterId}:{time}`
 end
 
--- `power` is the bow's draw, 0 to 1; nil for the Blaster.
-local function fire(ray: Ray, assistDegrees: number, power: number?)
+-- Fires at the crosshair. `power` is the bow's draw, 0 to 1; nil for the Blaster.
+local function fire(power: number?)
 	local weapon = held
 	local character = Players.LocalPlayer.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	if weapon == nil or character == nil or root == nil or not root:IsA("BasePart") then
+	local target, onBubble = AimController.target()
+	if
+		weapon == nil
+		or target == nil
+		or character == nil
+		or root == nil
+		or not root:IsA("BasePart")
+	then
 		return
 	end
-
-	local direction = ray.Direction.Unit
-	local wall = Workspace:Raycast(ray.Origin, direction * WEAPONS.AimRange, rayParams)
-	local reach = if wall then wall.Distance else WEAPONS.AimRange
-
-	table.clear(centers)
-	table.clear(radii)
-	BubbleController.collect(centers, radii)
-	local target = Aim.pick(ray.Origin, direction, centers, radii, reach, math.rad(assistDegrees))
-		or (ray.Origin + direction * reach)
 
 	local origin = root.Position + Vector3.yAxis * WEAPONS.OriginHeight
 	local aim = target - origin
@@ -159,9 +152,9 @@ local function fire(ray: Ray, assistDegrees: number, power: number?)
 			return
 		end
 		local speed = ArrowPath.speed(power, BOW.MinDraw, BOW.MinSpeed, BOW.MaxSpeed)
-		if assistDegrees > 0 then
-			local flight = aim.Magnitude / speed
-			aim += Vector3.yAxis * (0.5 * BOW.Gravity * flight * flight)
+		-- Raised so the arrow drops onto the bubble under the crosshair.
+		if onBubble then
+			aim = FeedMath.launchDirection(origin, target, speed, BOW.Gravity)
 		end
 		local key = arrowKey(Players.LocalPlayer.UserId, now)
 		Arrows.fire(key, origin, aim.Unit * speed, now)
@@ -194,7 +187,10 @@ local function cancelDraw()
 		WeaponController.BowDraw:Fire(false)
 	end
 	drawStart = nil
-	drawTouch = nil
+	if drawTouch then
+		drawTouch = nil
+		AimController.touch(false)
+	end
 	drawHud:stop()
 end
 
@@ -208,8 +204,8 @@ local function startDraw()
 	Net.send("DrawBow", {})
 end
 
--- Shoots along `ray` if drawn far enough.
-local function release(ray: Ray, assistDegrees: number)
+-- Shoots if drawn far enough.
+local function release()
 	local began = drawStart
 	cancelDraw()
 	if began == nil then
@@ -217,7 +213,7 @@ local function release(ray: Ray, assistDegrees: number)
 	end
 	local power = math.min((Workspace:GetServerTimeNow() - began) / BOW.DrawTime, 1)
 	if power >= BOW.MinDraw then
-		fire(ray, assistDegrees, power)
+		fire(power)
 	end
 end
 
@@ -256,96 +252,75 @@ local function onArrowShot(payload: Types.ArrowShotPayload)
 	Arrows.fire(key, payload.origin, payload.velocity, payload.time)
 end
 
--- The ray under the mouse, or through the screen's centre on a gamepad.
-local function pointerRay(): Ray?
-	local camera = Workspace.CurrentCamera
-	if camera == nil then
-		return nil
-	end
-	local point = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
-		then camera.ViewportSize / 2
-		else UserInputService:GetMouseLocation()
-	return camera:ViewportPointToRay(point.X, point.Y)
-end
-
--- Which way the bow should point now: at whatever is under the pointer or the
--- drawing finger. Kept from the last draw while the bow is lowered.
+-- Which way the bow should point now. Nil keeps the last draw's.
 function WeaponController.bowAim(): Vector3?
-	local character = Players.LocalPlayer.Character
-	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	local camera = Workspace.CurrentCamera
-	if drawStart == nil or camera == nil or root == nil or not root:IsA("BasePart") then
-		return nil
-	end
-	local touch = drawTouch
-	local ray = if touch
-		then camera:ScreenPointToRay(touch.Position.X, touch.Position.Y)
-		else pointerRay()
-	if ray == nil then
-		return nil
-	end
-	local reach = ray.Direction.Unit * WEAPONS.AimRange
-	local wall = Workspace:Raycast(ray.Origin, reach, rayParams)
-	local target = if wall then wall.Position else ray.Origin + reach
-	local aim = target - (root.Position + Vector3.yAxis * WEAPONS.OriginHeight)
-	return if aim.Magnitude > 1e-3 then aim.Unit else nil
+	return if drawStart then AimController.direction() else nil
 end
 
--- Touch has its own handlers, below.
 local function onFirePressed()
-	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
-		return
-	end
-	if held == BOW_ID then
+	if AimController.target() == nil then
+		AimController.hint()
+	elseif held == BOW_ID then
 		startDraw()
-		return
-	end
-	local ray = pointerRay()
-	if ray then
-		fire(ray, 0)
+	else
+		fire()
 	end
 end
 
-local function onFireReleased()
-	if drawStart == nil or drawTouch then
-		return
-	end
-	local ray = pointerRay()
-	if ray then
-		release(ray, 0)
+-- Touch positions and ViewportSize share an origin and scale.
+local function onShootSide(position: Vector3): boolean
+	local camera = Workspace.CurrentCamera
+	return camera ~= nil and position.X > camera.ViewportSize.X * WEAPONS.TouchShootFrom
+end
+
+local function onTap(position: Vector3)
+	if held and held ~= BOW_ID and onShootSide(position) then
+		AimController.touch(false)
+		fire()
 	end
 end
 
 local function onTouchStarted(input: InputObject, processed: boolean)
-	if processed or held ~= BOW_ID or drawStart then
+	if processed or held ~= BOW_ID or drawTouch or not onShootSide(input.Position) then
 		return
 	end
 	drawTouch = input
 	drawTouchAt = input.Position
-	startDraw()
+	task.delay(BOW.TouchHoldSeconds, function()
+		if drawTouch == input and drawStart == nil then
+			AimController.touch(true)
+			startDraw()
+		end
+	end)
 end
 
 local function onTouchMoved(input: InputObject)
-	if input == drawTouch and (input.Position - drawTouchAt).Magnitude > BOW.TouchCancelPixels then
-		cancelDraw()
+	if
+		input == drawTouch
+		and drawStart == nil
+		and (input.Position - drawTouchAt).Magnitude > BOW.TouchSlidePixels
+	then
+		drawTouch = nil
 	end
 end
 
 local function onTouchEnded(input: InputObject)
-	local camera = Workspace.CurrentCamera
-	if input ~= drawTouch or camera == nil then
-		return
+	if input == drawTouch then
+		release()
 	end
-	local ray = camera:ScreenPointToRay(input.Position.X, input.Position.Y)
-	release(ray, WEAPONS.TouchAssistDegrees)
 end
 
-local function onTap(position: Vector3)
-	local camera = Workspace.CurrentCamera
-	if camera == nil or held == BOW_ID then
-		return
+local function addFireAction(name: string, keys: { Enum.KeyCode }): InputAction
+	local action = Instance.new("InputAction")
+	action.Name = name
+	action.Type = Enum.InputActionType.Bool
+	action.Parent = context
+	for _, key in keys do
+		local binding = Instance.new("InputBinding")
+		binding.KeyCode = key
+		binding.Parent = action
 	end
-	fire(camera:ScreenPointToRay(position.X, position.Y), WEAPONS.TouchAssistDegrees)
+	return action
 end
 
 local function setHeld(id: string?)
@@ -353,6 +328,9 @@ local function setHeld(id: string?)
 	EmptyFx.stop()
 	held = id
 	context.Enabled = id ~= nil
+	AimController.setArmed(
+		if id == nil then nil elseif id == BOW_ID then BOW.Range else BLASTER.Range
+	)
 	hud:setVisible(id == BLASTER_ID)
 	refreshHud()
 	-- Put away empty and taken out again: still empty. The grip is new, so
@@ -362,7 +340,6 @@ end
 
 local function onCharacter(character: Model)
 	characterTrove:Clean()
-	rayParams.FilterDescendantsInstances = { character }
 	charge = Charge.new(BLASTER)
 	setHeld(nil)
 	local function watch(child: Instance)
@@ -392,17 +369,18 @@ function WeaponController.init()
 	context.Name = "Weapon"
 	context.Enabled = false
 
-	local action = Instance.new("InputAction")
-	action.Name = "Fire"
-	action.Type = Enum.InputActionType.Bool
-	action.Parent = context
-	for _, key in { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 } do
-		local binding = Instance.new("InputBinding")
-		binding.KeyCode = key
-		binding.Parent = action
-	end
-	action.Pressed:Connect(onFirePressed)
-	action.Released:Connect(onFireReleased)
+	local action = addFireAction("Fire", { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 })
+	action.Pressed:Connect(function()
+		-- Touch has its own handlers.
+		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+			onFirePressed()
+		end
+	end)
+	action.Released:Connect(function()
+		if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+			release()
+		end
+	end)
 
 	-- Not PlayerGui: a respawn clears it.
 	context.Parent = ReplicatedStorage
@@ -411,11 +389,12 @@ end
 function WeaponController.start()
 	local player = Players.LocalPlayer
 	TouchTap.connect(onTap)
-	Net.listen("ShotResult", onShotResult)
-	Net.listen("ArrowShot", onArrowShot)
 	UserInputService.TouchStarted:Connect(onTouchStarted)
 	UserInputService.TouchMoved:Connect(onTouchMoved)
 	UserInputService.TouchEnded:Connect(onTouchEnded)
+	AimController.Lowered:Connect(cancelDraw)
+	Net.listen("ShotResult", onShotResult)
+	Net.listen("ArrowShot", onArrowShot)
 	player.CharacterAdded:Connect(onCharacter)
 	if player.Character then
 		onCharacter(player.Character)

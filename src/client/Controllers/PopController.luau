@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -15,11 +16,16 @@ local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Availability = require(ReplicatedStorage.Shared.Math.Availability)
 local Luck = require(ReplicatedStorage.Shared.Math.Luck)
 local Net = require(ReplicatedStorage.Shared.Net)
+local HudScale = require(script.Parent.Parent.UI.HudScale)
+local Kit = require(script.Parent.Parent.UI.Kit)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BubbleController = require(script.Parent.BubbleController)
+local PhotoCardController = require(script.Parent.PhotoCardController)
 local SettingsController = require(script.Parent.SettingsController)
 
 local FX = Config.Collection
+
+local MESSAGES = FX.Messages
 
 local PopController = {}
 
@@ -35,7 +41,7 @@ local title: TextLabel
 local subtitle: TextLabel
 local note: TextLabel
 local banner: TextLabel
-local BANNER_SHOWN = UDim2.fromScale(0.5, 0.12)
+local BANNER_SHOWN = UDim2.fromScale(0.5, FX.Messages.BannerY)
 local BANNER_HIDDEN = UDim2.fromScale(0.5, -0.1)
 local bannerSlide = TweenInfo.new(FX.BannerSlideSeconds, Enum.EasingStyle.Quad)
 local toast: TextLabel
@@ -87,6 +93,41 @@ local function label(parent: Instance, name: string, position: number, height: n
 	return made
 end
 
+-- A cream pill that is as wide as its text.
+local function message(parent: Instance, name: string, position: number): TextLabel
+	local made = Kit.label(
+		parent,
+		UDim2.fromScale(0.5, position),
+		UDim2.new(),
+		MESSAGES.TextSize,
+		Config.Hud.Colors.Ink,
+		Config.Hud.TitleFont
+	)
+	made.Name = name
+	made.AnchorPoint = Vector2.new(0.5, 0)
+	made.TextXAlignment = Enum.TextXAlignment.Center
+	made.BackgroundTransparency = 0
+	made.BackgroundColor3 = Config.Hud.Colors.Card
+	Kit.corner(made)
+	local ring = Instance.new("UIStroke")
+	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ring.Color = Config.Hud.Colors.Track
+	ring.Thickness = MESSAGES.Ring
+	ring.Parent = made
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop, padding.PaddingBottom = UDim.new(0.18, 0), UDim.new(0.18, 0)
+	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 18), UDim.new(0, 18)
+	padding.Parent = made
+	HudScale.attach(made)
+	return made
+end
+
+local function fitMessage(made: TextLabel)
+	local width =
+		TextService:GetTextSize(made.Text, MESSAGES.TextSize, made.Font, Vector2.new(10_000, 100)).X
+	made.Size = UDim2.fromOffset(math.min(width + 44, MESSAGES.MaxWidth), MESSAGES.Height)
+end
+
 local function screen(name: string, order: number): ScreenGui
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
@@ -134,9 +175,9 @@ local function buildUi()
 	note = label(revealGui, "Note", 0.8, 0.04)
 	title.Visible, subtitle.Visible, note.Visible = false, false, false
 
-	local messageGui = screen("PopMessages", 6)
-	banner = label(messageGui, "Banner", 0.12, 0.05)
-	toast = label(messageGui, "Toast", 0.19, 0.045)
+	local messageGui = screen("PopMessages", Config.Shop.Order + 1) -- over the windows
+	banner = message(messageGui, "Banner", MESSAGES.BannerY)
+	toast = message(messageGui, "Toast", MESSAGES.ToastY)
 	banner.Visible, toast.Visible = false, false
 end
 
@@ -268,8 +309,21 @@ local function onReveal(payload: Types.PopRevealPayload)
 	note.Text = if payload.stashed
 		then `Base full! Sent to stash ({payload.stashCount}/{FX.StashSize})`
 		else income
-	showModel(payload.creatureId)
-	setRevealVisible(true)
+	-- The good ones get a photo card instead of the plain reveal.
+	local card = Config.PhotoCard.Rarities[payload.rarity] == true
+	if card then
+		PhotoCardController.found(
+			payload.uid,
+			payload.creatureId,
+			mutation,
+			odds,
+			if payload.stashed then note.Text else nil
+		)
+	else
+		showModel(payload.creatureId)
+	end
+	setRevealVisible(not card)
+	reveal.Visible = true
 
 	revealUse += 1
 	local use = revealUse
@@ -309,7 +363,11 @@ local function onAnnouncement(payload: Types.AnnouncementPayload)
 		banner.Text =
 			`{payload.playerName} caught a {prefix}{rarity.displayName} {def.displayName}!`
 	end
-	banner.TextColor3 = color or rarity.color
+	fitMessage(banner)
+	local ring = banner:FindFirstChildOfClass("UIStroke")
+	if ring then
+		ring.Color = color or rarity.color
+	end
 	-- Slides in, holds, slides out (4.2e).
 	banner.Position = BANNER_HIDDEN
 	banner.Visible = true
@@ -325,6 +383,7 @@ end
 
 local function onToast(payload: Types.ToastPayload)
 	toast.Text = payload.text
+	fitMessage(toast)
 	toast.Visible = true
 	toastUse += 1
 	local use = toastUse

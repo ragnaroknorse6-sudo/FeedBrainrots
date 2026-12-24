@@ -16,6 +16,7 @@ return {
 
 	WallLockedTransparency = 0.35,
 	WallOpenTransparency = 1,
+	WallColor = Color3.fromRGB(70, 190, 255), -- the Arcane Shield's blue (Config.LockShield)
 
 	ActionText = "Lock base",
 	ObjectText = "Lock",

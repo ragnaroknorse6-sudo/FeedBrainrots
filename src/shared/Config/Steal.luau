@@ -23,6 +23,9 @@ return {
 
 	-- Safeguards.
 	NewPlayerProtectSeconds = 600, -- played time with no raids on your plot
+	-- A player's only creature can't be taken if it is one of these, so nobody
+	-- is left with no income. A rarer one still can.
+	LastSafeRarities = { Common = true, Uncommon = true } :: { [string]: boolean },
 	SecretProtectSeconds = 300, -- a new Secret creature can't be taken
 	VictimCooldown = 120, -- seconds before the same plot can be raided again
 	ThiefCooldown = 20, -- seconds between a thief's raids

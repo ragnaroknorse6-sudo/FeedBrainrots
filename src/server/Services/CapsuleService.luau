@@ -4,7 +4,8 @@
 -- popper (or whoever dropped it) has first claim; then anyone can pick it up
 -- by touching it. Carrying is CarryService's job. Delivered to the carrier's
 -- own collect pad, the creature goes to their base or stash and only then are
--- they told what it is.
+-- they told what it is. A player with a cart (Config.Cart) keeps picking up
+-- until it is full; the whole load is one carried item.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -14,7 +15,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Capsule = require(ReplicatedStorage.Shared.Math.Capsule)
+local Cart = require(ReplicatedStorage.Shared.Math.Cart)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Inventory = require(ReplicatedStorage.Shared.Math.Inventory)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CarryService = require(ServerScriptService.Server.Services.CarryService)
@@ -24,6 +27,8 @@ local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 
 local CAPSULE = Config.Capsule
+local CART = Config.Cart
+local TRACK = Config.Upgrades.Cart
 local scatterRng = Random.new()
 
 export type Contents = {
@@ -38,9 +43,18 @@ type Live = {
 	ground: Vector3, -- under the landing
 }
 
+-- What a player pushes in their cart. The tier is fixed when the load starts.
+type Load = {
+	character: Model,
+	root: BasePart,
+	tier: number,
+	held: { { contents: Contents, aura: string? } },
+}
+
 local CapsuleService = {}
 
 local live: { [number]: Live } = {}
+local loads: { [Player]: Load } = {}
 local nextId = 0
 local elapsed = 0
 local warnedAt: { [Player]: number } = {}
@@ -101,6 +115,123 @@ local function carryItem(contents: Contents, aura: string?): CarryService.Item
 		end,
 		lost = function() end,
 	}
+end
+
+-- Shows clients how full the cart is, and each capsule's aura.
+local function publish(load: Load)
+	local auras: { string } = {}
+	for _, held in load.held do
+		table.insert(auras, held.aura or "")
+	end
+	load.character:SetAttribute(CART.LoadAttribute, Cart.encode(load.tier, auras))
+end
+
+local function endLoad(player: Player)
+	local load = loads[player]
+	if load then
+		loads[player] = nil
+		load.character:SetAttribute(CART.LoadAttribute, nil)
+	end
+end
+
+-- Puts as much of the load as fits in the bag. True once the cart is empty.
+local function deliverLoad(player: Player, load: Load): boolean
+	local count = 0
+	while load.held[1] and HatchService.addCapsule(player, load.held[1].contents, true) do
+		table.remove(load.held, 1)
+		count += 1
+	end
+	if count > 0 then
+		QuestEvents.report(player, "Deliver", count)
+		Net.fire(player, "Toast", { text = string.format(CART.DeliveredText, count) })
+	end
+	if #load.held == 0 then
+		endLoad(player)
+		return true
+	end
+	if count > 0 then
+		publish(load)
+	end
+	return false
+end
+
+-- Every capsule back on the ground around `ground`, each with a fresh claim.
+local function spillLoad(player: Player, load: Load, ground: Vector3)
+	endLoad(player)
+	for index, held in load.held do
+		local offset = Cart.spill(index, CART.SpillPerRing, CART.SpillFirst, CART.SpillStep)
+		local above = ground + offset + Vector3.yAxis * CART.SpillProbeUp
+		local spot = CarryService.groundUnder(above, CART.SpillProbeDown) or ground
+		local landing = spot + Vector3.yAxis * CAPSULE.HoverHeight
+		add(held.contents, player.UserId, landing, landing, spot)
+	end
+end
+
+local function cartItem(player: Player, load: Load): CarryService.Item
+	return {
+		kind = CART.CarryKind,
+		aura = nil,
+		deliver = function(carrier: Player)
+			return deliverLoad(carrier, load)
+		end,
+		drop = function(carrier: Player, ground: Vector3)
+			spillLoad(carrier, load, ground)
+		end,
+		lost = function()
+			loads[player] = nil
+		end,
+	}
+end
+
+-- The player takes a capsule: into their cart, or in their arms without one.
+local function take(player: Player, root: BasePart, capsule: Live): boolean
+	local held = { contents = capsule.contents, aura = capsule.payload.aura }
+	local load = loads[player]
+	if load then
+		table.insert(load.held, held)
+		publish(load)
+		if #load.held >= TRACK.counts[load.tier] then
+			Net.fire(player, "Toast", { text = CART.FullText })
+		end
+		return true
+	end
+
+	local tier = Inventory.trackTier(TRACK.itemPrefix, #TRACK.counts, function(id: string): boolean
+		return DataService.owns(player, id)
+	end)
+	HatchService.unequip(player) -- hands are needed to carry
+	if tier == 1 then
+		if not CarryService.give(player, carryItem(held.contents, held.aura), capsule.ground) then
+			return false
+		end
+		Net.fire(player, "Toast", { text = "Take the capsule to your collect pad!" })
+		return true
+	end
+	local started: Load = {
+		character = player.Character :: Model,
+		root = root,
+		tier = tier,
+		held = { held },
+	}
+	if not CarryService.give(player, cartItem(player, started), capsule.ground) then
+		return false
+	end
+	loads[player] = started
+	publish(started)
+	Net.fire(player, "Toast", { text = CART.LoadedText })
+	return true
+end
+
+-- The root and reach of a player who has room for a capsule, or nil.
+local function picker(player: Player): (BasePart?, number)
+	local load = loads[player]
+	if load == nil then
+		return CarryService.freeRoot(player), CAPSULE.PickupRadius
+	end
+	if #load.held < TRACK.counts[load.tier] then
+		return load.root, CART.PickupRadius
+	end
+	return nil, 0
 end
 
 local function onGenerator(part: BasePart): boolean
@@ -175,20 +306,17 @@ local function tryPickUp(id: number, capsule: Live, now: number)
 		if not Capsule.canPickUp(now, payload.claimerId, payload.claimUntil, player.UserId) then
 			continue
 		end
-		local root = CarryService.freeRoot(player)
-		if root == nil or (root.Position - position).Magnitude > CAPSULE.PickupRadius then
+		local root, reach = picker(player)
+		if root == nil or (root.Position - position).Magnitude > reach then
 			continue
 		end
 		-- Nobody without a base to take it to.
 		if PlotService.getPlot(player) == nil or DataService.getData(player) == nil then
 			continue
 		end
-		local item = carryItem(capsule.contents, payload.aura)
-		HatchService.unequip(player) -- hands are needed to carry
-		if CarryService.give(player, item, capsule.ground) then
+		if take(player, root, capsule) then
 			live[id] = nil
 			Net.fireAll("CapsuleRemoved", { id = id })
-			Net.fire(player, "Toast", { text = "Take the capsule to your collect pad!" })
 			return
 		end
 	end

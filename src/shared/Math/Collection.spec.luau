@@ -72,6 +72,50 @@ return function(t: any)
 		expect.equal(stash[1].slot, 0)
 	end)
 
+	local function anyOf(): boolean
+		return true
+	end
+
+	t.test("fusing keeps the most fed and uses up the least fed", function()
+		local fed, some = record("fed", 0), record("some", 2)
+		fed.xp, some.xp = 50, 5
+		local keep, used = Collection.fusion(
+			{ record("a", 1), some },
+			{ fed, record("b", 0) },
+			"x",
+			3,
+			anyOf
+		)
+		expect.equal(keep and keep.uid, "fed")
+		expect.equal(#used, 2)
+		expect.equal(used[1].uid, "a")
+		expect.equal(used[2].uid, "b")
+	end)
+
+	t.test("fusing keeps one on the base when none was fed", function()
+		local keep = Collection.fusion(
+			{ record("a", 1) },
+			{ record("b", 0), record("c", 0) },
+			"x",
+			3,
+			anyOf
+		)
+		expect.equal(keep and keep.uid, "a")
+	end)
+
+	t.test("mutated, other and busy creatures don't fuse", function()
+		local golden, other = record("g", 1), record("o", 2)
+		golden.mutation, other.id = "Golden", "y"
+		local base = { golden, other, record("a", 3), record("b", 4), record("c", 5) }
+		expect.truthy(Collection.fusion(base, {}, "x", 3, anyOf) ~= nil)
+		local keep, used = Collection.fusion(base, {}, "x", 3, function(one: any): boolean
+			return one.uid ~= "c"
+		end)
+		expect.equal(keep, nil)
+		expect.equal(#used, 0)
+		expect.truthy(Config.Mutations[Config.Collection.FuseMutation] ~= nil)
+	end)
+
 	t.test("finds by uid", function()
 		expect.equal(Collection.find({ record("a", 1), record("b", 2) }, "b"), 2)
 		expect.equal(Collection.find({}, "b"), nil)

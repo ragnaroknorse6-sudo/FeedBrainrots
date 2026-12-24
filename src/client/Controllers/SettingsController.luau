@@ -2,13 +2,13 @@
 -- The Settings panel (step 4.7): four switches and the code box. The server
 -- saves a switch and sends it back; only then does it change here.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SettingsEffects = require(script.Parent.Parent.Effects.SettingsEffects)
 local ButtonFx = require(script.Parent.Parent.UI.ButtonFx)
 local Button = require(script.Parent.Parent.UI.Components.Button)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(script.Parent.Parent.UI.Components.Style)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -97,7 +97,9 @@ local function buildCodeBox(top: number)
 	codeBox.ClearTextOnFocus = false
 	Style.corner(codeBox, THEME.SmallCorner)
 	Style.outline(codeBox)
-	Style.padding(codeBox)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft, padding.PaddingRight = THEME.Padding, THEME.Padding
+	padding.Parent = codeBox
 	limitText(codeBox)
 	codeBox.Parent = panel.Content
 	codeBox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -118,6 +120,7 @@ local function buildCodeBox(top: number)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.81, top + 0.1 + LOOK.RowHeight / 2),
 		Size = UDim2.fromScale(0.32, LOOK.RowHeight),
+		MaxHeight = THEME.Sizes.RowButtonMax,
 		OnClick = redeem,
 		Parent = panel.Content,
 	})
@@ -139,6 +142,7 @@ local function build()
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.86, top + LOOK.RowHeight / 2),
 			Size = UDim2.fromScale(0.22, LOOK.RowHeight),
+			MaxHeight = THEME.Sizes.RowButtonMax,
 			OnClick = function()
 				if settings then
 					Net.send(
@@ -152,22 +156,9 @@ local function build()
 	end
 	buildCodeBox(#Config.Settings.Rows * step)
 
-	local hud = Instance.new("ScreenGui")
-	hud.Name = "SettingsHud"
-	hud.ResetOnSpawn = false
-	hud.DisplayOrder = LOOK.HudOrder
-	Button.new({
-		Text = LOOK.ButtonText,
-		Color = LOOK.ButtonColor,
-		Size = LOOK.ButtonSize,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = LOOK.ButtonPosition,
-		OnClick = function()
-			panel:Toggle()
-		end,
-		Parent = hud,
-	})
-	hud.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	Menu.button("Settings", function()
+		panel:Toggle()
+	end)
 end
 
 function SettingsController.start()

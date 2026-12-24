@@ -18,14 +18,9 @@ return {
 	SignColor = Color3.fromRGB(60, 40, 90),
 
 	-- Cash counter, top centre.
-	CounterTopOffset = 4,
 	LoadingText = "Loading...", -- in the counter until your save arrives
-	LoadingHint = "Getting your save",
-	CounterSize = UDim2.fromOffset(220, 58),
-	CounterColor = Color3.fromRGB(60, 40, 90),
 	CashColor = Color3.fromRGB(255, 255, 255),
 	GainColor = Color3.fromRGB(110, 235, 130),
-	RateColor = Color3.fromRGB(255, 215, 110),
 	TweenSeconds = 0.5,
 	PopScale = 1.15,
 	PopSeconds = 0.12,
@@ -42,6 +37,7 @@ return {
 		TowardCamera = 3, -- studs, so the body doesn't hide it
 		PadHeight = 2.5, -- over the pad, under its sign
 		Size = UDim2.fromOffset(110, 28),
+		PhoneSize = UDim2.fromOffset(66, 17), -- on phones (Config.CompactHud)
 		StrokeTransparency = 0.3,
 		Range = 90, -- studs from the camera
 		PoolSize = 32, -- more than one round shows

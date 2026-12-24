@@ -14,6 +14,7 @@ local GrowthMath = require(ReplicatedStorage.Shared.Math.Growth)
 local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local CreatureInfo = require(script.Parent.Parent.Creatures.CreatureInfo)
+local HudScale = require(script.Parent.Parent.UI.HudScale)
 
 local BAR = Config.XpBar
 local ROAM = Config.Plot.Roam
@@ -22,6 +23,7 @@ local player = Players.LocalPlayer
 
 type Bar = {
 	gui: BillboardGui,
+	scale: UIScale,
 	badge: TextLabel,
 	fill: Frame,
 	label: TextLabel,
@@ -32,6 +34,18 @@ type Bar = {
 local XpBarController = {}
 
 local bars: { [Model]: Bar } = {}
+local onPhone = false
+
+-- Taller than the bar by the meal line, and shifted up so the bar stays put.
+local EXTRA = BAR.MealHeight + BAR.MealGap
+local WIDTH, HEIGHT = BAR.Size.X.Offset, BAR.Size.Y.Offset + EXTRA
+
+local function fitScreen(bar: Bar)
+	local scale = if onPhone then BAR.PhoneScale else 1
+	bar.gui.Size = UDim2.fromOffset(WIDTH * scale, HEIGHT * scale)
+	bar.gui.MaxDistance = if onPhone then BAR.PhoneMaxDistance else BAR.MaxDistance
+	bar.scale.Scale = scale
+end
 
 local function label(parent: Instance, size: UDim2, position: UDim2): TextLabel
 	local text = Instance.new("TextLabel")
@@ -109,22 +123,24 @@ local function add(instance: Instance)
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "XpBar"
-	-- Taller by the meal line, and shifted up so the bar stays where it was.
-	local extra = BAR.MealHeight + BAR.MealGap
-	local height = BAR.Size.Y.Offset + extra
-	gui.Size = UDim2.fromOffset(BAR.Size.X.Offset, height)
-	gui.SizeOffset = Vector2.new(0, extra / 2 / height)
-	gui.MaxDistance = BAR.MaxDistance
+	gui.SizeOffset = Vector2.new(0, EXTRA / 2 / HEIGHT)
 	gui.AlwaysOnTop = false
 	gui.Adornee = body
 	gui.Parent = body
 
-	local mealText = label(gui, UDim2.new(1, 0, 0, BAR.MealHeight), UDim2.new())
+	local root = Instance.new("Frame")
+	root.BackgroundTransparency = 1
+	root.Size = UDim2.fromOffset(WIDTH, HEIGHT)
+	root.Parent = gui
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
+
+	local mealText = label(root, UDim2.new(1, 0, 0, BAR.MealHeight), UDim2.new())
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
-	row.Position = UDim2.fromOffset(0, extra)
+	row.Position = UDim2.fromOffset(0, EXTRA)
 	row.Size = BAR.Size
-	row.Parent = gui
+	row.Parent = root
 
 	local badge = Instance.new("TextLabel")
 	badge.Size = UDim2.new(0, BAR.LevelWidth, 1, 0)
@@ -154,6 +170,7 @@ local function add(instance: Instance)
 
 	local bar: Bar = {
 		gui = gui,
+		scale = scale,
 		badge = badge,
 		fill = fill,
 		label = text,
@@ -161,6 +178,7 @@ local function add(instance: Instance)
 		trove = Trove.new(),
 	}
 	bars[model] = bar
+	fitScreen(bar)
 	bar.trove:Add(gui)
 	bar.trove:Connect(model:GetAttributeChangedSignal(BAR.XpAttribute), function()
 		refresh(model, bar, false)
@@ -193,6 +211,12 @@ local function remove(instance: Instance)
 end
 
 function XpBarController.start()
+	HudScale.observe(function(compact: boolean)
+		onPhone = compact
+		for _, bar in bars do
+			fitScreen(bar)
+		end
+	end)
 	CollectionService:GetInstanceAddedSignal(ROAM.Tag):Connect(function(instance: Instance)
 		task.spawn(add, instance)
 	end)

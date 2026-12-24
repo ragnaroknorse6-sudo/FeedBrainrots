@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local ButtonFx = require(script.Parent.Parent.ButtonFx)
 local UiSound = require(script.Parent.Parent.UiSound)
 local Button = require(script.Parent.Button)
+local Skin = require(script.Parent.Parent.Skin)
 local Style = require(script.Parent.Style)
 
 local THEME = Config.UiTheme
@@ -60,7 +61,8 @@ function Popup.show(props: Props): () -> ()
 	box.Size = THEME.Sizes.Popup
 	box.BackgroundColor3 = THEME.Colors.Panel
 	Style.corner(box)
-	Style.outline(box)
+	Skin.border(box, nil, THEME.Skin.WindowThickness)
+	Skin.depth(box, THEME.Skin.WindowDepth)
 	Style.padding(box)
 	box.Parent = gui
 
@@ -70,6 +72,7 @@ function Popup.show(props: Props): () -> ()
 	title.Text = props.Title
 	title.Size = UDim2.fromScale(1, 0.25)
 	Style.text(title, THEME.Fonts.Title, THEME.Colors.Text)
+	Style.maxText(title, THEME.TextSizes.Title)
 	title.Parent = box
 
 	local body = Instance.new("TextLabel")
@@ -82,6 +85,7 @@ function Popup.show(props: Props): () -> ()
 	body.Font = THEME.Fonts.Body
 	body.TextColor3 = THEME.Colors.TextDark
 	body.TextScaled = true
+	Style.maxText(body, THEME.TextSizes.Body)
 	body.Parent = box
 
 	local row = Instance.new("Frame")

@@ -10,6 +10,7 @@ local SocialService = game:GetService("SocialService")
 local Components = script.Parent.Parent.UI.Components
 local Button = require(Components.Button)
 local Panel = require(Components.Panel)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(Components.Style)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -98,13 +99,15 @@ local function build()
 			end,
 		})
 	end
+	local step = math.min(LOOK.RowMax, LOOK.RowsHeight / #rows)
 	for index, row in rows do
 		Button.new({
 			Text = row.text,
 			Color = row.color,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.08 + index * 0.15),
-			Size = UDim2.fromScale(0.7, 0.12),
+			Position = UDim2.fromScale(0.5, LOOK.RowsTop + (index - 0.5) * step),
+			Size = UDim2.fromScale(0.7, step - LOOK.RowGap),
+			MaxHeight = THEME.Sizes.RowButtonMax,
 			OnClick = row.click,
 			Parent = panel.Content,
 		})
@@ -115,7 +118,7 @@ local function build()
 	bugBox.AnchorPoint = Vector2.new(0, 1)
 	bugBox.Position = UDim2.fromScale(0.02, 0.98)
 	bugBox.Size = UDim2.fromScale(0.68, 0.18)
-	bugBox.BackgroundColor3 = THEME.Colors.Text
+	bugBox.BackgroundColor3 = THEME.Colors.Field
 	bugBox.PlaceholderText = LOOK.BugHint
 	bugBox.Text = ""
 	bugBox.TextColor3 = THEME.Colors.TextDark
@@ -136,29 +139,17 @@ local function build()
 		Text = LOOK.BugButton,
 		Color = "Green",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.86, 0.96),
-		Size = UDim2.fromScale(0.22, 0.12),
+		Position = UDim2.fromScale(0.86, 0.97),
+		Size = UDim2.fromScale(0.22, 0.16),
+		MaxHeight = THEME.Sizes.RowButtonMax,
 		OnClick = sendBug,
 		Parent = panel.Content,
 	})
 
-	local hud = Instance.new("ScreenGui")
-	hud.Name = "SocialHud"
-	hud.ResetOnSpawn = false
-	hud.DisplayOrder = LOOK.HudOrder
-	Button.new({
-		Text = LOOK.ButtonText,
-		Color = LOOK.ButtonColor,
-		Size = LOOK.ButtonSize,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = LOOK.ButtonPosition,
-		OnClick = function()
-			refreshBoost()
-			panel:Toggle()
-		end,
-		Parent = hud,
-	})
-	hud.Parent = player:WaitForChild("PlayerGui")
+	Menu.button("Friends", function()
+		refreshBoost()
+		panel:Toggle()
+	end)
 end
 
 function SocialController.start()

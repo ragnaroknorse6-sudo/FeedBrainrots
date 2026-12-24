@@ -1,6 +1,7 @@
 --!strict
--- The capsule bag bar and the egg timers. Click a capsule (or press its number)
--- to equip it, click again to put it away; the server draws it in your hand.
+-- The egg bag and the egg timers. One button beside the item bar says how many
+-- capsules (closed eggs) are in the bag and opens a window with them, stacked by
+-- glow. Hold takes one out; the server draws it in your hand.
 -- Use an incubator (hold the prompt) to open it. Eggs in incubators get a
 -- rarity and countdown label. Server: HatchService.
 
@@ -8,25 +9,24 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Button = require(script.Parent.Parent.UI.Components.Button)
+local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Accent = require(script.Parent.Parent.UI.Accent)
+local ButtonFx = require(script.Parent.Parent.UI.ButtonFx)
+local EggPicture = require(script.Parent.Parent.UI.EggPicture)
+local Hotbar = require(script.Parent.Parent.UI.Hotbar)
+local HudScale = require(script.Parent.Parent.UI.HudScale)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Skin = require(script.Parent.Parent.UI.Skin)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local HATCH = Config.Hatch
-local NUMBER_KEYS: { Enum.KeyCode } = {
-	Enum.KeyCode.One,
-	Enum.KeyCode.Two,
-	Enum.KeyCode.Three,
-	Enum.KeyCode.Four,
-	Enum.KeyCode.Five,
-	Enum.KeyCode.Six,
-	Enum.KeyCode.Seven,
-	Enum.KeyCode.Eight,
-	Enum.KeyCode.Nine,
-}
+local BAG = HATCH.Bag
+local THEME = Config.UiTheme
 
 type EggLabel = {
 	model: Model,
@@ -34,12 +34,23 @@ type EggLabel = {
 	name: string,
 }
 
+type Stack = {
+	frame: Frame,
+	count: TextLabel,
+	button: Button.Button,
+	uids: { string },
+}
+
 local ItemController = {}
 
-local bar: Frame
+local opener: TextButton
+local openerBorder: UIStroke
+local badge: TextLabel
+local panel: Panel.Panel
+local empty: TextLabel
+local stacks: { Stack } = {}
 local capsules: { Types.CapsuleView } = {}
 local selected: string? = nil
-local slots: { TextButton } = {}
 local eggs: { [Model]: EggLabel } = {}
 local sinceRefresh = 0
 
@@ -48,101 +59,156 @@ local function heldNow(): boolean
 	return character ~= nil and character:GetAttribute(HATCH.HeldAttribute) == true
 end
 
-local function paintSlots()
-	local on = selected ~= nil and heldNow()
-	for index, slot in slots do
-		local stroke = slot:FindFirstChildOfClass("UIStroke")
-		local view = capsules[index]
-		if stroke and view then
-			stroke.Color = if on and view.uid == selected
-				then HATCH.SlotEquippedColor
-				else HATCH.SlotColor
-			stroke.Thickness = if on and view.uid == selected then 4 else 2
-		end
+local function holds(stack: Stack): boolean
+	return selected ~= nil and heldNow() and table.find(stack.uids, selected) ~= nil
+end
+
+local function paint()
+	local held = selected ~= nil and heldNow()
+	opener.Visible = #capsules > 0
+	badge.Visible = true
+	badge.Text = tostring(#capsules)
+	openerBorder.Color = if held then BAG.HeldColor else BAG.BorderColor
+	panel.Title.Text = string.format(BAG.Title, #capsules, HATCH.MaxCapsules)
+	empty.Visible = #capsules == 0
+	for _, stack in stacks do
+		local out = holds(stack)
+		stack.frame.Visible = #stack.uids > 0
+		stack.count.Text = string.format(BAG.CountText, #stack.uids)
+		stack.button:SetText(if out then BAG.PutAwayText else BAG.HoldText)
+		stack.button:SetColor(if out then "Orange" else "Green")
 	end
 end
 
-local function toggle(view: Types.CapsuleView)
-	if selected == view.uid and heldNow() then
+local function use(stack: Stack)
+	if holds(stack) then
 		selected = nil
 		Net.send("ItemAction", { action = "Unequip" })
-	else
-		selected = view.uid
-		Net.send("ItemAction", { action = "Equip", uid = view.uid })
+		paint()
+	elseif stack.uids[1] then
+		selected = stack.uids[1]
+		Net.send("ItemAction", { action = "Equip", uid = selected })
+		paint()
+		panel:Close() -- on to an incubator
 	end
-	paintSlots()
 end
 
-local function rebuildBar()
-	for _, slot in slots do
-		slot:Destroy()
+local function onState(delta: Types.StateDelta)
+	if delta.capsules == nil then
+		return
 	end
-	table.clear(slots)
+	capsules = delta.capsules
+	for _, stack in stacks do
+		table.clear(stack.uids)
+	end
 	local stillThere = false
-	for index, view in capsules do
+	for _, view in capsules do
 		stillThere = stillThere or view.uid == selected
-		local slot = Instance.new("TextButton")
-		slot.Name = `Capsule{index}`
-		slot.LayoutOrder = index
-		slot.Size = UDim2.fromOffset(HATCH.SlotSize, HATCH.SlotSize)
-		slot.BackgroundColor3 = HATCH.SlotColor
-		slot.Font = Enum.Font.FredokaOne
-		slot.Text = if index <= #NUMBER_KEYS then `{index}\n?` else "?"
-		slot.TextSize = 18
-		slot.TextColor3 = Config.Capsule.GoldColor
-		slot.AutoButtonColor = true
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = HATCH.Corner
-		corner.Parent = slot
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = HATCH.SlotColor
-		stroke.Parent = slot
-		local style = if view.aura then (Config.Bubbles.Auras :: any)[view.aura] else nil
-		if style then
-			slot.BackgroundColor3 = style.color
+		local index = 1 -- the plain stack also takes a glow nobody listed
+		for at, kind in BAG.Kinds do
+			if kind.aura == view.aura then
+				index = at
+			end
 		end
-		slot.Activated:Connect(function()
-			toggle(view)
-		end)
-		slot.Parent = bar
-		table.insert(slots, slot)
+		table.insert(stacks[index].uids, view.uid)
 	end
 	if not stillThere then
 		selected = nil
 	end
-	bar.Visible = #capsules > 0
-	paintSlots()
+	paint()
 end
 
-local function onState(delta: Types.StateDelta)
-	if delta.capsules then
-		capsules = delta.capsules
-		rebuildBar()
+local function buildStack(parent: Instance, index: number)
+	local kind = BAG.Kinds[index]
+	local card = Kit.frame(parent, UDim2.new(), Accent.of(kind.accent), THEME.SmallCorner)
+	card.Name = kind.name
+	card.LayoutOrder = index
+	Skin.border(card)
+	Skin.shade(card)
+	local egg = EggPicture.new(card, BAG.EggSize, kind.color, kind.second)
+	egg.Position = UDim2.new(0.5, 0, 0, BAG.EggY)
+	local count = Kit.label(
+		card,
+		UDim2.new(1, -78, 0, 8),
+		UDim2.fromOffset(68, 28),
+		BAG.CountSize,
+		nil,
+		Config.Hud.TitleFont
+	)
+	count.TextXAlignment = Enum.TextXAlignment.Right
+	local name = Kit.label(
+		card,
+		UDim2.fromOffset(6, BAG.NameY),
+		UDim2.new(1, -12, 0, 24),
+		BAG.NameSize,
+		nil,
+		Config.Hud.TitleFont
+	)
+	name.TextXAlignment = Enum.TextXAlignment.Center
+	name.Text = kind.name
+	local stack: Stack
+	local button = Button.new({
+		-- Centred, because a button grows when hovered.
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, -BAG.ButtonHeight / 2 - 10),
+		Size = UDim2.new(1, -20, 0, BAG.ButtonHeight),
+		OnClick = function()
+			use(stack)
+		end,
+		Parent = card,
+	})
+	stack = { frame = card, count = count, button = button, uids = {} }
+	stacks[index] = stack
+end
+
+local function buildBag()
+	local gui = Kit.gui("CapsuleBag", BAG.DisplayOrder)
+	opener =
+		Kit.button(gui, UDim2.fromOffset(BAG.ButtonSize, BAG.ButtonSize), BAG.Color, HATCH.Corner)
+	opener.Name = "Eggs"
+	opener.Visible = false
+	openerBorder = Skin.border(opener, BAG.BorderColor)
+	Skin.shade(opener)
+	EggPicture.new(opener, BAG.ButtonEgg, BAG.Kinds[1].color).Position = UDim2.fromScale(0.5, 0.5)
+	badge = Kit.badge(opener)
+	ButtonFx.raise(opener, Config.Hud.PillDepth)
+	HudScale.attach(opener)
+	opener.Activated:Connect(function()
+		panel:Toggle()
+	end)
+	Hotbar.Changed:Connect(function(covered: boolean)
+		gui.Enabled = not covered
+	end)
+
+	panel = Panel.new({ Name = "Eggs", Size = BAG.Size })
+	local list = Instance.new("ScrollingFrame")
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.Size = UDim2.fromScale(1, 1)
+	list.CanvasSize = UDim2.new()
+	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	list.ScrollBarThickness = Config.Inventory.ScrollBar
+	local edge = Instance.new("UIPadding") -- room for the borders
+	edge.PaddingTop, edge.PaddingBottom = UDim.new(0, 4), UDim.new(0, 8)
+	edge.Parent = list
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = BAG.CardSize
+	grid.CellPadding = UDim2.fromOffset(BAG.CardGap, BAG.CardGap)
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = list
+	list.Parent = panel.Content
+	for index in BAG.Kinds do
+		buildStack(list, index)
 	end
-end
-
-local function buildBar()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "CapsuleBag"
-	gui.ResetOnSpawn = false
-
-	bar = Instance.new("Frame")
-	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Position = UDim2.new(0.5, 0, 1, -HATCH.BarBottom)
-	bar.Size = UDim2.fromOffset(0, HATCH.SlotSize)
-	bar.AutomaticSize = Enum.AutomaticSize.X
-	bar.BackgroundTransparency = 1
-	bar.Visible = false
-	bar.Parent = gui
-
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0, HATCH.SlotGap)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = bar
+	empty = Kit.label(panel.Content, UDim2.new(), UDim2.fromScale(1, 1), BAG.NameSize)
+	empty.TextXAlignment = Enum.TextXAlignment.Center
+	empty.Text = BAG.EmptyText
+	paint()
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	Hotbar.beside(opener, BAG.Gap)
 end
 
 -- Eggs --------------------------------------------------------------------------
@@ -207,27 +273,16 @@ end
 -- Lifecycle ---------------------------------------------------------------------
 
 function ItemController.init()
-	buildBar()
+	buildBag()
 end
 
 function ItemController.start()
 	Net.listen("StateDelta", onState)
 
-	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed then
-			return
-		end
-		local index = table.find(NUMBER_KEYS, input.KeyCode)
-		local view = if index then capsules[index] else nil
-		if view then
-			toggle(view)
-		end
-	end)
-
 	local function watch(player: Player)
 		local function onCharacter(character: Model)
-			character:GetAttributeChangedSignal(HATCH.HeldAttribute):Connect(paintSlots)
-			paintSlots()
+			character:GetAttributeChangedSignal(HATCH.HeldAttribute):Connect(paint)
+			paint()
 		end
 		player.CharacterAdded:Connect(onCharacter)
 		if player.Character then

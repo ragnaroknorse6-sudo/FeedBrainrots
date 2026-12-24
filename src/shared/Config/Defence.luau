@@ -77,13 +77,15 @@ return {
 	Rate = 2,
 	Burst = 4,
 
-	-- The client's defence buttons.
+	-- The client's Defend window.
 	Ui = {
-		Size = UDim2.fromOffset(150, 40),
-		Gap = 6,
-		Position = UDim2.new(1, -170, 0.55, 0),
-		Color = Color3.fromRGB(40, 40, 60),
-		TextColor = Color3.fromRGB(255, 255, 255),
-		DisplayOrder = 5,
+		Title = "Defend",
+		PanelSize = UDim2.fromScale(0.5, 0.62),
+		TokensText = "You have %d Tear Tokens",
+		PlaceText = "Place (%d)",
+		TrapName = "Goo Trap",
+		TrapText = "Sticks a raider in place. Goes down at your feet.",
+		DecoyName = "Decoy",
+		DecoyText = "A fake creature that fools raiders.",
 	},
 }

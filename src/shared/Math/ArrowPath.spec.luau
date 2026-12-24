@@ -26,4 +26,14 @@ return function(t: any)
 		expect.truthy(bow.MinDraw > 0 and bow.MinDraw < 1)
 		expect.truthy(bow.Pierce >= 1 and bow.Pierce <= bow.MaxPierce)
 	end)
+
+	t.test("Config: no weapon reaches a bubble from a base", function()
+		local bubbles, weapons = Config.Bubbles, Config.Weapons
+		local out = bubbles.Path.Distance * (1 + bubbles.Path.DistanceJitter)
+			+ bubbles.Path.WobbleAmplitude
+			+ bubbles.Look.Diameter * (1 + bubbles.Look.DiameterJitter) / 2
+		local gap = Config.World.PlotRadius - Config.World.SocketSize.X / 2 - out
+		expect.truthy(weapons.Blaster.Range + weapons.Blaster.HitPadding < gap)
+		expect.truthy(weapons.Bow.Range + weapons.Bow.HitPadding < gap)
+	end)
 end

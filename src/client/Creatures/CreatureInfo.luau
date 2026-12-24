@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Income = require(ReplicatedStorage.Shared.Math.Income)
 local Meal = require(ReplicatedStorage.Shared.Math.Meal)
+local Star = require(ReplicatedStorage.Shared.Math.Star)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local TABLES: Income.Tables = {
@@ -17,7 +18,9 @@ local TABLES: Income.Tables = {
 	mutations = Config.Mutations :: any,
 	rebirths = Config.Rebirths :: any,
 	passMult = 1, -- the server sends passes and friends as one attribute
-	mealMult = Meal.incomeMult,
+	mealMult = function(record: Types.CreatureRecord): number
+		return Meal.incomeMult(record) * Star.mult(record.id, Workspace:GetServerTimeNow())
+	end,
 }
 
 local CreatureInfo = {}

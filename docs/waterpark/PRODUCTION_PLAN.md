@@ -1,6 +1,6 @@
 # Floating Waterpark Island: inventory and production plan
 
-Status: waiting for approval. Nothing has been modelled yet.
+Status: approved 2026-12-22. Stage 1 (block-out, A-frame water wheel), stage 2 (terrain, cliffs, river, waterfalls), stage 3 (bridges, second water wheel), stage 4 (slides, diving, tube), stage 5 (obstacle course), stage 6 (dock, snacks, picnic, campfire), stage 7 (bubble cannon, jetpack station), stage 8 (plants, crystals, props, sky), stage 9 (previews of every moving part), stage 10 (optimisation, collision shapes, final renders) and stage 11 (FBX exports, textures, asset list, guides) are built. The island was imported and walked through in a blank Studio place on 2026-12-23; the animation rigs, phones and gameplay are untested. The fishing dock moved to the calm lower pool. Vines and crystals on the tiles come with the plants stage.
 Source: the 26-page PDF specification. All modelling, texturing, animation and reference sheets are done in Blender.
 
 ## 1. Problems found in the PDF
@@ -170,7 +170,8 @@ These are starting targets, checked against your existing world models before mo
 | Item | Target |
 |---|---|
 | Scale | 1 Blender unit = 1 Roblox stud |
-| Main island | About 240 studs across |
+| Main island | About 400 studs across (raised from 240 on 2026-12-23 so players can explore) |
+| Empty explorable places | Cave behind the waterfall, clifftop, lookout hill, lower cliff ledge, grove hill, south-east overlook, lake islet, south shore. Kept empty for hidden content later |
 | Any single mesh | Under 20,000 triangles |
 | Large structures (bridge, towers) | 8,000 to 15,000 triangles in total |
 | Medium props | 1,500 to 5,000 |

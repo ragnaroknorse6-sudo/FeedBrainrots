@@ -3,13 +3,7 @@
 -- The Shop only sells. Client: InventoryController.
 
 return {
-	ButtonText = "Inventory",
-	ButtonPosition = UDim2.new(0, 12, 0.4, -62), -- above the Creatures button
-	ButtonSize = UDim2.fromOffset(120, 52),
-	ButtonColor = "Orange", -- Config.UiTheme.Colors keys
-	HudOrder = 3,
-
-	Title = "INVENTORY",
+	Title = "Bag",
 	Size = UDim2.fromScale(0.62, 0.8),
 	-- Sections in order; one with nothing in it is hidden.
 	Sections = {
@@ -24,24 +18,25 @@ return {
 	},
 	SectionGap = 10, -- px
 	HeaderHeight = 28,
-	HeaderTextSize = 24,
+	HeaderTextSize = 20,
 	ScrollBar = 6,
 
-	CardSize = UDim2.fromOffset(140, 156),
+	CardSize = UDim2.fromOffset(140, 170),
 	CardGap = 8,
-	CardColor = Color3.fromRGB(255, 226, 180),
+	CardColor = Color3.fromRGB(87, 50, 151),
 	CardPad = 6,
-	TileHeight = 34,
+	TileHeight = 48,
+	IconScale = 0.9, -- of the tile
 	NameHeight = 22,
 	InfoHeight = 36,
 	ButtonHeight = 44,
-	TextSize = 20,
+	TextSize = 17,
 	InfoTextSize = 15,
 
-	EquipText = "EQUIP",
-	UnequipText = "UNEQUIP",
-	HoldText = "HOLD",
-	PutAwayText = "PUT AWAY",
+	EquipText = "Equip",
+	UnequipText = "Unequip",
+	HoldText = "Hold",
+	PutAwayText = "Put away",
 	EquipColor = "Green",
 	UnequipColor = "Orange",
 
@@ -60,10 +55,12 @@ return {
 	PierceInfoText = "Arrows pop up to %d bubbles",
 	IncubatorName = "%d Incubators",
 	IncubatorInfoText = "Hatch %d eggs at once",
+	CartName = "Cart for %d",
+	CartInfoText = "Carries %d capsules in one trip",
 	-- Names of PlayerData.boosts keys that have none in Config.Speed.Boosts.
 	BoostNames = { DoubleCash = "2x Cash", Taco = "Taco Speed" } :: { [string]: string },
-	PassColor = Color3.fromRGB(255, 205, 50),
-	BoostColor = Color3.fromRGB(60, 150, 245),
-	UpgradeColor = Color3.fromRGB(88, 204, 72),
+	PassColor = Color3.fromRGB(255, 209, 84),
+	BoostColor = Color3.fromRGB(143, 208, 238),
+	UpgradeColor = Color3.fromRGB(140, 220, 96),
 	RefreshSeconds = 1, -- the boosts' countdown while the panel is open
 }

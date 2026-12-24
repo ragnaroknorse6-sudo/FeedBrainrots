@@ -1,0 +1,4790 @@
+{
+ "objects": {
+  "WATERPARK_BRIDGE_ARCH_LEFT_01_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    0.0,
+    -15.9,
+    14.2
+   ]
+  },
+  "WATERPARK_BRIDGE_ARCH_RIGHT_01_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    0.0,
+    15.9,
+    14.2
+   ]
+  },
+  "WATERPARK_BRIDGE_ARCHED_GAZEBO_V01": {
+   "collection": "MAIN_STRUCTURE",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_01_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -62.48,
+    -15.9,
+    4.76
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_02_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -59.36,
+    -15.9,
+    6.03
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_03_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -56.24,
+    -15.9,
+    7.23
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_04_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -53.12,
+    -15.9,
+    8.37
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_05_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -46.8,
+    -15.9,
+    10.48
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_06_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -43.6,
+    -15.9,
+    11.45
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_07_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -40.4,
+    -15.9,
+    12.35
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_08_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -37.2,
+    -15.9,
+    13.18
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_09_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -30.8,
+    -15.9,
+    14.63
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_10_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -27.6,
+    -15.9,
+    15.25
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_11_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -24.4,
+    -15.9,
+    15.81
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_12_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -21.2,
+    -15.9,
+    16.3
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_13_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -15.0,
+    -15.9,
+    17.05
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_14_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -12.0,
+    -15.9,
+    17.32
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_15_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -9.0,
+    -15.9,
+    17.53
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_16_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -6.0,
+    -15.9,
+    17.68
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_17_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -3.0,
+    -15.9,
+    17.77
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_18_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    0.0,
+    -15.9,
+    17.8
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_19_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    3.0,
+    -15.9,
+    17.77
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_20_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    6.0,
+    -15.9,
+    17.68
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_21_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    9.0,
+    -15.9,
+    17.53
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_22_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    12.0,
+    -15.9,
+    17.32
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_23_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    15.0,
+    -15.9,
+    17.05
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_24_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    21.2,
+    -15.9,
+    16.3
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_25_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    24.4,
+    -15.9,
+    15.81
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_26_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    27.6,
+    -15.9,
+    15.25
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_27_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    30.8,
+    -15.9,
+    14.63
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_28_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    37.2,
+    -15.9,
+    13.18
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_29_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    40.4,
+    -15.9,
+    12.35
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_30_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    43.6,
+    -15.9,
+    11.45
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_31_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    46.8,
+    -15.9,
+    10.48
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_32_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    53.12,
+    -15.9,
+    8.37
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_33_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    56.24,
+    -15.9,
+    7.23
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_34_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    59.36,
+    -15.9,
+    6.03
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_35_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    62.48,
+    -15.9,
+    4.76
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_36_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -62.48,
+    15.9,
+    4.76
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_37_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -59.36,
+    15.9,
+    6.03
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_38_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -56.24,
+    15.9,
+    7.23
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_39_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -53.12,
+    15.9,
+    8.37
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_40_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -46.8,
+    15.9,
+    10.48
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_41_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -43.6,
+    15.9,
+    11.45
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_42_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -40.4,
+    15.9,
+    12.35
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_43_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -37.2,
+    15.9,
+    13.18
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_44_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -30.8,
+    15.9,
+    14.63
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_45_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -27.6,
+    15.9,
+    15.25
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_46_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -24.4,
+    15.9,
+    15.81
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_47_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -21.2,
+    15.9,
+    16.3
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_48_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -15.0,
+    15.9,
+    17.05
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_49_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -12.0,
+    15.9,
+    17.32
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_50_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -9.0,
+    15.9,
+    17.53
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_51_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -6.0,
+    15.9,
+    17.68
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_52_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -3.0,
+    15.9,
+    17.77
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_53_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    0.0,
+    15.9,
+    17.8
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_54_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    3.0,
+    15.9,
+    17.77
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_55_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    6.0,
+    15.9,
+    17.68
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_56_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    9.0,
+    15.9,
+    17.53
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_57_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    12.0,
+    15.9,
+    17.32
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_58_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    15.0,
+    15.9,
+    17.05
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_59_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    21.2,
+    15.9,
+    16.3
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_60_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    24.4,
+    15.9,
+    15.81
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_61_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    27.6,
+    15.9,
+    15.25
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_62_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    30.8,
+    15.9,
+    14.63
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_63_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    37.2,
+    15.9,
+    13.18
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_64_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    40.4,
+    15.9,
+    12.35
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_65_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    43.6,
+    15.9,
+    11.45
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_66_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    46.8,
+    15.9,
+    10.48
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_67_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    53.12,
+    15.9,
+    8.37
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_68_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    56.24,
+    15.9,
+    7.23
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_69_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    59.36,
+    15.9,
+    6.03
+   ]
+  },
+  "WATERPARK_BRIDGE_BALUSTER_70_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    62.48,
+    15.9,
+    4.76
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_01_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -57.8,
+    -15.9,
+    6.64
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_02_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -42.0,
+    -15.9,
+    11.91
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_03_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -26.0,
+    -15.9,
+    15.54
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_04_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    0.0,
+    -15.9,
+    17.8
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_05_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    26.0,
+    -15.9,
+    15.54
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_06_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    42.0,
+    -15.9,
+    11.91
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_07_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    57.8,
+    -15.9,
+    6.64
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_08_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -57.8,
+    15.9,
+    6.64
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_09_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -42.0,
+    15.9,
+    11.91
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_10_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -26.0,
+    15.9,
+    15.54
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_11_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    0.0,
+    15.9,
+    17.8
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_12_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    26.0,
+    15.9,
+    15.54
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_13_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    42.0,
+    15.9,
+    11.91
+   ]
+  },
+  "WATERPARK_BRIDGE_BOTTOM_RAIL_14_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    57.8,
+    15.9,
+    6.64
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_01_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    -65.8,
+    -15.9,
+    -0.27
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_02_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    65.8,
+    -15.9,
+    -0.27
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_03_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    -34.0,
+    -15.9,
+    10.34
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_04_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    34.0,
+    -15.9,
+    10.34
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_05_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    -52.0,
+    -15.9,
+    5.16
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_06_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    52.0,
+    -15.9,
+    5.16
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_07_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    -16.0,
+    -15.9,
+    13.34
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_08_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    16.0,
+    -15.9,
+    13.34
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_09_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    0.0,
+    -15.9,
+    14.2
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_10_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    -65.8,
+    15.9,
+    -0.27
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_11_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    65.8,
+    15.9,
+    -0.27
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_12_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    -34.0,
+    15.9,
+    10.34
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_13_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    34.0,
+    15.9,
+    10.34
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_14_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    -52.0,
+    15.9,
+    5.16
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_15_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    52.0,
+    15.9,
+    5.16
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_16_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    -16.0,
+    15.9,
+    13.34
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_17_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    16.0,
+    15.9,
+    13.34
+   ]
+  },
+  "WATERPARK_BRIDGE_BRACKET_18_V01": {
+   "collection": "DECORATION",
+   "pivot": [
+    0.0,
+    15.9,
+    14.2
+   ]
+  },
+  "WATERPARK_BRIDGE_BUNTING_01_V01": {
+   "collection": "BUNTING",
+   "pivot": [
+    0.0,
+    -15.7,
+    32.0
+   ]
+  },
+  "WATERPARK_BRIDGE_BUNTING_02_V01": {
+   "collection": "BUNTING",
+   "pivot": [
+    0.0,
+    15.7,
+    32.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PIER_01_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PIER_02_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PIER_03_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PIER_04_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PIER_05_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PIER_06_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PIER_07_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PIER_08_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PILLAR_01_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PILLAR_02_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PILLAR_03_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_PILLAR_04_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_01_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_02_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_03_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_04_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_05_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_06_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_07_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_08_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_09_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_10_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_11_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_12_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_13_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_14_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_15_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_16_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_17_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_18_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_19_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_20_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_21_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_22_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_23_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_24_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_25_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_26_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_27_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_RAIL_28_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_ROOF_01_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_ROOF_02_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_01_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_02_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_03_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_04_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_05_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_06_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_07_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_08_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_09_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_10_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_11_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_12_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_13_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_14_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_15_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_COL_WALK_16_V01": {
+   "collection": "COLLISION",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "WATERPARK_BRIDGE_CROSSBEAM_01_V01": {
+   "collection": "MAIN_STRUCTURE",
+   "pivot": [
+    -50.0,
+    0.0,
+    4.55
+   ]
+  },
+  "WATERPARK_BRIDGE_CROSSBEAM_02_V01": {
+   "collection": "MAIN_STRUCTURE",
+   "pivot": [
+    -34.0,
+    0.0,
+    9.04
+   ]
+  },
+  "WATERPARK_BRIDGE_CROSSBEAM_03_V01": {
+   "collection": "MAIN_STRUCTURE",
+   "pivot": [
+    -14.0,
+    0.0,
+    12.25
+   ]
+  },
+  "WATERPARK_BRIDGE_CROSSBEAM_04_V01": {
+   "collection": "MAIN_STRUCTURE",
+   "pivot": [
+    14.0,
+    0.0,
+    12.25
+   ]
+  },
+  "WATERPARK_BRIDGE_CROSSBEAM_05_V01": {
+   "collection": "MAIN_STRUCTURE",
+   "pivot": [
+    34.0,
+    0.0,
+    9.04
+   ]
+  },
+  "WATERPARK_BRIDGE_CROSSBEAM_06_V01": {
+   "collection": "MAIN_STRUCTURE",
+   "pivot": [
+    50.0,
+    0.0,
+    4.55
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_01_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    -14.0
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_02_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    -7.5
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_03_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    -3.0
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_04_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    15.9,
+    -14.0
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_05_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    15.9,
+    -7.5
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_06_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    15.9,
+    -3.0
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_07_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    -15.9,
+    -14.0
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_08_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    -15.9,
+    -7.5
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_09_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    -15.9,
+    -3.0
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_10_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    15.9,
+    -14.0
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_11_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    15.9,
+    -7.5
+   ]
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_12_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    15.9,
+    -3.0
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BEAM_01_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    0.0,
+    -15.9,
+    36.8
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BEAM_02_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    0.0,
+    15.9,
+    36.8
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BRACE_01_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -16.8,
+    -15.9,
+    30.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BRACE_02_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    -14.7,
+    30.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BRACE_03_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -16.8,
+    15.9,
+    30.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BRACE_04_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    14.7,
+    30.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BRACE_05_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    16.8,
+    -15.9,
+    30.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BRACE_06_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    -14.7,
+    30.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BRACE_07_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    16.8,
+    15.9,
+    30.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_BRACE_08_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    14.7,
+    30.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_01_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    -15.9,
+    15.92
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_02_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    -15.9,
+    23.02
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_03_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    -15.9,
+    31.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_04_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    15.9,
+    15.92
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_05_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    15.9,
+    23.02
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_06_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    15.9,
+    31.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_07_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    -15.9,
+    15.92
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_08_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    -15.9,
+    23.02
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_09_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    -15.9,
+    31.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_10_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    15.9,
+    15.92
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_11_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    15.9,
+    23.02
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_COLLAR_12_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    15.9,
+    31.4
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_PILLAR_01_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    -15.9,
+    14.82
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_PILLAR_02_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    15.9,
+    14.82
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_PILLAR_03_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    -15.9,
+    14.82
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_PILLAR_04_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    15.9,
+    14.82
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_TIE_01_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -18.0,
+    0.0,
+    37.0
+   ]
+  },
+  "WATERPARK_BRIDGE_GAZEBO_TIE_02_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    18.0,
+    0.0,
+    37.0
+   ]
+  },
+  "WATERPARK_BRIDGE_GROUND_SILL_01_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -65.4,
+    0.0,
+    -4.3
+   ]
+  },
+  "WATERPARK_BRIDGE_GROUND_SILL_02_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    65.4,
+    0.0,
+    -4.3
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_01_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -57.8,
+    -15.9,
+    10.64
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_02_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -42.0,
+    -15.9,
+    15.91
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_03_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -26.0,
+    -15.9,
+    19.54
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_04_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    0.0,
+    -15.9,
+    21.8
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_05_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    26.0,
+    -15.9,
+    19.54
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_06_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    42.0,
+    -15.9,
+    15.91
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_07_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    57.8,
+    -15.9,
+    10.64
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_08_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -57.8,
+    15.9,
+    10.64
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_09_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -42.0,
+    15.9,
+    15.91
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_10_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -26.0,
+    15.9,
+    19.54
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_11_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    0.0,
+    15.9,
+    21.8
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_12_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    26.0,
+    15.9,
+    19.54
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_13_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    42.0,
+    15.9,
+    15.91
+   ]
+  },
+  "WATERPARK_BRIDGE_HANDRAIL_14_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    57.8,
+    15.9,
+    10.64
+   ]
+  },
+  "WATERPARK_BRIDGE_KING_POST_01_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    0.0,
+    -15.9,
+    37.0
+   ]
+  },
+  "WATERPARK_BRIDGE_KING_POST_02_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    0.0,
+    15.9,
+    37.0
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_01_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    -23.6,
+    -15.9,
+    34.4
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_02_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    -23.6,
+    15.9,
+    34.4
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_03_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    23.6,
+    -15.9,
+    34.4
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_04_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    23.6,
+    15.9,
+    34.4
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_BRACKET_01_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    -18.0,
+    -15.9,
+    34.4
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_BRACKET_02_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    -18.0,
+    15.9,
+    34.4
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_BRACKET_03_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    18.0,
+    -15.9,
+    34.4
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_BRACKET_04_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    18.0,
+    15.9,
+    34.4
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_GLASS_01_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    -23.6,
+    -15.9,
+    28.9
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_GLASS_02_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    -23.6,
+    15.9,
+    28.9
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_GLASS_03_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    23.6,
+    -15.9,
+    28.9
+   ]
+  },
+  "WATERPARK_BRIDGE_LANTERN_GLASS_04_V01": {
+   "collection": "LANTERNS",
+   "pivot": [
+    23.6,
+    15.9,
+    28.9
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_COLLAR_01_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    0.6
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_COLLAR_02_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    15.9,
+    0.6
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_COLLAR_03_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    -15.9,
+    0.6
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_COLLAR_04_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    15.9,
+    0.6
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_POST_01_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    2.2
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_POST_02_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    15.9,
+    2.2
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_POST_03_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    -15.9,
+    2.2
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_POST_04_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    15.9,
+    2.2
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_TIE_01_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    -34.0,
+    0.0,
+    4.2
+   ]
+  },
+  "WATERPARK_BRIDGE_PIER_TIE_02_V01": {
+   "collection": "FOUNDATIONS",
+   "pivot": [
+    34.0,
+    0.0,
+    4.2
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_01_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -65.6,
+    -15.9,
+    1.52
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_02_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -50.0,
+    -15.9,
+    7.55
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_03_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    12.04
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_04_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    65.6,
+    -15.9,
+    1.52
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_05_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    50.0,
+    -15.9,
+    7.55
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_06_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    34.0,
+    -15.9,
+    12.04
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_07_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -65.6,
+    15.9,
+    1.52
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_08_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -50.0,
+    15.9,
+    7.55
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_09_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -34.0,
+    15.9,
+    12.04
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_10_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    65.6,
+    15.9,
+    1.52
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_11_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    50.0,
+    15.9,
+    7.55
+   ]
+  },
+  "WATERPARK_BRIDGE_PILLAR_12_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    34.0,
+    15.9,
+    12.04
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_01_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -65.54,
+    0.0,
+    1.55
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_02_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -62.63,
+    0.0,
+    2.79
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_03_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -59.72,
+    0.0,
+    3.98
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_04_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -56.8,
+    0.0,
+    5.12
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_05_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -53.89,
+    0.0,
+    6.2
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_06_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -50.98,
+    0.0,
+    7.22
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_07_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -48.07,
+    0.0,
+    8.18
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_08_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -45.15,
+    0.0,
+    9.09
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_09_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -42.24,
+    0.0,
+    9.94
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_10_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -39.33,
+    0.0,
+    10.73
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_11_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -36.41,
+    0.0,
+    11.47
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_12_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -33.5,
+    0.0,
+    12.15
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_13_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -30.59,
+    0.0,
+    12.77
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_14_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -27.67,
+    0.0,
+    13.34
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_15_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -24.76,
+    0.0,
+    13.85
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_16_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -21.85,
+    0.0,
+    14.31
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_17_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -18.93,
+    0.0,
+    14.7
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_18_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -16.02,
+    0.0,
+    15.04
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_19_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -13.11,
+    0.0,
+    15.33
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_20_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -10.2,
+    0.0,
+    15.55
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_21_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -7.28,
+    0.0,
+    15.72
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_22_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -4.37,
+    0.0,
+    15.84
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_23_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    -1.46,
+    0.0,
+    15.89
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_24_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    1.46,
+    0.0,
+    15.89
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_25_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    4.37,
+    0.0,
+    15.84
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_26_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    7.28,
+    0.0,
+    15.72
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_27_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    10.2,
+    0.0,
+    15.55
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_28_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    13.11,
+    0.0,
+    15.33
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_29_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    16.02,
+    0.0,
+    15.04
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_30_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    18.93,
+    0.0,
+    14.7
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_31_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    21.85,
+    0.0,
+    14.31
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_32_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    24.76,
+    0.0,
+    13.85
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_33_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    27.67,
+    0.0,
+    13.34
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_34_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    30.59,
+    0.0,
+    12.77
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_35_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    33.5,
+    0.0,
+    12.15
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_36_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    36.41,
+    0.0,
+    11.47
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_37_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    39.33,
+    0.0,
+    10.73
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_38_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    42.24,
+    0.0,
+    9.94
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_39_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    45.15,
+    0.0,
+    9.09
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_40_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    48.07,
+    0.0,
+    8.18
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_41_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    50.98,
+    0.0,
+    7.22
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_42_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    53.89,
+    0.0,
+    6.2
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_43_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    56.8,
+    0.0,
+    5.12
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_44_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    59.72,
+    0.0,
+    3.98
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_45_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    62.63,
+    0.0,
+    2.79
+   ]
+  },
+  "WATERPARK_BRIDGE_PLANK_46_V01": {
+   "collection": "DECK_PLANKS",
+   "pivot": [
+    65.54,
+    0.0,
+    1.55
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_01_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -65.6,
+    -15.9,
+    1.52
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_02_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -50.0,
+    -15.9,
+    7.55
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_03_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    12.04
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_04_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    65.6,
+    -15.9,
+    1.52
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_05_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    50.0,
+    -15.9,
+    7.55
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_06_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    34.0,
+    -15.9,
+    12.04
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_07_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -65.6,
+    15.9,
+    1.52
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_08_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -50.0,
+    15.9,
+    7.55
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_09_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -34.0,
+    15.9,
+    12.04
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_10_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    65.6,
+    15.9,
+    1.52
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_11_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    50.0,
+    15.9,
+    7.55
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_BASE_12_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    34.0,
+    15.9,
+    12.04
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_01_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -65.6,
+    -15.9,
+    10.12
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_02_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -50.0,
+    -15.9,
+    14.95
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_03_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    19.44
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_04_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    65.6,
+    -15.9,
+    10.12
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_05_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    50.0,
+    -15.9,
+    14.95
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_06_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    34.0,
+    -15.9,
+    19.44
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_07_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -65.6,
+    15.9,
+    10.12
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_08_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -50.0,
+    15.9,
+    14.95
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_09_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    -34.0,
+    15.9,
+    19.44
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_10_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    65.6,
+    15.9,
+    10.12
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_11_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    50.0,
+    15.9,
+    14.95
+   ]
+  },
+  "WATERPARK_BRIDGE_POST_CAP_12_V01": {
+   "collection": "RAILINGS",
+   "pivot": [
+    34.0,
+    15.9,
+    19.44
+   ]
+  },
+  "WATERPARK_BRIDGE_RIDGE_CAP_01_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    0.0,
+    -20.6,
+    51.7
+   ]
+  },
+  "WATERPARK_BRIDGE_RIDGE_CAP_02_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    0.0,
+    20.6,
+    51.7
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_CAP_01_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -26.63,
+    20.35,
+    35.35
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_CAP_02_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -26.63,
+    -20.35,
+    35.35
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_CAP_03_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    26.63,
+    -20.35,
+    35.35
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_CAP_04_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    26.63,
+    20.35,
+    35.35
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_EDGE_01_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -13.0,
+    20.1,
+    42.43
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_EDGE_02_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -13.0,
+    -20.1,
+    42.43
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_EDGE_03_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    13.0,
+    -20.1,
+    42.43
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_EDGE_04_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    13.0,
+    20.1,
+    42.43
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_RIDGE_01_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    0.0,
+    0.0,
+    52.0
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_01_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -3.33,
+    16.75,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_02_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -3.33,
+    10.05,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_03_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -3.33,
+    3.35,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_04_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -3.33,
+    -3.35,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_05_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -3.33,
+    -10.05,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_06_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -3.33,
+    -16.75,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_07_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -8.73,
+    18.42,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_08_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -8.73,
+    13.4,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_09_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -8.73,
+    6.7,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_10_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -8.73,
+    0.0,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_11_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -8.73,
+    -6.7,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_12_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -8.73,
+    -13.4,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_13_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -8.73,
+    -18.42,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_14_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -14.13,
+    16.75,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_15_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -14.13,
+    10.05,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_16_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -14.13,
+    3.35,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_17_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -14.13,
+    -3.35,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_18_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -14.13,
+    -10.05,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_19_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -14.13,
+    -16.75,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_20_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -19.53,
+    18.43,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_21_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -19.53,
+    13.4,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_22_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -19.53,
+    6.7,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_23_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -19.53,
+    0.0,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_24_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -19.53,
+    -6.7,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_25_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -19.53,
+    -13.4,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_26_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -19.53,
+    -18.42,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_27_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -24.93,
+    16.75,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_28_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -24.93,
+    10.05,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_29_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -24.93,
+    3.35,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_30_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -24.93,
+    -3.35,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_31_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -24.93,
+    -10.05,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_32_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -24.93,
+    -16.75,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_33_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    3.33,
+    -16.75,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_34_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    3.33,
+    -10.05,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_35_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    3.33,
+    -3.35,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_36_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    3.33,
+    3.35,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_37_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    3.33,
+    10.05,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_38_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    3.33,
+    16.75,
+    49.96
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_39_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    8.73,
+    -18.42,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_40_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    8.73,
+    -13.4,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_41_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    8.73,
+    -6.7,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_42_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    8.73,
+    0.0,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_43_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    8.73,
+    6.7,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_44_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    8.73,
+    13.4,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_45_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    8.73,
+    18.42,
+    46.88
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_46_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    14.13,
+    -16.75,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_47_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    14.13,
+    -10.05,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_48_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    14.13,
+    -3.35,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_49_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    14.13,
+    3.35,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_50_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    14.13,
+    10.05,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_51_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    14.13,
+    16.75,
+    43.8
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_52_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    19.53,
+    -18.42,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_53_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    19.53,
+    -13.4,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_54_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    19.53,
+    -6.7,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_55_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    19.53,
+    0.0,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_56_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    19.53,
+    6.7,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_57_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    19.53,
+    13.4,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_58_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    19.53,
+    18.42,
+    40.72
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_59_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    24.93,
+    -16.75,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_60_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    24.93,
+    -10.05,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_61_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    24.93,
+    -3.35,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_62_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    24.93,
+    3.35,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_63_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    24.93,
+    10.05,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_TILE_64_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    24.93,
+    16.75,
+    37.64
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_UNDERLAY_01_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    -13.5,
+    0.0,
+    43.3
+   ]
+  },
+  "WATERPARK_BRIDGE_ROOF_UNDERLAY_02_V01": {
+   "collection": "ROOF",
+   "pivot": [
+    13.5,
+    0.0,
+    43.3
+   ]
+  },
+  "WATERPARK_BRIDGE_STRUT_01_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    2.6
+   ]
+  },
+  "WATERPARK_BRIDGE_STRUT_02_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    -34.0,
+    -15.9,
+    2.6
+   ]
+  },
+  "WATERPARK_BRIDGE_STRUT_03_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    34.0,
+    -15.9,
+    2.6
+   ]
+  },
+  "WATERPARK_BRIDGE_STRUT_04_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    34.0,
+    -15.9,
+    2.6
+   ]
+  },
+  "WATERPARK_BRIDGE_STRUT_05_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    -34.0,
+    15.9,
+    2.6
+   ]
+  },
+  "WATERPARK_BRIDGE_STRUT_06_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    -34.0,
+    15.9,
+    2.6
+   ]
+  },
+  "WATERPARK_BRIDGE_STRUT_07_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    34.0,
+    15.9,
+    2.6
+   ]
+  },
+  "WATERPARK_BRIDGE_STRUT_08_V01": {
+   "collection": "ARCH_SUPPORTS",
+   "pivot": [
+    34.0,
+    15.9,
+    2.6
+   ]
+  },
+  "WATERPARK_BRIDGE_TRUSS_RAFTER_01_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    0.74,
+    15.9,
+    49.7
+   ]
+  },
+  "WATERPARK_BRIDGE_TRUSS_RAFTER_02_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    0.74,
+    -0.0,
+    49.7
+   ]
+  },
+  "WATERPARK_BRIDGE_TRUSS_RAFTER_03_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    0.74,
+    -15.9,
+    49.7
+   ]
+  },
+  "WATERPARK_BRIDGE_TRUSS_RAFTER_04_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -0.74,
+    -15.9,
+    49.7
+   ]
+  },
+  "WATERPARK_BRIDGE_TRUSS_RAFTER_05_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -0.74,
+    0.0,
+    49.7
+   ]
+  },
+  "WATERPARK_BRIDGE_TRUSS_RAFTER_06_V01": {
+   "collection": "GAZEBO_STRUCTURE",
+   "pivot": [
+    -0.74,
+    15.9,
+    49.7
+   ]
+  }
+ },
+ "meshes": {
+  "WATERPARK_BRIDGE_DECK_V01": {
+   "tris": 4232,
+   "at": [
+    0.0,
+    0.0,
+    8.049
+   ],
+   "size": [
+    133.86,
+    29.9,
+    16.008
+   ],
+   "pieces": 46
+  },
+  "WATERPARK_BRIDGE_ARCH_LEFT_V01": {
+   "tris": 1238,
+   "at": [
+    0.0,
+    -16.15,
+    6.56
+   ],
+   "size": [
+    139.226,
+    4.0,
+    21.28
+   ],
+   "pieces": 14
+  },
+  "WATERPARK_BRIDGE_ARCH_RIGHT_V01": {
+   "tris": 1238,
+   "at": [
+    0.0,
+    16.15,
+    6.56
+   ],
+   "size": [
+    139.226,
+    4.0,
+    21.28
+   ],
+   "pieces": 14
+  },
+  "WATERPARK_BRIDGE_MAIN_V01": {
+   "tris": 264,
+   "at": [
+    0.0,
+    0.0,
+    8.396
+   ],
+   "size": [
+    102.0,
+    31.8,
+    9.899
+   ],
+   "pieces": 6
+  },
+  "WATERPARK_BRIDGE_FOUNDATION_V01": {
+   "tris": 3936,
+   "at": [
+    0.0,
+    0.0,
+    -2.731
+   ],
+   "size": [
+    135.8,
+    43.64,
+    22.537
+   ],
+   "pieces": 24
+  },
+  "WATERPARK_BRIDGE_RAILING_LEFT_V01": {
+   "tris": 4024,
+   "at": [
+    0.0,
+    -15.9,
+    11.773
+   ],
+   "size": [
+    135.1,
+    3.9,
+    21.305
+   ],
+   "pieces": 67
+  },
+  "WATERPARK_BRIDGE_RAILING_RIGHT_V01": {
+   "tris": 4024,
+   "at": [
+    0.0,
+    15.9,
+    11.773
+   ],
+   "size": [
+    135.1,
+    3.9,
+    21.305
+   ],
+   "pieces": 67
+  },
+  "WATERPARK_BRIDGE_GAZEBO_V01": {
+   "tris": 2168,
+   "at": [
+    0.0,
+    0.0,
+    32.475
+   ],
+   "size": [
+    52.339,
+    36.9,
+    35.315
+   ],
+   "pieces": 40
+  },
+  "WATERPARK_BRIDGE_GAZEBO_ROOF_V01": {
+   "tris": 4180,
+   "at": [
+    0.0,
+    0.0,
+    43.696
+   ],
+   "size": [
+    57.101,
+    44.8,
+    20.608
+   ],
+   "pieces": 77
+  },
+  "WATERPARK_BRIDGE_LANTERN_01_V01": {
+   "tris": 288,
+   "at": [
+    -23.6,
+    -15.9,
+    30.135
+   ],
+   "size": [
+    4.1,
+    4.1,
+    8.47
+   ],
+   "pieces": 1
+  },
+  "WATERPARK_BRIDGE_LANTERN_02_V01": {
+   "tris": 288,
+   "at": [
+    -23.6,
+    15.9,
+    30.135
+   ],
+   "size": [
+    4.1,
+    4.1,
+    8.47
+   ],
+   "pieces": 1
+  },
+  "WATERPARK_BRIDGE_LANTERN_03_V01": {
+   "tris": 288,
+   "at": [
+    23.6,
+    -15.9,
+    30.135
+   ],
+   "size": [
+    4.1,
+    4.1,
+    8.47
+   ],
+   "pieces": 1
+  },
+  "WATERPARK_BRIDGE_LANTERN_04_V01": {
+   "tris": 288,
+   "at": [
+    23.6,
+    15.9,
+    30.135
+   ],
+   "size": [
+    4.1,
+    4.1,
+    8.47
+   ],
+   "pieces": 1
+  },
+  "WATERPARK_BRIDGE_LANTERN_GLASS_01_V01": {
+   "tris": 48,
+   "at": [
+    -23.6,
+    -15.9,
+    28.9
+   ],
+   "size": [
+    3.0,
+    3.0,
+    4.0
+   ],
+   "pieces": 1
+  },
+  "WATERPARK_BRIDGE_LANTERN_GLASS_02_V01": {
+   "tris": 48,
+   "at": [
+    -23.6,
+    15.9,
+    28.9
+   ],
+   "size": [
+    3.0,
+    3.0,
+    4.0
+   ],
+   "pieces": 1
+  },
+  "WATERPARK_BRIDGE_LANTERN_GLASS_03_V01": {
+   "tris": 48,
+   "at": [
+    23.6,
+    -15.9,
+    28.9
+   ],
+   "size": [
+    3.0,
+    3.0,
+    4.0
+   ],
+   "pieces": 1
+  },
+  "WATERPARK_BRIDGE_LANTERN_GLASS_04_V01": {
+   "tris": 48,
+   "at": [
+    23.6,
+    15.9,
+    28.9
+   ],
+   "size": [
+    3.0,
+    3.0,
+    4.0
+   ],
+   "pieces": 1
+  },
+  "WATERPARK_BRIDGE_BUNTING_FRONT_V01": {
+   "tris": 704,
+   "at": [
+    0.0,
+    -15.7,
+    27.925
+   ],
+   "size": [
+    32.4,
+    0.7,
+    8.65
+   ],
+   "pieces": 1
+  },
+  "WATERPARK_BRIDGE_BUNTING_BACK_V01": {
+   "tris": 704,
+   "at": [
+    0.0,
+    15.7,
+    27.925
+   ],
+   "size": [
+    32.4,
+    0.7,
+    8.65
+   ],
+   "pieces": 1
+  }
+ },
+ "lanterns": [
+  [
+   -23.6,
+   -15.9,
+   28.9
+  ],
+  [
+   -23.6,
+   15.9,
+   28.9
+  ],
+  [
+   23.6,
+   -15.9,
+   28.9
+  ],
+  [
+   23.6,
+   15.9,
+   28.9
+  ]
+ ],
+ "collision": [
+  {
+   "kind": "WALK",
+   "size": [
+    10.666,
+    30.0,
+    2
+   ],
+   "at": [
+    -62.214,
+    0.0,
+    1.89
+   ],
+   "q": [
+    0.98065,
+    0.0,
+    -0.19574,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.666,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -62.214,
+    -15.9,
+    4.89
+   ],
+   "q": [
+    0.98065,
+    0.0,
+    -0.19574,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.666,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -62.214,
+    15.9,
+    4.89
+   ],
+   "q": [
+    0.98065,
+    0.0,
+    -0.19574,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    10.446,
+    30.0,
+    2
+   ],
+   "at": [
+    -52.643,
+    0.0,
+    5.563
+   ],
+   "q": [
+    0.98573,
+    0.0,
+    -0.16834,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.446,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -52.643,
+    -15.9,
+    8.563
+   ],
+   "q": [
+    0.98573,
+    0.0,
+    -0.16834,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.446,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -52.643,
+    15.9,
+    8.563
+   ],
+   "q": [
+    0.98573,
+    0.0,
+    -0.16834,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    10.26,
+    30.0,
+    2
+   ],
+   "at": [
+    -43.071,
+    0.0,
+    8.624
+   ],
+   "q": [
+    0.9902,
+    0.0,
+    -0.13968,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.26,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -43.071,
+    -15.9,
+    11.624
+   ],
+   "q": [
+    0.9902,
+    0.0,
+    -0.13968,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.26,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -43.071,
+    15.9,
+    11.624
+   ],
+   "q": [
+    0.9902,
+    0.0,
+    -0.13968,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    10.108,
+    30.0,
+    2
+   ],
+   "at": [
+    -33.5,
+    0.0,
+    11.073
+   ],
+   "q": [
+    0.99394,
+    0.0,
+    -0.1099,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.108,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -33.5,
+    -15.9,
+    14.073
+   ],
+   "q": [
+    0.99394,
+    0.0,
+    -0.1099,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.108,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -33.5,
+    15.9,
+    14.073
+   ],
+   "q": [
+    0.99394,
+    0.0,
+    -0.1099,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    9.993,
+    30.0,
+    2
+   ],
+   "at": [
+    -23.929,
+    0.0,
+    12.91
+   ],
+   "q": [
+    0.99686,
+    0.0,
+    -0.0792,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.993,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -23.929,
+    -15.9,
+    15.91
+   ],
+   "q": [
+    0.99686,
+    0.0,
+    -0.0792,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.993,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -23.929,
+    15.9,
+    15.91
+   ],
+   "q": [
+    0.99686,
+    0.0,
+    -0.0792,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    9.915,
+    30.0,
+    2
+   ],
+   "at": [
+    -14.357,
+    0.0,
+    14.135
+   ],
+   "q": [
+    0.99886,
+    0.0,
+    -0.04781,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.915,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -14.357,
+    -15.9,
+    17.135
+   ],
+   "q": [
+    0.99886,
+    0.0,
+    -0.04781,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.915,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -14.357,
+    15.9,
+    17.135
+   ],
+   "q": [
+    0.99886,
+    0.0,
+    -0.04781,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    9.876,
+    30.0,
+    2
+   ],
+   "at": [
+    -4.786,
+    0.0,
+    14.747
+   ],
+   "q": [
+    0.99987,
+    0.0,
+    -0.01599,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.876,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -4.786,
+    -15.9,
+    17.747
+   ],
+   "q": [
+    0.99987,
+    0.0,
+    -0.01599,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.876,
+    1.6,
+    10.5
+   ],
+   "at": [
+    -4.786,
+    15.9,
+    17.747
+   ],
+   "q": [
+    0.99987,
+    0.0,
+    -0.01599,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    9.876,
+    30.0,
+    2
+   ],
+   "at": [
+    4.786,
+    0.0,
+    14.747
+   ],
+   "q": [
+    0.99987,
+    0.0,
+    0.01599,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.876,
+    1.6,
+    10.5
+   ],
+   "at": [
+    4.786,
+    -15.9,
+    17.747
+   ],
+   "q": [
+    0.99987,
+    0.0,
+    0.01599,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.876,
+    1.6,
+    10.5
+   ],
+   "at": [
+    4.786,
+    15.9,
+    17.747
+   ],
+   "q": [
+    0.99987,
+    0.0,
+    0.01599,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    9.915,
+    30.0,
+    2
+   ],
+   "at": [
+    14.357,
+    0.0,
+    14.135
+   ],
+   "q": [
+    0.99886,
+    0.0,
+    0.04781,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.915,
+    1.6,
+    10.5
+   ],
+   "at": [
+    14.357,
+    -15.9,
+    17.135
+   ],
+   "q": [
+    0.99886,
+    0.0,
+    0.04781,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.915,
+    1.6,
+    10.5
+   ],
+   "at": [
+    14.357,
+    15.9,
+    17.135
+   ],
+   "q": [
+    0.99886,
+    0.0,
+    0.04781,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    9.993,
+    30.0,
+    2
+   ],
+   "at": [
+    23.929,
+    0.0,
+    12.91
+   ],
+   "q": [
+    0.99686,
+    0.0,
+    0.0792,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.993,
+    1.6,
+    10.5
+   ],
+   "at": [
+    23.929,
+    -15.9,
+    15.91
+   ],
+   "q": [
+    0.99686,
+    0.0,
+    0.0792,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    9.993,
+    1.6,
+    10.5
+   ],
+   "at": [
+    23.929,
+    15.9,
+    15.91
+   ],
+   "q": [
+    0.99686,
+    0.0,
+    0.0792,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    10.108,
+    30.0,
+    2
+   ],
+   "at": [
+    33.5,
+    0.0,
+    11.073
+   ],
+   "q": [
+    0.99394,
+    0.0,
+    0.1099,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.108,
+    1.6,
+    10.5
+   ],
+   "at": [
+    33.5,
+    -15.9,
+    14.073
+   ],
+   "q": [
+    0.99394,
+    0.0,
+    0.1099,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.108,
+    1.6,
+    10.5
+   ],
+   "at": [
+    33.5,
+    15.9,
+    14.073
+   ],
+   "q": [
+    0.99394,
+    0.0,
+    0.1099,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    10.26,
+    30.0,
+    2
+   ],
+   "at": [
+    43.071,
+    0.0,
+    8.624
+   ],
+   "q": [
+    0.9902,
+    0.0,
+    0.13968,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.26,
+    1.6,
+    10.5
+   ],
+   "at": [
+    43.071,
+    -15.9,
+    11.624
+   ],
+   "q": [
+    0.9902,
+    0.0,
+    0.13968,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.26,
+    1.6,
+    10.5
+   ],
+   "at": [
+    43.071,
+    15.9,
+    11.624
+   ],
+   "q": [
+    0.9902,
+    0.0,
+    0.13968,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    10.446,
+    30.0,
+    2
+   ],
+   "at": [
+    52.643,
+    0.0,
+    5.563
+   ],
+   "q": [
+    0.98573,
+    0.0,
+    0.16834,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.446,
+    1.6,
+    10.5
+   ],
+   "at": [
+    52.643,
+    -15.9,
+    8.563
+   ],
+   "q": [
+    0.98573,
+    0.0,
+    0.16834,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.446,
+    1.6,
+    10.5
+   ],
+   "at": [
+    52.643,
+    15.9,
+    8.563
+   ],
+   "q": [
+    0.98573,
+    0.0,
+    0.16834,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    10.666,
+    30.0,
+    2
+   ],
+   "at": [
+    62.214,
+    0.0,
+    1.89
+   ],
+   "q": [
+    0.98065,
+    0.0,
+    0.19574,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.666,
+    1.6,
+    10.5
+   ],
+   "at": [
+    62.214,
+    -15.9,
+    4.89
+   ],
+   "q": [
+    0.98065,
+    0.0,
+    0.19574,
+    0.0
+   ]
+  },
+  {
+   "kind": "RAIL",
+   "size": [
+    10.666,
+    1.6,
+    10.5
+   ],
+   "at": [
+    62.214,
+    15.9,
+    4.89
+   ],
+   "q": [
+    0.98065,
+    0.0,
+    0.19574,
+    0.0
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    6,
+    30.0,
+    2
+   ],
+   "at": [
+    -69.1,
+    0.0,
+    -1.02
+   ],
+   "q": [
+    0.97815,
+    0.0,
+    -0.20791,
+    0.0
+   ]
+  },
+  {
+   "kind": "PIER",
+   "size": [
+    7.2,
+    7.2,
+    13.1
+   ],
+   "at": [
+    -34.0,
+    -15.9,
+    -5.95
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PIER",
+   "size": [
+    3.4,
+    3.4,
+    9.037
+   ],
+   "at": [
+    -34.0,
+    -15.9,
+    5.519
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PILLAR",
+   "size": [
+    3.4,
+    3.4,
+    22.183
+   ],
+   "at": [
+    -18.0,
+    -15.9,
+    25.909
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PIER",
+   "size": [
+    7.2,
+    7.2,
+    13.1
+   ],
+   "at": [
+    -34.0,
+    15.9,
+    -5.95
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PIER",
+   "size": [
+    3.4,
+    3.4,
+    9.037
+   ],
+   "at": [
+    -34.0,
+    15.9,
+    5.519
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PILLAR",
+   "size": [
+    3.4,
+    3.4,
+    22.183
+   ],
+   "at": [
+    -18.0,
+    15.9,
+    25.909
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "ROOF",
+   "size": [
+    31.083,
+    40.2,
+    2
+   ],
+   "at": [
+    -13.599,
+    0.0,
+    43.474
+   ],
+   "q": [
+    0.0,
+    -0.25628,
+    0.0,
+    0.9666
+   ]
+  },
+  {
+   "kind": "WALK",
+   "size": [
+    6,
+    30.0,
+    2
+   ],
+   "at": [
+    69.1,
+    0.0,
+    -1.02
+   ],
+   "q": [
+    0.97815,
+    0.0,
+    0.20791,
+    0.0
+   ]
+  },
+  {
+   "kind": "PIER",
+   "size": [
+    7.2,
+    7.2,
+    13.1
+   ],
+   "at": [
+    34.0,
+    -15.9,
+    -5.95
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PIER",
+   "size": [
+    3.4,
+    3.4,
+    9.037
+   ],
+   "at": [
+    34.0,
+    -15.9,
+    5.519
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PILLAR",
+   "size": [
+    3.4,
+    3.4,
+    22.183
+   ],
+   "at": [
+    18.0,
+    -15.9,
+    25.909
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PIER",
+   "size": [
+    7.2,
+    7.2,
+    13.1
+   ],
+   "at": [
+    34.0,
+    15.9,
+    -5.95
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PIER",
+   "size": [
+    3.4,
+    3.4,
+    9.037
+   ],
+   "at": [
+    34.0,
+    15.9,
+    5.519
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "PILLAR",
+   "size": [
+    3.4,
+    3.4,
+    22.183
+   ],
+   "at": [
+    18.0,
+    15.9,
+    25.909
+   ],
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "kind": "ROOF",
+   "size": [
+    31.083,
+    40.2,
+    2
+   ],
+   "at": [
+    13.599,
+    0.0,
+    43.474
+   ],
+   "q": [
+    0.9666,
+    0.0,
+    0.25628,
+    0.0
+   ]
+  }
+ ]
+}

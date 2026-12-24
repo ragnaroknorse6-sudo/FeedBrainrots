@@ -3,12 +3,15 @@
 -- each with a progress bar and a Claim button, and the time to the next roll.
 -- The server counts and pays (QuestService).
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Accent = require(script.Parent.Parent.UI.Accent)
 local Button = require(script.Parent.Parent.UI.Components.Button)
+local GuideController = require(script.Parent.GuideController)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Goal = require(script.Parent.Parent.UI.Goal)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(script.Parent.Parent.UI.Components.Style)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
@@ -18,6 +21,8 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 local QUESTS = Config.Quests
 local LOOK = QUESTS.Panel
+local GOAL = Config.Hud.Goal
+local PLACES = Config.Hud.QuestPlaces
 local THEME = Config.UiTheme
 
 type Row = {
@@ -42,7 +47,7 @@ type Column = {
 local QuestController = {}
 
 local panel: Panel.Panel
-local hudButton: Button.Button
+local hudButton: Menu.Entry
 local daily: Column
 local weekly: Column
 
@@ -91,7 +96,7 @@ local function refreshColumn(column: Column)
 		row.frame.BackgroundColor3 = if entry.claimed
 			then LOOK.CardClaimedColor
 			elseif ready then LOOK.CardReadyColor
-			else LOOK.CardColor
+			else Accent.card(index + (if column.pool == QUESTS.Weekly then 3 else 0))
 		row.button:SetEnabled(ready)
 		row.button:SetText(if entry.claimed then LOOK.ClaimedText else LOOK.ClaimText)
 		row.button.Instance.Visible = ready or entry.claimed
@@ -108,13 +113,67 @@ local function readyCount(column: Column): number
 	return count
 end
 
+-- The goal pill: a finished quest to collect, else the one nearest its end.
+local function refreshGoal()
+	local best: Types.QuestDef? = nil
+	local bestShare, bestProgress = -1, 0
+	local ready: Types.QuestDef? = nil
+	for _, column in { daily, weekly } do
+		for _, entry in column.list do
+			local def = Quests.find(column.pool, entry.id)
+			if def == nil or entry.claimed then
+				continue
+			end
+			if Quests.canClaim(column.pool, entry) then
+				ready = ready or def
+			elseif entry.progress / def.target > bestShare then
+				best, bestShare, bestProgress = def, entry.progress / def.target, entry.progress
+			end
+		end
+	end
+	local done, open = ready, best
+	Goal.set(
+		"QuestReady",
+		if done
+			then {
+				icon = "quest",
+				text = string.format(GOAL.QuestReadyText, done.reward.text),
+				done = true,
+				onClick = function()
+					panel:Toggle()
+				end,
+			}
+			else nil
+	)
+	Goal.set(
+		"Quest",
+		if open
+			then {
+				icon = "quest",
+				text = string.format(
+					GOAL.QuestText,
+					open.text,
+					Format.abbreviate(math.floor(bestProgress)),
+					Format.abbreviate(open.target)
+				),
+				progress = bestShare,
+				onClick = function()
+					local place = PLACES[open.type]
+					if place then
+						GuideController.go(place)
+					else
+						panel:Toggle()
+					end
+				end,
+			}
+			else nil
+	)
+end
+
 local function refresh()
 	local ready = readyCount(daily) + readyCount(weekly)
-	hudButton:SetText(
-		if ready > 0 then string.format(LOOK.ButtonReadyText, ready) else LOOK.ButtonText
-	)
-	hudButton:SetDot(ready > 0)
-	hudButton:SetColor(if ready > 0 then LOOK.ReadyColor else LOOK.ButtonColor)
+	hudButton:SetBadge(ready)
+	refreshGoal()
 	refreshColumn(daily)
 	refreshColumn(weekly)
 end
@@ -137,13 +196,13 @@ local function buildRow(parent: Frame, position: UDim2, size: UDim2): Row
 	frame.Parent = parent
 
 	local title =
-		text(frame, UDim2.fromScale(0.04, 0.06), UDim2.fromScale(0.92, 0.27), THEME.Colors.TextDark)
+		text(frame, UDim2.fromScale(0.04, 0.05), UDim2.fromScale(0.92, 0.24), THEME.Colors.TextDark)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.Position = UDim2.fromScale(0.04, 0.38)
-	bar.Size = UDim2.fromScale(0.92, 0.2)
+	bar.Position = UDim2.fromScale(0.04, 0.31)
+	bar.Size = UDim2.fromScale(0.92, 0.16)
 	bar.BackgroundColor3 = LOOK.BarBackColor
 	Style.corner(bar, THEME.SmallCorner)
 	bar.Parent = frame
@@ -158,7 +217,7 @@ local function buildRow(parent: Frame, position: UDim2, size: UDim2): Row
 	count.ZIndex = fill.ZIndex + 1
 
 	local reward =
-		text(frame, UDim2.fromScale(0.04, 0.65), UDim2.fromScale(0.5, 0.28), LOOK.RewardColor)
+		text(frame, UDim2.fromScale(0.04, 0.55), UDim2.fromScale(0.5, 0.38), LOOK.RewardColor)
 	reward.TextXAlignment = Enum.TextXAlignment.Left
 
 	local row: Row
@@ -166,8 +225,9 @@ local function buildRow(parent: Frame, position: UDim2, size: UDim2): Row
 		Color = LOOK.ReadyColor,
 		-- Centred, because a button grows when hovered.
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.77, 0.79),
-		Size = UDim2.fromScale(0.36, 0.3),
+		Position = UDim2.fromScale(0.77, 0.74),
+		Size = UDim2.fromScale(0.38, 0.46),
+		MaxHeight = THEME.Sizes.RowButtonMax,
 		OnClick = function()
 			Net.send("ClaimQuest", { id = row.id })
 		end,
@@ -223,22 +283,9 @@ local function build()
 	daily = buildColumn(0, QUESTS.Daily, QUESTS.DailyCount, LOOK.DailyTitle, Quests.untilDay)
 	weekly = buildColumn(1, QUESTS.Weekly, QUESTS.WeeklyCount, LOOK.WeeklyTitle, Quests.untilWeek)
 
-	local hud = Instance.new("ScreenGui")
-	hud.Name = "QuestHud"
-	hud.ResetOnSpawn = false
-	hud.DisplayOrder = LOOK.HudOrder
-	hudButton = Button.new({
-		Text = LOOK.ButtonText,
-		Color = LOOK.ButtonColor,
-		Size = LOOK.ButtonSize,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = LOOK.ButtonPosition,
-		OnClick = function()
-			panel:Toggle()
-		end,
-		Parent = hud,
-	})
-	hud.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	hudButton = Menu.button("Quests", function()
+		panel:Toggle()
+	end)
 end
 
 function QuestController.start()

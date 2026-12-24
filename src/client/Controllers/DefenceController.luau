@@ -1,5 +1,5 @@
 --!strict
--- Raid defences (step X2, client). Shows the Tear Token balance and two
+-- Raid defences (step X2, client). A window with the Tear Token balance and two
 -- buttons that ask the server to place a Goo Trap or a Decoy at your feet (the
 -- server checks the plot, the count and the tokens). Applies Foam Hammer
 -- knockback to your own character when the server says you were hit.
@@ -9,35 +9,32 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Button = require(script.Parent.Parent.UI.Components.Button)
+local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Icon = require(script.Parent.Parent.UI.Icon)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Skin = require(script.Parent.Parent.UI.Skin)
+local Menu = require(script.Parent.Parent.UI.Menu)
 
 local DEF = Config.Defence
 local UI = DEF.Ui
+local COLORS = Config.Hud.Colors
 local MAX_KNOCKBACK = 500 -- ignore anything absurd
 
 local DefenceController = {}
 
 local player = Players.LocalPlayer
+local panel: Panel.Panel
 local tokensLabel: TextLabel
+local costs: { { button: Button.Button, cost: number } } = {}
 
 local function updateTokens()
-	local tokens = player:GetAttribute(DEF.TokensAttribute)
-	tokensLabel.Text = `Tear Tokens: {if typeof(tokens) == "number" then tokens else 0}`
-end
-
-local function makeButton(parent: Instance, order: number, text: string): TextButton
-	local button = Instance.new("TextButton")
-	button.Size = UI.Size
-	button.Position = UDim2.fromOffset(0, order * (UI.Size.Y.Offset + UI.Gap))
-	button.BackgroundColor3 = UI.Color
-	button.TextColor3 = UI.TextColor
-	button.Font = Enum.Font.FredokaOne
-	button.TextScaled = true
-	button.Text = text
-	button.AutoButtonColor = true
-	local corner = Instance.new("UICorner")
-	corner.Parent = button
-	button.Parent = parent
-	return button
+	local value = player:GetAttribute(DEF.TokensAttribute)
+	local tokens = if typeof(value) == "number" then value else 0
+	tokensLabel.Text = string.format(UI.TokensText, tokens)
+	for _, row in costs do
+		row.button:SetEnabled(tokens >= row.cost)
+	end
 end
 
 local function onKnockback(payload: any)
@@ -59,40 +56,75 @@ local function onKnockback(payload: any)
 	end
 end
 
+-- One row: what it is, what it does and its price in Tear Tokens.
+local function buildRow(
+	index: number,
+	icon: string,
+	name: string,
+	text: string,
+	action: string,
+	cost: number
+)
+	local gap = 0.04
+	local height = (0.86 - gap) / 2
+	local row = Kit.frame(
+		panel.Content,
+		UDim2.fromScale(1, height),
+		COLORS.Soft,
+		Config.UiTheme.SmallCorner
+	)
+	Skin.border(row, nil, Config.UiTheme.Skin.ButtonThickness)
+	row.Position = UDim2.fromScale(0, 0.14 + (index - 1) * (height + gap))
+	local image = Icon.new(icon, UDim2.fromScale(0.7, 0.7), row)
+	image.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.fromScale(0.12, 0.5)
+	local title = Kit.label(
+		row,
+		UDim2.fromScale(0.24, 0.12),
+		UDim2.fromScale(0.42, 0.28),
+		22,
+		nil,
+		Config.Hud.TitleFont
+	)
+	title.Text = name
+	local body = Kit.label(
+		row,
+		UDim2.fromScale(0.24, 0.42),
+		UDim2.fromScale(0.42, 0.48),
+		Config.Hud.Window.SmallTextSize,
+		COLORS.Muted
+	)
+	body.TextYAlignment = Enum.TextYAlignment.Top
+	body.Text = text
+	local button = Button.new({
+		Text = string.format(UI.PlaceText, cost),
+		Color = "Green",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.83, 0.5),
+		Size = UDim2.fromScale(0.28, 0.5),
+		OnClick = function()
+			Net.send("DefenceAction", { action = action })
+		end,
+		Parent = row,
+	})
+	table.insert(costs, { button = button, cost = cost })
+end
+
 function DefenceController.start()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "Defences"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = UI.DisplayOrder
-
-	local holder = Instance.new("Frame")
-	holder.BackgroundTransparency = 1
-	holder.Position = UI.Position
-	holder.Size = UDim2.fromOffset(UI.Size.X.Offset, 3 * (UI.Size.Y.Offset + UI.Gap))
-	holder.Parent = gui
-
-	tokensLabel = Instance.new("TextLabel")
-	tokensLabel.Size = UI.Size
-	tokensLabel.BackgroundTransparency = 1
-	tokensLabel.TextColor3 = UI.TextColor
-	tokensLabel.TextStrokeTransparency = 0.3
-	tokensLabel.Font = Enum.Font.FredokaOne
-	tokensLabel.TextScaled = true
-	tokensLabel.Parent = holder
-
-	local trap = makeButton(holder, 1, `Goo Trap ({DEF.Trap.Cost})`)
-	local decoy = makeButton(holder, 2, `Decoy ({DEF.Decoy.Cost})`)
-	trap.Activated:Connect(function()
-		Net.send("DefenceAction", { action = "trap" })
-	end)
-	decoy.Activated:Connect(function()
-		Net.send("DefenceAction", { action = "decoy" })
+	panel = Panel.new({ Name = "Defend", Title = UI.Title, Size = UI.PanelSize })
+	tokensLabel =
+		Kit.label(panel.Content, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.11), 18, COLORS.Muted)
+	tokensLabel.TextXAlignment = Enum.TextXAlignment.Center
+	buildRow(1, "trap", UI.TrapName, UI.TrapText, "trap", DEF.Trap.Cost)
+	buildRow(2, "decoy", UI.DecoyName, UI.DecoyText, "decoy", DEF.Decoy.Cost)
+	Menu.button("Defend", function()
+		panel:Toggle()
 	end)
 
 	updateTokens()
 	player:GetAttributeChangedSignal(DEF.TokensAttribute):Connect(updateTokens)
 	Net.listen("Knockback", onKnockback)
-	gui.Parent = player:WaitForChild("PlayerGui")
 end
 
 return DefenceController

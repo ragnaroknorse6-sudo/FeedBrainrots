@@ -1,0 +1,118 @@
+# What is left to do
+
+Checked against the notes, the settings files and the main place on 2026-12-24.
+Tick a box when it is done. Animations, sounds and effects for each model are
+listed in [ASSETS_NEEDED.md](ASSETS_NEEDED.md).
+
+## 1. Models to add
+
+Send a reference picture first; the model is built from it.
+
+**Creatures that are plain blocks in the game now**
+- [ ] SharkoPizzeria (Legendary)
+- [ ] VolcanitoBubbolo (Legendary)
+- [ ] CosmoSpaghettini (Mythic)
+- [ ] GalactoMozzarello (Mythic)
+- [ ] CroissantinoReale (Secret, from a food combo)
+
+**Creatures that do not exist yet; another creature is given instead**
+- [ ] Boss's own creature (now a random Legendary)
+- [ ] Rebirth 3 creature (now a random Mythic)
+- [ ] Monthly day 7 login creature
+
+**Objects made from simple shapes now**
+- [ ] Boss burger, a giant hamburger with legs
+- [ ] Foam Hammer
+- [ ] Goo Trap
+- [ ] Food stand in each base
+- [ ] Six egg carts, for 3, 6, 9, 12, 18 and 24 capsules
+
+**Smaller or optional**
+- [ ] Lucky Taco (uses the normal taco)
+- [ ] Decoy (now a copy of your rarest creature)
+- [ ] Creature trips: signpost or small airship
+- [ ] Creature fusion machine
+
+**Folders in `assets/creatures` that no creature in the game uses**
+- [ ] Decide: CathedralDragon, DemonBeast, IPadKid, PastelPlanet, PizzaChef.
+      Some could fill the gaps above.
+- [ ] A DemonBeast is standing in the main place, probably live too. Keep it or remove it?
+
+## 2. Pictures to add
+
+- [ ] Loading screen logo
+- [ ] Spin wheel picture (drawn from plain shapes now)
+- [ ] Tutorial arrow strip (plain line now)
+- [ ] Bubble sparkle (Roblox's default now)
+
+## 3. Animations and sounds
+
+- [ ] Idle, Walk, Eat and Happy for every creature except SunMoonKing
+- [ ] Clips for the boss burger, hammer and trap, once their models exist
+- [ ] Listen to all sounds and set the loudness (never balanced by ear)
+
+## 4. Things only you can create on Roblox
+
+These have no id yet, so nobody can buy them.
+- [ ] 6 passes: 2x Cash 199, Auto Collect 149, Auto Feeder 249, Extra Slots 179,
+      VIP 299, Fast Steal 99
+- [ ] 5 gem packs: 25, 99, 249, 499 and 999 Robux
+- [ ] 8 shared price products: 10, 15, 25, 49, 99, 199, 399 and 799 Robux
+- [ ] Roblox group (its gift is hidden until then)
+- [ ] Webhook address for reports
+- [ ] Declare paid random items in the maturity questionnaire
+- [ ] Check the Hunyuan3D licence (used for the taco)
+
+## 5. Numbers to decide
+
+All of these are guesses for now.
+- [ ] Cash, Gem and Robux prices, including carts, incubators and upgrades
+- [ ] Rewards: gifts, quests, Index, login days, spin wheel
+- [ ] Odds: luck streak, Luck Fever, mutations, spin wheel
+- [ ] Rebirth: prices, titles, skills. Aim is about 1 hour for the first one
+- [ ] Jetpack fuel from eating food (off now)
+- [ ] Limited dates and gift codes
+
+## 6. Changes to make
+
+- [x] Arena ground is grass on every arena
+- [x] The 6 big floating island pools can be swum in; the other 30 are puddles 4 to 7 studs wide and stay painted
+- [x] The 4 small ponds pull swimmers but do not float them
+- [ ] Shop design, and it is cramped on phones
+- [ ] Food stalls on the island, with a check that the buyer is standing there
+- [x] Waterpark games on the existing slides, course and diving tower
+- [ ] Waterpark: things to do in its nine empty plots (needs pictures from the user)
+- [ ] Waterpark games: real start and target models instead of plain discs; two-player test
+- [x] Leaderboards (5), weekly steals prize and Master Thief title
+- [ ] VIP lounge
+- [ ] Visit and like bases: visit other bases, leave a like, the most liked base gets a crown. Wait: the user will say exactly how it should work
+
+## 7. Not tested yet
+
+- [ ] A real phone and a tablet; a gamepad
+- [ ] A live server (version 385 went live 2026-12-24)
+- [ ] A real Robux purchase
+- [ ] Leaving and rejoining on a real save
+- [ ] Two players: fused creatures, trips, carts, waterpark slides, locked bases
+- [ ] The other 9 arena ponds, and the water with several players or on a phone
+- [ ] Kick, ban, unban, and the weekly reset
+- [ ] First rebirth timed with a real player
+
+## 8. Ideas, not started
+
+- [x] Element team bonuses
+- [x] Travelling merchant (still needs a model)
+- [ ] Volcano, Ocean and Space islands
+- [ ] Hats and collars for creatures
+- [ ] Guild sanctuary
+
+## Six-arena map (2026-12-24)
+- [ ] Raise the player cap in the Creator Hub from 24 to as many as 48, if wanted
+- [ ] Try the bigger map on a phone, and with several players
+
+## Duel arena island (2026-12-24)
+- [x] Import the reshaped open slides (`DUEL_OPEN_SLIDES.glb`), swap them in and ride-test them
+- [x] Lower stand aisles: last steps stop at the slide exits
+- [ ] Land on the arena island by jetpack in the live game (solid ground, pool floor and wider slides are live since v422)
+- [ ] Test the island on a phone and with several players
+- [ ] Publish (needs the user's OK)

@@ -13,49 +13,49 @@ local Slices: { Types.SpinSlice } = {
 		reward = { kind = "Income", text = "5 min of income", minutes = 5, minCash = 250 },
 		label = "5 min cash",
 		weight = 25,
-		color = Color3.fromRGB(88, 204, 72),
+		color = Color3.fromRGB(111, 211, 176),
 	},
 	{
 		reward = { kind = "Gems", text = "10 Gems", count = 10 },
 		label = "10 Gems",
 		weight = 18,
-		color = Color3.fromRGB(60, 150, 245),
+		color = Color3.fromRGB(143, 208, 238),
 	},
 	{
 		reward = { kind = "Food", text = "5 Tacos", foodId = "Taco", count = 5 },
 		label = "5 Tacos",
 		weight = 20,
-		color = Color3.fromRGB(255, 205, 50),
+		color = Color3.fromRGB(255, 214, 121),
 	},
 	{
 		reward = { kind = "Creature", text = "Legendary creature", rarity = "Legendary" },
 		label = "Legendary!",
 		weight = 1,
-		color = Color3.fromRGB(235, 70, 70),
+		color = Color3.fromRGB(255, 157, 138),
 	},
 	{
 		reward = { kind = "Income", text = "15 min of income", minutes = 15, minCash = 750 },
 		label = "15 min cash",
 		weight = 14,
-		color = Color3.fromRGB(40, 175, 150),
+		color = Color3.fromRGB(150, 220, 205),
 	},
 	{
 		reward = { kind = "Gems", text = "50 Gems", count = 50 },
 		label = "50 Gems",
 		weight = 4,
-		color = Color3.fromRGB(150, 90, 235),
+		color = Color3.fromRGB(195, 176, 242),
 	},
 	{
 		reward = { kind = "Food", text = "2 Ice Creams", foodId = "IceCream", count = 2 },
 		label = "2 Ice Creams",
 		weight = 10,
-		color = Color3.fromRGB(255, 130, 190),
+		color = Color3.fromRGB(255, 190, 214),
 	},
 	{
 		reward = { kind = "Boost", text = "10 min of 2x cash", minutes = 10, boost = "DoubleCash" },
 		label = "2x cash",
 		weight = 8,
-		color = Color3.fromRGB(255, 150, 50),
+		color = Color3.fromRGB(255, 196, 140),
 	},
 }
 
@@ -69,13 +69,8 @@ return {
 	Burst = 2,
 
 	Panel = {
-		ButtonPosition = UDim2.new(0, 140, 0.4, 126), -- under the Daily button
-		ButtonSize = UDim2.fromOffset(120, 52),
-		ButtonText = "Spin",
-		ButtonColor = "Blue", -- Config.UiTheme.Colors keys
 		ReadyColor = "Green",
-		HudOrder = 3,
-		Title = "LUCKY WHEEL",
+		Title = "Spin",
 		Size = UDim2.fromScale(0.64, 0.88),
 
 		WheelImage = 0, -- 6.3a art: 8 empty slices, the first centred at the top; 0 = drawn from frames
@@ -88,19 +83,19 @@ return {
 		LabelRadius = 0.36, -- label centre, share of the wheel's width
 		LabelSize = UDim2.fromScale(0.2, 0.15),
 		PointerSize = 0.09,
-		PointerColor = Color3.fromRGB(235, 70, 70),
+		PointerColor = Color3.fromRGB(255, 157, 138),
 		Turns = 5, -- full turns before it lands
 		LandSpread = 0.7, -- how much of the slice it may stop on, 0 to 1
 
-		OddsTitle = "CHANCES",
+		OddsTitle = "Chances",
 		TextSize = 22,
-		SpinText = "SPIN (%d)",
-		SpinningText = "SPINNING...",
-		NoSpinText = "NO SPINS",
+		SpinText = "Spin (%d)",
+		SpinningText = "Spinning...",
+		NoSpinText = "No spins",
 		NextText = "Free spin in %s",
 		WonText = "You won %s!",
-		WonColor = Color3.fromRGB(40, 140, 50),
-		BuyText = "+1 SPIN: R$ %d",
-		SoonText = "+1 SPIN: SOON", -- until the product exists
+		WonColor = Color3.fromRGB(47, 154, 117),
+		BuyText = "+1 spin: R$ %d",
+		SoonText = "+1 spin: soon", -- until the product exists
 	},
 }

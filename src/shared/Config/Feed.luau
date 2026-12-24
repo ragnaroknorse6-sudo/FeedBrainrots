@@ -50,22 +50,13 @@ return {
 	Splat = { Size = 2.4, Thickness = 0.08, Seconds = 2.5, Pool = 12 },
 	-- The touch Throw button (4.2d): aims at the middle of the screen.
 	ThrowButton = {
-		Text = "THROW",
-		Position = UDim2.new(1, -190, 1, -200), -- above the Dash button
+		Position = UDim2.new(1, -250, 1, -240), -- above the Sprint button
 		Scale = 0.16,
-		Color = Color3.fromRGB(255, 170, 60),
 	},
 
 	-- Client throw input.
 	ThrowCooldown = 0.25, -- seconds between client throws (the server rate limit still rules)
 	AimRange = 400, -- studs; a ray this far finds the point the player aims at
-	Hud = {
-		Bottom = 150, -- px above the screen bottom
-		Size = UDim2.fromOffset(260, 36),
-		TextSize = 22,
-		TextColor = Color3.fromRGB(255, 244, 214),
-		StrokeColor = Color3.fromRGB(60, 40, 20),
-	},
 	-- Meals: the timed passive in Config.Foods[...].meal (Math/Meal).
 	Meal = {
 		TickSeconds = 1, -- how often the server runs meals down
@@ -79,7 +70,8 @@ return {
 
 	-- The shop's Food tab: every Config.Foods row with a cost, sold for Cash.
 	Shop = {
-		ShowTab = false, -- food is bought on the island; true shows the tab again
+		ShowTab = false, -- true adds a Food tab to the main Shop
+		InMenu = true, -- the Snack Shop in the menu, until the island sells food
 		TabName = "Food",
 		TabIndex = 2,
 		-- Amounts a card sells. Price = cost x count x mult (below 1 = a discount).

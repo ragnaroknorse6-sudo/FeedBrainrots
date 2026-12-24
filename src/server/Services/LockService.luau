@@ -143,6 +143,7 @@ local function setup(player: Player, plot: Model)
 		warn(`[LockService] {plot.Name} has no {LOCK.WallName}`)
 	else
 		wallPart.CanCollide = false -- clients make it solid for non-owners
+		wallPart.Color = LOCK.WallColor
 	end
 	clear(plot, wallPart)
 

@@ -52,14 +52,14 @@ local function build(rebirth: number): { Types.RebirthChapter }
 		job("Visit", 1, `Go to {Places[placeId].name}`, placeId)
 	end
 
-	chapter("GET TO WORK")
+	chapter("Get to work")
 	job("Pop", more(8), "Pop %d bubbles")
 	job("Deliver", more(5), "Bring %d capsules to your base")
 	job("Hatch", more(3), "Hatch %d eggs")
 	job("Collect", more(5), "Collect your cash %d times")
 	visit("SpinWheel")
 
-	chapter("GET FAST")
+	chapter("Get fast")
 	local points = math.floor(200 * SPEED_GROWTH ^ later + 0.5)
 	job("SpeedPoints", points, "Earn %d Speed Points on a treadmill")
 	job("Feed", more(30), "Feed your creatures %d times")
@@ -69,14 +69,14 @@ local function build(rebirth: number): { Types.RebirthChapter }
 		visit("Waterpark")
 	end
 
-	chapter("SEE THE SKY")
+	chapter("See the sky")
 	visit("Arena1")
 	visit("Arena2")
 	visit("Arena3")
 	job("Pop", more(3), "Pop %d Uncommon bubbles", "Uncommon")
 	job("Deliver", more(6), "Bring %d more capsules to your base")
 
-	chapter("GROW BIG")
+	chapter("Grow big")
 	job("Level", math.min(4 + rebirth, MAX_LEVEL), "Grow a creature to level %d")
 	job("Hatch", more(8), "Hatch %d more eggs")
 	job("Collect", more(10), "Collect your cash %d more times")
@@ -84,7 +84,7 @@ local function build(rebirth: number): { Types.RebirthChapter }
 	visit("Lair3")
 
 	if rebirth >= 2 then
-		chapter("RARE HUNTER")
+		chapter("Rare hunter")
 		job("Pop", more(2), "Pop %d Rare bubbles", "Rare")
 		job("Feed", more(40), "Feed your creatures %d more times")
 		job("Deliver", more(5), "Bring %d more capsules to your base")

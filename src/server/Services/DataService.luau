@@ -21,7 +21,11 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Duel = require(ReplicatedStorage.Shared.Math.Duel)
 local Index = require(ReplicatedStorage.Shared.Math.Index)
+local Mastery = require(ReplicatedStorage.Shared.Math.Mastery)
+local Orders = require(ReplicatedStorage.Shared.Math.Orders)
+local OrdersConfig = require(ReplicatedStorage.Shared.Config.Orders)
 local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Login = require(ReplicatedStorage.Shared.Math.Login)
 local Pricing = require(ReplicatedStorage.Shared.Math.Pricing)
@@ -899,6 +903,32 @@ function DataService.setCreatureMutation(player: Player, uid: string, mutation: 
 	return true
 end
 
+-- Fuses Config.Collection.FuseCount unmutated creatures of one kind, from the
+-- base and the stash, into one mutated one. `canUse` leaves some out. Returns
+-- the one that stays and those used up; nil, changing nothing, if too few.
+function DataService.fuseCreatures(
+	player: Player,
+	id: string,
+	canUse: (record: Types.CreatureRecord) -> boolean
+): (Types.CreatureRecord?, { Types.CreatureRecord })
+	local profile = activeProfile(player)
+	if profile == nil then
+		return nil, {}
+	end
+	local data = profile.Data :: PlayerData
+	local rules = Config.Collection
+	local kept, used = Collection.fusion(data.creatures, data.stash, id, rules.FuseCount, canUse)
+	if kept == nil then
+		return nil, {}
+	end
+	for _, record in used do
+		DataService.removeCreature(player, record.uid)
+	end
+	kept.mutation = rules.FuseMutation
+	discover(player, data, kept)
+	return kept, used
+end
+
 -- Turns a base creature into another (a food combo, step 2.12a). It keeps its
 -- uid, slot and mutation, and starts growing again from level 1.
 function DataService.transformCreature(player: Player, uid: string, creatureId: string): boolean
@@ -1035,6 +1065,7 @@ function DataService.rebirth(player: Player): boolean
 	data.offline = { cash = 0, seconds = 0 }
 	table.clear(data.creatures)
 	table.clear(data.stash)
+	table.clear(data.expeditions)
 	for key in data.upgrades :: any do
 		(data.upgrades :: any)[key] = 0
 	end
@@ -1044,6 +1075,112 @@ function DataService.rebirth(player: Player): boolean
 	DataService.CashChanged:Fire(player, data.cash)
 	DataService.SpeedChanged:Fire(player)
 	return true
+end
+
+-- Buys one level of a rebirth skill with a token (Config.Mastery).
+function DataService.buyMastery(player: Player, id: string): boolean
+	local data = DataService.getData(player)
+	if data == nil or not Mastery.canBuy(data.rebirths, data.mastery, id) then
+		return false
+	end
+	data.mastery[id] = (data.mastery[id] or 0) + 1
+	return true
+end
+
+-- Expeditions --------------------------------------------------------------------
+
+-- Moves a creature from the stash onto a trip. Returns it, or nil.
+function DataService.sendExpedition(
+	player: Player,
+	uid: string,
+	trip: string,
+	endsAt: number
+): Types.CreatureRecord?
+	local data = DataService.getData(player)
+	local index = if data then Collection.find(data.stash, uid) else nil
+	if data == nil or index == nil or #data.expeditions >= Config.Expeditions.MaxOut then
+		return nil
+	end
+	local record = table.remove(data.stash, index) :: Types.CreatureRecord
+	table.insert(data.expeditions, { creature = record, trip = trip, endsAt = endsAt })
+	return record
+end
+
+-- Puts a creature whose trip is over back in the stash. Returns the trip; nil,
+-- changing nothing, if it isn't over or the stash is full.
+function DataService.endExpedition(
+	player: Player,
+	uid: string,
+	now: number
+): Types.ExpeditionRecord?
+	local data = DataService.getData(player)
+	if data == nil then
+		return nil
+	end
+	for index, expedition in data.expeditions do
+		if expedition.creature.uid == uid then
+			if
+				now < expedition.endsAt or not DataService.addToStash(player, expedition.creature)
+			then
+				return nil
+			end
+			return table.remove(data.expeditions, index)
+		end
+	end
+	return nil
+end
+
+-- Takes the creatures an order wants out of the stash and marks it filled.
+-- False, changing nothing, if it already was or there are too few.
+function DataService.fillOrder(player: Player, order: OrdersConfig.Order, period: number): boolean
+	local data = DataService.getData(player)
+	if data == nil then
+		return false
+	end
+	local record = data.orders
+	local isNew = record.period ~= period
+	if (not isNew and record.done[order.id]) or not Orders.take(order, data.stash) then
+		return false
+	end
+	if isNew then
+		record.period = period
+		table.clear(record.done)
+	end
+	record.done[order.id] = true
+	return true
+end
+
+-- Studio testing only: every trip is over.
+function DataService.debugEndTrips(player: Player)
+	local data = DataService.getData(player)
+	for _, expedition in if data then data.expeditions else {} do
+		expedition.endsAt = 0
+	end
+end
+
+-- Duels ---------------------------------------------------------------------------
+
+-- Rests an owned creature, on the base or in the stash, until `untilTime` (unix
+-- seconds). Never shortens a rest. False if not loaded, unknown or invalid.
+function DataService.restCreature(player: Player, uid: string, untilTime: number): boolean
+	local data = DataService.getData(player)
+	if data == nil or not isValidAmount(untilTime) then
+		return false
+	end
+	for _, list in { data.creatures, data.stash } do
+		local index = Collection.find(list, uid)
+		if index then
+			list[index].restUntil = math.max(list[index].restUntil or 0, untilTime)
+			return true
+		end
+	end
+	return false
+end
+
+-- Counts a duel against today's XP limit. True if it gives XP.
+function DataService.claimDuelXp(player: Player): boolean
+	local data = DataService.getData(player)
+	return data ~= nil and Duel.claimXpMatch(data.duel, Login.dayOf(os.time()))
 end
 
 -- Capsules and eggs -----------------------------------------------------------
@@ -1124,6 +1261,27 @@ function DataService.clearEgg(player: Player, index: number): Types.EggRecord?
 	local egg = incubators[key]
 	incubators[key] = nil
 	return egg
+end
+
+-- Brings every egg's hatch time closer. Returns the changed eggs by incubator.
+function DataService.hurryEggs(
+	player: Player,
+	seconds: number,
+	now: number
+): { [number]: Types.EggRecord }
+	local changed: { [number]: Types.EggRecord } = {}
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(seconds) then
+		return changed
+	end
+	for key, egg in (profile.Data :: PlayerData).incubators do
+		local index = tonumber(key)
+		if index and egg.hatchAt > now then
+			egg.hatchAt = math.max(now, egg.hatchAt - seconds)
+			changed[index] = egg
+		end
+	end
+	return changed
 end
 
 -- Bubbles ---------------------------------------------------------------------

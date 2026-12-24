@@ -26,6 +26,20 @@ function Luck.meterGoal(players: number, perPlayer: number, min: number, max: nu
 	return math.clamp(players * perPlayer, min, max)
 end
 
+-- The keys with the most pops, best first: at most `count`, each with `min` or more.
+function Luck.top<K>(pops: { [K]: number }, count: number, min: number): { K }
+	local keys: { K } = {}
+	for key, amount in pops do
+		if amount >= min then
+			table.insert(keys, key)
+		end
+	end
+	table.sort(keys, function(a: K, b: K): boolean
+		return pops[a] > pops[b]
+	end)
+	return table.move(keys, 1, math.min(count, #keys), 1, {})
+end
+
 -- "1 in N" for one creature at the base odds: its rarity's share of `total`,
 -- shared by the `creatures` of that rarity, times a mutation's chance.
 function Luck.oneIn(

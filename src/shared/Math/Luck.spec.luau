@@ -48,4 +48,10 @@ return function(t: any)
 		expect.equal(Luck.oneIn(10, 100, 2, 0.1), 200)
 		expect.equal(Luck.oneIn(0, 100, 2), nil)
 	end)
+
+	t.test("the top poppers, best first, without those who popped too little", function()
+		local top = Luck.top({ a = 12, b = 40, c = 9, d = 20, e = 11 }, 3, 10)
+		expect.equal(table.concat(top, ","), "b,d,a")
+		expect.equal(#Luck.top({ a = 3 }, 3, 10), 0)
+	end)
 end

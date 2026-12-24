@@ -10,7 +10,7 @@ return {
 	Size = UDim2.fromScale(0.4, 0.8),
 	TextSize = 26,
 	BarTextSize = 20,
-	BarBackColor = Color3.fromRGB(120, 100, 90),
+	BarBackColor = Color3.fromRGB(38, 20, 70),
 	BarColor = "Green", -- Config.UiTheme.Colors keys
 	BarMaxColor = "Yellow",
 	FeedColor = "Green",
@@ -18,12 +18,12 @@ return {
 
 	LevelText = "Level %d",
 	XpText = "%d / %d XP",
-	MaxText = "MAX LEVEL",
+	MaxText = "Max level",
 	IncomeText = "$%s per second",
 	MutationText = "%s (%sx income)",
 	NoMutationText = "No mutation",
 	FavouriteText = "Favourite food: %s (%dx XP)",
-	FeedText = "FEED %s",
+	FeedText = "Feed %s",
 	-- The food picker: arrows either side of the picked food.
 	PickText = "%s (%d)\n%s", -- food, held, what its meal does
 	PickEffectText = "%s, %d min",
@@ -35,13 +35,13 @@ return {
 	MealText = "Meal: %s",
 	NoMealText = "No meal",
 	MealRefreshSeconds = 1,
-	NoFoodText = "NO FOOD",
-	SellText = "SELL $%s",
-	NotSoldText = "CAN'T SELL",
+	NoFoodText = "No food",
+	SellText = "Sell $%s",
+	NotSoldText = "Can't sell",
 	SellTitle = "Sell?",
 	SellBody = "Sell %s for $%s? This can't be undone.",
-	SellConfirm = "SELL",
-	SellCancel = "KEEP",
+	SellConfirm = "Sell",
+	SellCancel = "Keep",
 
 	TooFarText = "Go closer to feed it.",
 	CantFeedToast = "You can't feed it that now.",

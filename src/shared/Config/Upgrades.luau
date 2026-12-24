@@ -66,4 +66,14 @@ return {
 		itemPrefix = "Incubator", -- catalog ids Incubator2 to Incubator4
 		category = "Incubators",
 	},
+
+	-- Mystery capsules carried at once. Tier 1 is free: one, in your arms. The
+	-- rest are carts (Config.Cart), kept through a rebirth. PLACEHOLDER prices.
+	Cart = {
+		counts = { 1, 3, 6, 9, 12, 18, 24 },
+		prices = { 0, 15_000, 100_000, 750_000, 5_000_000, 40_000_000, 250_000_000 },
+		rarities = { "Common", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" },
+		itemPrefix = "Cart", -- catalog ids Cart2 to Cart7
+		category = "Carts",
+	},
 }

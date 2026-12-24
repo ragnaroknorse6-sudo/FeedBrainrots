@@ -4,12 +4,13 @@
 -- found, a spinning 3D preview of the one tapped, and a reward for each
 -- finished row. The server keeps the list and pays (IndexService).
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Button = require(script.Parent.Parent.UI.Components.Button)
+local CreaturePicture = require(script.Parent.Parent.UI.CreaturePicture)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(script.Parent.Parent.UI.Components.Style)
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
@@ -32,13 +33,19 @@ type View = {
 	back: number, -- camera distance
 }
 
-type Card = { button: TextButton, view: View, name: TextLabel, dots: { Frame } }
+type Card = {
+	button: TextButton,
+	picture: CreaturePicture.CreaturePicture,
+	name: TextLabel,
+	income: TextLabel,
+	dots: { Frame },
+}
 type Row = { title: TextLabel, reward: TextLabel, claim: Button.Button }
 
 local IndexController = {}
 
 local panel: Panel.Panel
-local hudButton: Button.Button
+local hudButton: Menu.Entry
 local preview: View
 local previewName: TextLabel
 local previewNote: TextLabel
@@ -50,6 +57,9 @@ local selected: string? = nil
 local modelsLoaded = false
 local discovered: { [string]: { [string]: boolean } } = {}
 local rewards: { [string]: boolean } = {}
+local owned: { [string]: number } = {} -- on the base and in the stash
+local creatures: { Types.CreatureRecord } = {}
+local stash: { Types.CreatureRecord } = {}
 
 -- Pieces -------------------------------------------------------------------------
 
@@ -215,14 +225,16 @@ local function refresh()
 			then LOOK.SelectedColor
 			elseif found then LOOK.CardColor
 			else LOOK.UnknownColor
-		setSilhouette(card.view, found == nil)
+		card.picture:SetHidden(found == nil)
+		local income = Format.abbreviate(Config.Creatures[id].baseIncome)
+		local count = owned[id]
+		card.income.Text = if found == nil
+			then ""
+			elseif count then string.format(LOOK.CardOwnedText, income, count)
+			else string.format(LOOK.CardIncomeText, income)
 		paintDots(card.dots, found)
 	end
-	hudButton:SetText(
-		if ready > 0 then string.format(LOOK.ButtonReadyText, ready) else LOOK.ButtonText
-	)
-	hudButton:SetDot(ready > 0)
-	hudButton:SetColor(if ready > 0 then LOOK.ReadyColor else LOOK.ButtonColor)
+	hudButton:SetBadge(ready)
 	refreshPreview()
 end
 
@@ -244,15 +256,23 @@ local function buildCard(parent: Instance, id: string, order: number)
 	button.LayoutOrder = order
 	Style.corner(button)
 	Style.outline(button)
-	local view = makeView(button, UDim2.fromScale(0.05, 0.03), UDim2.fromScale(0.9, 0.58))
+	local holder = Instance.new("Frame")
+	holder.Name = "Picture"
+	holder.BackgroundTransparency = 1
+	holder.Position = UDim2.fromScale(0.05, 0.03)
+	holder.Size = UDim2.fromScale(0.9, 0.52)
+	holder.Parent = button
+	local picture = CreaturePicture.new(holder)
 	local name =
-		text(button, UDim2.fromScale(0.05, 0.62), UDim2.fromScale(0.9, 0.22), THEME.Colors.TextDark)
+		text(button, UDim2.fromScale(0.05, 0.56), UDim2.fromScale(0.9, 0.2), THEME.Colors.TextDark)
+	local income =
+		text(button, UDim2.fromScale(0.05, 0.76), UDim2.fromScale(0.9, 0.12), LOOK.CardIncomeColor)
 	local dots = makeDots(button, UDim2.new(0.5, 0, 1, -LOOK.DotGap))
 	button.Activated:Connect(function()
 		pick(id)
 	end)
 	button.Parent = parent
-	cards[id] = { button = button, view = view, name = name, dots = dots }
+	cards[id] = { button = button, picture = picture, name = name, income = income, dots = dots }
 end
 
 local function buildRow(list: Instance, rarity: Types.RarityId, order: number)
@@ -266,7 +286,8 @@ local function buildRow(list: Instance, rarity: Types.RarityId, order: number)
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"
-	header.BackgroundColor3 = Config.Rarities[rarity].color
+	header.BackgroundColor3 =
+		Config.Rarities[rarity].color:Lerp(THEME.Colors.Panel, LOOK.HeaderFade)
 	header.Size = UDim2.new(1, 0, 0, LOOK.HeaderHeight)
 	Style.corner(header, THEME.SmallCorner)
 	header.Parent = section
@@ -354,25 +375,12 @@ local function buildPreview()
 end
 
 local function buildHud()
-	local hud = Instance.new("ScreenGui")
-	hud.Name = "IndexHud"
-	hud.ResetOnSpawn = false
-	hud.DisplayOrder = LOOK.HudOrder
-	hudButton = Button.new({
-		Text = LOOK.ButtonText,
-		Color = LOOK.ButtonColor,
-		Size = LOOK.ButtonSize,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = LOOK.ButtonPosition,
-		OnClick = function()
-			panel:Toggle()
-		end,
-		Parent = hud,
-	})
-	hud.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	hudButton = Menu.button("Index", function()
+		panel:Toggle()
+	end)
 end
 
--- The models are cloned the first time the panel opens, one a frame.
+-- The pictures load the first time the panel opens, one a frame.
 local function loadModels()
 	if modelsLoaded then
 		return
@@ -381,7 +389,7 @@ local function loadModels()
 	pick(Index.idsOf(Config.Creatures, INDEX.Rows[1])[1])
 	for _, rarity in INDEX.Rows do
 		for _, id in Index.idsOf(Config.Creatures, rarity) do
-			showModel(cards[id].view, id)
+			cards[id].picture:Set(id)
 			task.wait()
 		end
 	end
@@ -413,6 +421,18 @@ function IndexController.start()
 		if delta.index then
 			discovered = delta.index.discovered
 			rewards = delta.index.rewards
+		end
+		if delta.creatures or delta.stash then
+			creatures = delta.creatures or creatures
+			stash = delta.stash or stash
+			table.clear(owned)
+			for _, records in { creatures, stash } do
+				for _, record in records do
+					owned[record.id] = (owned[record.id] or 0) + 1
+				end
+			end
+		end
+		if delta.index or delta.creatures or delta.stash then
 			refresh()
 		end
 	end)

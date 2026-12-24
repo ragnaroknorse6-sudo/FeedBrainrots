@@ -19,7 +19,7 @@ return {
 	Blaster = {
 		FireRate = 4, -- shots per second
 		Burst = 2, -- shots that may arrive together after network jitter
-		Range = 5000, -- effectively unlimited: reaches any bubble in the world
+		Range = 300, -- studs; no bubble comes nearer than ~360 to a base, so none pops from there
 		MaxCharge = 10, -- shots in a full tank
 		ReloadWindow = 10, -- seconds from the first shot to a free refill
 		RechargeTime = 4, -- seconds an emptied tank takes to fill
@@ -52,7 +52,8 @@ return {
 		ArrowPool = 24,
 		ArrowSize = Vector3.new(0.25, 0.25, 3),
 		ArrowColor = Color3.fromRGB(150, 220, 255),
-		TouchCancelPixels = 20, -- a touch that moves this far is a camera drag
+		TouchHoldSeconds = 0.15, -- a finger held still this long starts the draw
+		TouchSlidePixels = 12, -- one that slides this far first turns the camera
 	},
 
 	-- Equipping: how long to wait for the weld to the hand, and how
@@ -81,21 +82,27 @@ return {
 
 	-- Draw meter, above the hotbar.
 	DrawHud = {
-		Position = UDim2.new(0.5, 0, 1, -90),
-		Size = UDim2.fromOffset(200, 16),
-		Back = Color3.fromRGB(60, 40, 90),
-		Fill = Color3.fromRGB(120, 200, 255),
+		Above = 18, -- px over the item bar
+		Size = UDim2.fromOffset(180, 10),
+		Back = Color3.fromRGB(47, 82, 108),
+		Fill = Color3.fromRGB(143, 208, 238),
 		Corner = UDim.new(0, 8),
 	},
 
-	-- Charge bar, above the hotbar.
+	-- Shot dots in an arc under the crosshair.
 	ChargeHud = {
-		Position = UDim2.new(0.5, 0, 1, -90),
-		Size = UDim2.fromOffset(200, 16),
-		Back = Color3.fromRGB(60, 40, 90),
-		Fill = Color3.fromRGB(80, 245, 100),
-		Refill = Color3.fromRGB(255, 120, 90), -- while recharging an empty tank
-		Corner = UDim.new(0, 8),
+		PhoneScale = 0.68,
+		Radius = 25, -- px from the middle of the screen
+		HalfAngle = 105, -- degrees each side of straight down
+		DotSize = 4,
+		DotEdge = 1,
+		EdgeColor = Color3.fromRGB(12, 30, 46),
+		EmptyColor = Color3.fromRGB(12, 30, 46),
+		EmptyTransparency = 0.55,
+		LowFraction = 0.3,
+		Fill = Color3.fromRGB(0, 229, 255),
+		Low = Color3.fromRGB(255, 176, 0),
+		Refill = Color3.fromRGB(255, 59, 48), -- while recharging an empty tank
 	},
 
 	-- The GILL-O-WATT running dry (seen by its holder only).
@@ -120,9 +127,37 @@ return {
 	},
 
 	-- Aiming (client only).
-	AimRange = 5000, -- studs the aim ray reaches (matches Blaster.Range)
-	TouchAssistDegrees = 5, -- a tap this close to a bubble aims at it
-
+	AimRange = 5000, -- studs the aim ray reaches; further than any weapon shoots
+	TouchShootFrom = 0.5, -- on touch, taps right of this share of the screen shoot
+	TouchAssistDegrees = 5, -- on touch, a bubble this close to the crosshair is aimed at
+	Aim = {
+		Shoulder = Vector3.new(2, 0.5, 0), -- studs the camera moves while aiming
+		ShoulderSmooth = 0.06, -- seconds to settle there
+		ShoulderSnap = 0.01, -- close enough to call settled
+		WallMargin = 0.5, -- studs the camera keeps from a wall beside it
+		FirstPersonDistance = 1, -- camera this near the head is first person
+		InvisibleFrom = 0.95, -- parts this transparent don't stop the aim
+		MaxInvisible = 12, -- of them one look may pass through
+		SkipStuds = 0.05, -- step past each one's surface
+		TouchTurnSeconds = 0.6, -- the body stays turned this long after a shot
+		GunSmooth = 0.05, -- seconds for the GILL-O-WATT's arm to raise
+		GunMaxTurn = 100, -- degrees the arm may swing to point it
+		MouseHint = "Hold RIGHT CLICK to aim",
+		GamepadHint = "Hold L2 to aim",
+	},
+	Crosshair = {
+		ScopeSize = 44, -- px, the laser scope ring
+		ScopeColor = Color3.fromRGB(190, 240, 255),
+		Thickness = 3,
+		Outline = 1,
+		Color = Color3.fromRGB(255, 255, 255),
+		TargetColor = Color3.fromRGB(90, 255, 110), -- on a bubble in range
+		OutlineColor = Color3.fromRGB(30, 20, 50),
+		HintPosition = UDim2.new(0.5, 0, 0.5, -100),
+		HintSize = UDim2.fromOffset(400, 30),
+		HintTextSize = 24,
+		HintSeconds = 1.5,
+	},
 	-- Tool names in ServerStorage.Weapons, where they differ from the id. The
 	-- GILL-O-WATT keeps the id "BubbleBlaster", which saved profiles hold.
 	Templates = {

@@ -5,7 +5,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -17,6 +16,7 @@ local PANEL_WIDTH = 170
 local ROW_HEIGHT = 24
 local PADDING = 4
 local TOP = 8
+local LEFT_OF_MAP = -540 -- px from the right edge, clear of the money
 local BOTTOM_MARGIN = 8
 
 local DebugPanelController = {}
@@ -84,16 +84,15 @@ local function build()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 100
 
-	-- Scrolls on short screens. Starts closed on touch, where it would cover
-	-- the jump button.
+	-- Scrolls on short screens.
 	local frame = Instance.new("ScrollingFrame")
 	frame.AnchorPoint = Vector2.new(1, 0)
-	frame.Position = UDim2.new(1, -10, 0, TOP + ROW_HEIGHT + PADDING)
+	frame.Position = UDim2.new(1, LEFT_OF_MAP, 0, TOP + ROW_HEIGHT + PADDING)
 	frame.Size = UDim2.new(0, PANEL_WIDTH, 1, -(TOP + ROW_HEIGHT + PADDING + BOTTOM_MARGIN))
 	frame.CanvasSize = UDim2.new()
 	frame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	frame.ScrollingDirection = Enum.ScrollingDirection.Y
-	frame.Visible = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+	frame.Visible = false -- the DEBUG button opens it
 	frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 	frame.BackgroundTransparency = 0.2
 	frame.Parent = gui
@@ -101,7 +100,7 @@ local function build()
 	local toggle = Instance.new("TextButton")
 	toggle.Name = "Toggle"
 	toggle.AnchorPoint = Vector2.new(1, 0)
-	toggle.Position = UDim2.new(1, -10, 0, TOP)
+	toggle.Position = UDim2.new(1, LEFT_OF_MAP, 0, TOP)
 	toggle.Size = UDim2.fromOffset(PANEL_WIDTH / 2, ROW_HEIGHT)
 	toggle.BackgroundColor3 = frame.BackgroundColor3
 	toggle.TextColor3 = Color3.new(1, 1, 1)

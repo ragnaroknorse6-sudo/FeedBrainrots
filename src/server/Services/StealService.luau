@@ -25,6 +25,7 @@ local Moments = require(ServerScriptService.Server.Services.Moments)
 local SpeedService = require(ServerScriptService.Server.Services.SpeedService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
+local WantedService = require(ServerScriptService.Server.Services.WantedService)
 
 local STEAL = Config.Steal
 local CARRY = Config.Carry
@@ -293,6 +294,9 @@ local function trySteal(thief: Player, victimId: number, uid: string)
 		creatureAge = os.time() - (record.acquiredAt or 0),
 		secretProtectSeconds = STEAL.SecretProtectSeconds,
 		creatureTaken = PlotService.isLocked(uid),
+		isLastSafe = #victimData.creatures == 1
+			and def ~= nil
+			and STEAL.LastSafeRarities[def.rarity] == true,
 	})
 	if reason then
 		refuse(thief, reason)
@@ -405,6 +409,7 @@ local function touchCheck()
 		then
 			CarryService.forceDrop(thief)
 			QuestEvents.report(raid.victim, "Defend", 1)
+			WantedService.caught(raid.victim, thief)
 		end
 	end
 end

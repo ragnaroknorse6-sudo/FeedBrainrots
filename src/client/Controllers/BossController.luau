@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local HudScale = require(script.Parent.Parent.UI.HudScale)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local BOSS = Config.Boss
@@ -59,7 +60,10 @@ function BossController.start()
 
 	holder = Instance.new("Frame")
 	holder.AnchorPoint = Vector2.new(0.5, 0)
-	holder.Position = HUD.Position
+	HudScale.attach(holder, HUD.PhoneScale)
+	HudScale.observe(function(_compact: boolean, scale: number)
+		holder.Position = UDim2.new(0.5, 0, 0, HUD.Top * scale)
+	end)
 	holder.Size = HUD.Size
 	holder.BackgroundColor3 = HUD.BackColor
 	holder.Visible = false
@@ -76,6 +80,8 @@ function BossController.start()
 
 	title = text(holder, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
 	title.ZIndex = 2
+	title.TextColor3 = HUD.TitleColor
+	title.TextStrokeTransparency = 1
 
 	for index = 1, BOSS.TopCount do
 		local row = text(

@@ -17,6 +17,12 @@ local known: { [string]: boolean } = {}
 for _, row in SETTINGS.Rows do
 	known[row.key] = true
 end
+for _, key in Config.Collection.AutoSell do
+	known[key] = true
+end
+for _, key in SETTINGS.Hud do
+	known[key] = true
+end
 
 function SettingsService.init()
 	Net.on("SetSetting", {

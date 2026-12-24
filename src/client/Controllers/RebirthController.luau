@@ -6,9 +6,11 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Accent = require(script.Parent.Parent.UI.Accent)
 local Button = require(script.Parent.Parent.UI.Components.Button)
 local JobMarkers = require(script.Parent.Parent.Rebirth.JobMarkers)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -23,11 +25,13 @@ local THEME = Config.UiTheme
 
 type JobRow = { frame: Frame, fill: Frame, title: TextLabel, count: TextLabel }
 
+local MasteryController = require(script.Parent.MasteryController)
+
 local RebirthController = {}
 
 local panel: Panel.Panel
 local confirm: Button.Button
-local hudButton: Button.Button
+local hudButton: Menu.Entry
 local header: TextLabel
 local jobsTitle: TextLabel
 local jobRows: { JobRow } = {}
@@ -52,7 +56,7 @@ local function loseLines(): string
 	local kept = Rebirth.keptTier(tier, Config.Speed.Ladder.RebirthKeep, 0)
 	local lines = {
 		`All your cash (${Format.abbreviate(attribute("Cash"))})`,
-		`Every creature on your base ({creatureCount}) and in the stash`,
+		`Every creature: base ({creatureCount}), stash and trips`,
 		"Slot, base lock and carry speed upgrades",
 	}
 	if kept < tier then
@@ -96,7 +100,7 @@ local function refreshJobs(chapters: { Types.RebirthChapter }): boolean
 			local count = math.floor(progress[job.id] or 0) -- Speed Points come in fractions
 			local done = RebirthJobs.isDone(job, progress)
 			row.title.Text = job.text
-			row.count.Text = if done then "DONE" else `{count}/{job.target}`
+			row.count.Text = if done then "Done" else `{count}/{job.target}`
 			row.fill.Size = UDim2.fromScale(math.min(count / job.target, 1), 1)
 			row.fill.BackgroundColor3 = if done then LOOK.JobDoneColor else LOOK.JobFillColor
 		end
@@ -110,15 +114,13 @@ local function refreshHud()
 	local row, chapters = Config.Rebirths[rebirths + 1], Config.RebirthJobs[rebirths + 1]
 	local places: { string } = {}
 	if row == nil or chapters == nil then
-		hudButton:SetText(LOOK.ButtonText)
 		hudButton:SetDot(false)
+		hudButton:SetNote("")
 		JobMarkers.show(places)
 		return
 	end
 	local done, total = RebirthJobs.count(chapters, progress)
-	hudButton:SetText(
-		if done < total then string.format(LOOK.ButtonJobsText, done, total) else LOOK.ButtonText
-	)
+	hudButton:SetNote(`{done}/{total}`)
 	hudButton:SetDot(done == total and attribute("Cash") >= row.cash)
 	local open = RebirthJobs.current(chapters, progress)
 	for _, job in if open then chapters[open].jobs else {} do
@@ -220,7 +222,7 @@ local function buildJobRow(index: number): JobRow
 	frame.Name = "Job"
 	frame.Position = UDim2.fromScale(0, ROWS.JobsY + ROWS.JobStep * (index - 1))
 	frame.Size = UDim2.fromScale(ROWS.JobsWidth, ROWS.JobHeight)
-	frame.BackgroundColor3 = LOOK.JobColor
+	frame.BackgroundColor3 = Accent.card(index)
 	Style.corner(frame, THEME.SmallCorner)
 	Style.outline(frame)
 	frame.Parent = panel.Content
@@ -286,22 +288,20 @@ local function build()
 	confirmLimit.MaxSize = LOOK.ConfirmSize
 	confirmLimit.Parent = confirm.Instance
 
-	local hud = Instance.new("ScreenGui")
-	hud.Name = "RebirthHud"
-	hud.ResetOnSpawn = false
-	hud.DisplayOrder = LOOK.HudOrder
-	hudButton = Button.new({
-		Text = LOOK.ButtonText,
-		Color = LOOK.ButtonColor,
-		Size = LOOK.ButtonSize,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = LOOK.ButtonPosition,
-		OnClick = function()
-			panel:Toggle()
-		end,
-		Parent = hud,
+	Button.new({
+		Text = Config.Mastery.Panel.OpenText,
+		Color = Config.Mastery.Panel.OpenColor,
+		Size = UDim2.fromScale(ROWS.SkillsWidth, ROWS.ConfirmHeight),
+		MaxHeight = LOOK.ConfirmSize.Y,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(1, 1),
+		OnClick = MasteryController.open,
+		Parent = panel.Content,
 	})
-	hud.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	hudButton = Menu.button("Rebirth", function()
+		panel:Toggle()
+	end)
 end
 
 function RebirthController.start()

@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local ButtonFx = require(script.Parent.Parent.UI.ButtonFx)
 local Button = require(script.Parent.Parent.UI.Components.Button)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(script.Parent.Parent.UI.Components.Style)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -33,7 +34,7 @@ local panel: Panel.Panel
 local wheel: Frame
 local spinButton: Button.Button
 local buyButton: Button.Button
-local hudButton: Button.Button
+local hudButton: Menu.Entry
 local status: TextLabel -- time to the next free spin, or what was won
 local count = 0
 local bankSeconds = 0
@@ -72,9 +73,7 @@ local function refreshStatus()
 end
 
 local function refresh()
-	hudButton:SetText(if count > 0 then `{LOOK.ButtonText} ({count})` else LOOK.ButtonText)
-	hudButton:SetDot(count > 0)
-	hudButton:SetColor(if count > 0 then LOOK.ReadyColor else LOOK.ButtonColor)
+	hudButton:SetBadge(count)
 	spinButton:SetEnabled(count > 0 and not spinning)
 	spinButton:SetText(
 		if spinning
@@ -248,14 +247,15 @@ local function buildSide(side: Frame)
 		chance.TextXAlignment = Enum.TextXAlignment.Right
 	end
 
-	status = text(side, UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.1), THEME.Colors.TextDark)
+	status = text(side, UDim2.fromScale(0, 0.59), UDim2.fromScale(1, 0.09), THEME.Colors.TextDark)
 	spinButton = Button.new({
 		Text = LOOK.NoSpinText,
 		Color = LOOK.ReadyColor,
 		-- Centred and narrower than the column: a button grows when hovered.
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.785),
-		Size = UDim2.fromScale(0.92, 0.14),
+		Position = UDim2.fromScale(0.5, 0.77),
+		Size = UDim2.fromScale(0.92, 0.15),
+		MaxHeight = THEME.Sizes.RowButtonMax,
 		OnClick = function()
 			if not spinning then
 				Net.send("Spin", {})
@@ -269,8 +269,9 @@ local function buildSide(side: Frame)
 		Text = if available then string.format(LOOK.BuyText, price) else LOOK.SoonText,
 		Color = "Yellow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.935),
-		Size = UDim2.fromScale(0.92, 0.11),
+		Position = UDim2.fromScale(0.5, 0.93),
+		Size = UDim2.fromScale(0.92, 0.14),
+		MaxHeight = THEME.Sizes.RowButtonMax,
 		OnClick = function()
 			Net.send("BuyShopItem", { id = EXTRA_ID, currency = "Robux" })
 		end,
@@ -297,22 +298,9 @@ local function build()
 	side.Parent = panel.Content
 	buildSide(side)
 
-	local hud = Instance.new("ScreenGui")
-	hud.Name = "SpinHud"
-	hud.ResetOnSpawn = false
-	hud.DisplayOrder = LOOK.HudOrder
-	hudButton = Button.new({
-		Text = LOOK.ButtonText,
-		Color = LOOK.ButtonColor,
-		Size = LOOK.ButtonSize,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = LOOK.ButtonPosition,
-		OnClick = function()
-			panel:Toggle()
-		end,
-		Parent = hud,
-	})
-	hud.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	hudButton = Menu.button("Spin", function()
+		panel:Toggle()
+	end)
 end
 
 -- The countdown runs only while the panel is open.

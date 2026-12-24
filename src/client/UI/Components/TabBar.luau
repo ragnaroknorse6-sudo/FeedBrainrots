@@ -61,7 +61,6 @@ function TabBar.new(props: Props): TabBar
 			end,
 			Parent = bar,
 		})
-		Style.corner(b.Instance, THEME.SmallCorner)
 		self._buttons[name] = b
 	end
 	if props.OnSelect then

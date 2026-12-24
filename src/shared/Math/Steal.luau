@@ -15,6 +15,7 @@ export type Facts = {
 	creatureAge: number, -- seconds since the owner got it
 	secretProtectSeconds: number,
 	creatureTaken: boolean, -- already being carried
+	isLastSafe: boolean, -- the owner's only creature, and a cheap one
 }
 
 local Steal = {}
@@ -33,6 +34,8 @@ function Steal.refusal(facts: Facts): string?
 		return "That player is new and protected."
 	elseif facts.isSecret and facts.creatureAge < facts.secretProtectSeconds then
 		return "A new Secret creature can't be stolen yet."
+	elseif facts.isLastSafe then
+		return "It's their only creature. Leave them that one!"
 	elseif facts.now < facts.thiefReadyAt then
 		return "You need a moment before the next raid."
 	elseif facts.now < facts.victimReadyAt then

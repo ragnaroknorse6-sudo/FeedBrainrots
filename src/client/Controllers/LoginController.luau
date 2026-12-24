@@ -4,12 +4,14 @@
 -- by itself when you join with a reward to claim. The server decides the day
 -- and pays (LoginService).
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Accent = require(script.Parent.Parent.UI.Accent)
 local Button = require(script.Parent.Parent.UI.Components.Button)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Icon = require(script.Parent.Parent.UI.Icon)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(script.Parent.Parent.UI.Components.Style)
 local OfflineController = require(script.Parent.OfflineController)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -31,11 +33,12 @@ local LoginController = {}
 local panel: Panel.Panel
 local claim: Button.Button
 local saver: Button.Button
-local hudButton: Button.Button
+local hudButton: Menu.Entry
 local streakLabel: TextLabel
 local cards: { Card } = {}
 local state: Types.LoginState? = nil
 local autoOpened = false
+local learning = false -- in the tutorial: nothing pops up over its steps
 
 local function text(parent: Instance, position: UDim2, size: UDim2, color: Color3): TextLabel
 	local made = Instance.new("TextLabel")
@@ -60,9 +63,7 @@ local function refresh()
 		return
 	end
 	local ready = Login.canClaim(login)
-	hudButton:SetText(if ready then LOOK.ButtonReadyText else LOOK.ButtonText)
 	hudButton:SetDot(ready)
-	hudButton:SetColor(if ready then LOOK.ReadyColor else LOOK.ButtonColor)
 
 	local today = Login.rewardDay(login.streak, #DAYS)
 	for day, card in cards do
@@ -72,7 +73,7 @@ local function refresh()
 		card.frame.BackgroundColor3 = if claimed
 			then LOOK.ClaimedColor
 			elseif glowing then LOOK.TodayColor
-			else LOOK.CardColor
+			else Accent.card(day)
 		card.glow.Color = if glowing then LOOK.GlowColor else THEME.Colors.Outline
 		if glowing and panel:IsOpen() then
 			card.pulse:Play()
@@ -119,20 +120,21 @@ local function buildCards(area: Frame)
 
 		local heading = text(
 			frame,
-			UDim2.fromScale(0.05, 0.06),
-			UDim2.fromScale(0.9, 0.24),
+			UDim2.fromScale(0.05, 0.05),
+			UDim2.fromScale(0.9, 0.18),
 			THEME.Colors.TextDark
 		)
 		heading.Text = `Day {day}`
 		local body = text(
 			frame,
-			UDim2.fromScale(0.06, 0.32),
-			UDim2.fromScale(0.88, 0.4),
+			UDim2.fromScale(0.06, 0.6),
+			UDim2.fromScale(0.88, 0.19),
 			THEME.Colors.TextDark
 		)
 		body.Text = reward.text
+		Icon.reward(reward, UDim2.fromScale(0.5, 0.24), UDim2.fromScale(0.9, 0.35), frame)
 		local tick =
-			text(frame, UDim2.fromScale(0.05, 0.73), UDim2.fromScale(0.9, 0.24), LOOK.TickColor)
+			text(frame, UDim2.fromScale(0.05, 0.8), UDim2.fromScale(0.9, 0.16), LOOK.TickColor)
 		tick.Text = LOOK.TickText
 		frame.Parent = area
 
@@ -190,22 +192,9 @@ local function build()
 	})
 	saver.Instance.Visible = false
 
-	local hud = Instance.new("ScreenGui")
-	hud.Name = "LoginHud"
-	hud.ResetOnSpawn = false
-	hud.DisplayOrder = LOOK.HudOrder
-	hudButton = Button.new({
-		Text = LOOK.ButtonText,
-		Color = LOOK.ButtonColor,
-		Size = LOOK.ButtonSize,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = LOOK.ButtonPosition,
-		OnClick = function()
-			panel:Toggle()
-		end,
-		Parent = hud,
-	})
-	hud.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	hudButton = Menu.button("Daily", function()
+		panel:Toggle()
+	end)
 end
 
 -- Once per join, after the Welcome Back popup is out of the way.
@@ -215,7 +204,7 @@ local function autoOpen()
 	end
 	autoOpened = true
 	task.wait(LOOK.AutoOpenDelay)
-	while OfflineController.isOpen() do
+	while learning or OfflineController.isOpen() do
 		task.wait(0.5)
 	end
 	if state and Login.canClaim(state) then
@@ -228,6 +217,9 @@ function LoginController.start()
 	panel.Opened:Connect(refresh)
 	panel.Closed:Connect(refresh)
 	Net.listen("StateDelta", function(delta: Types.StateDelta)
+		if delta.tutorialStep then
+			learning = delta.tutorialStep < #Config.Tutorial.Steps
+		end
 		if delta.login then
 			state = delta.login
 			refresh()

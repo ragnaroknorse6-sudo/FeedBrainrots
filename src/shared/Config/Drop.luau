@@ -61,6 +61,10 @@ return {
 		-- A backstop: the server ends a flight whose client never says it landed.
 		-- Longer than the longest glide from the top of a launch to the clouds.
 		MaxSeconds = 600,
+		-- On a slow device a frame takes longer than Roblox's physics counts, so
+		-- the flight keeps its own time and catches up in steps this long.
+		StepSeconds = 1 / 30,
+		MaxCatchUp = 0.5, -- seconds in one frame; a longer freeze is skipped
 	},
 
 	-- The pad's spring jump (client Chute/PadSpring): the platform swings on its
@@ -89,11 +93,13 @@ return {
 		CameraStuds = 1.6, -- the view dips
 	},
 
-	-- The server ends a flight that has stopped sinking. The slowest real one
-	-- (gliding under the canopy) sinks about 35 studs in a window.
+	-- The server ends a flight that has stopped sinking. The times are long on
+	-- purpose: on a slow phone the whole flight runs in slow motion, and a flight
+	-- ended too early drops the player from the sky.
 	ServerCheck = {
-		ClimbSeconds = 9, -- the climb and the turn at its top take about 7
-		WindowSeconds = 4,
+		ClimbSeconds = 25, -- the climb and the turn at its top take about 7 at full speed
+		StepSeconds = 1, -- between looks
+		WindowSeconds = 12, -- the longest it may go without sinking MinSink further
 		MinSink = 10, -- studs
 	},
 
@@ -144,14 +150,15 @@ return {
 		LineWidth = 0.07,
 		GripColor = Color3.fromRGB(245, 148, 34),
 		MetalColor = Color3.fromRGB(172, 178, 188),
-		WebColor = Color3.fromRGB(34, 53, 90),
+		WebColor = Color3.fromRGB(68, 38, 121),
 		LineColor = Color3.fromRGB(232, 233, 236),
 	},
 
 	Input = {
 		Priority = 2000, -- above the default movement controls
 		ButtonScale = 0.2, -- of the screen height
-		ButtonColor = Color3.fromRGB(34, 53, 90),
+		ButtonPad = 0.12, -- of the button, each side of its label
+		ButtonColor = Color3.fromRGB(84, 52, 139),
 		LeftPosition = UDim2.fromScale(0.1, 0.78),
 		RightPosition = UDim2.fromScale(0.24, 0.78),
 		GlidePosition = UDim2.fromScale(0.9, 0.78),
@@ -161,6 +168,8 @@ return {
 		SlideSize = UDim2.fromScale(0.45, 0.75),
 		SlideTravel = 0.12, -- of the screen height, for a full glide
 		SlideDeadzone = 0.15, -- of the travel, so a resting thumb does nothing
+		-- Buttons of no use in the air, hidden for the flight (ScreenGui names).
+		HiddenHud = { "Sprint", "Jetpack" },
 	},
 
 	Chute = {

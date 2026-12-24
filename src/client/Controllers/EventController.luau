@@ -3,17 +3,17 @@
 -- NextEventAt attributes on ReplicatedStorage, keeps a countdown label on
 -- screen, and plays each event's local visual: Golden Hour gold tint,
 -- Snowstorm snow around the camera and a cold tint, Heatwave warm tint and
--- haze, Rainbow Night midnight with a cycling tint. Lighting changes are local
+-- haze, Rainbow Night midnight with a cycling tint, Bubble Party confetti. Lighting changes are local
 -- and undone when the event ends. (Taco Rain's tacos are real server parts.)
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Goal = require(script.Parent.Parent.UI.Goal)
 
 local EVENTS = Config.Events
 local VIS = EVENTS.Visuals
@@ -25,7 +25,7 @@ local EventController = {}
 local tint: ColorCorrectionEffect
 local snowPart: Part
 local snow: ParticleEmitter
-local label: TextLabel
+local confetti: { ParticleEmitter } = {}
 local frameConnection: RBXScriptConnection? = nil
 local visual: string? = nil
 local savedClock: number? = nil
@@ -47,8 +47,13 @@ end
 
 local function onFrame()
 	local camera = Workspace.CurrentCamera
-	if visual == "Snowstorm" and camera then
-		snowPart.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, VIS.SnowHeight, 0))
+	if (visual == "Snowstorm" or visual == "BubbleParty") and camera then
+		local height = if visual == "BubbleParty" then VIS.PartyHeight else VIS.SnowHeight
+		snowPart.CFrame = CFrame.new(camera.CFrame.Position + Vector3.yAxis * height)
+	end
+	if visual == "BubbleParty" then
+		local hue = (os.clock() / VIS.PartyCycleSeconds) % 1
+		tint.TintColor = Color3.fromHSV(hue, VIS.PartySaturation, 1)
 	elseif visual == "RainbowNight" then
 		local hue = (os.clock() / VIS.RainbowCycleSeconds) % 1
 		tint.TintColor = Color3.fromHSV(hue, VIS.RainbowSaturation, 1)
@@ -61,6 +66,9 @@ local function stopVisual()
 		frameConnection = nil
 	end
 	snow.Enabled = false
+	for _, emitter in confetti do
+		emitter.Enabled = false
+	end
 	setTint(Color3.new(1, 1, 1), 0)
 	local air = atmosphere()
 	if air and savedHaze then
@@ -80,6 +88,11 @@ local function startVisual(key: string)
 	elseif key == "Snowstorm" then
 		setTint(VIS.SnowTint, 0)
 		snow.Enabled = true
+		frameConnection = RunService.RenderStepped:Connect(onFrame)
+	elseif key == "BubbleParty" then
+		for _, emitter in confetti do
+			emitter.Enabled = true
+		end
 		frameConnection = RunService.RenderStepped:Connect(onFrame)
 	elseif key == "Heatwave" then
 		setTint(VIS.HeatTint, 0)
@@ -104,18 +117,19 @@ local function onEventChanged()
 	end
 end
 
-local function refreshLabel()
-	local t = Workspace:GetServerTimeNow()
+-- A running event shows in the goal pill; the next one is in the menu.
+local function refreshGoal()
 	local id = ReplicatedStorage:GetAttribute(EVENTS.IdAttribute)
 	local def = if typeof(id) == "string" then EVENTS.Events[id] else nil
 	local endsAt = ReplicatedStorage:GetAttribute(EVENTS.EndsAtAttribute)
-	local nextAt = ReplicatedStorage:GetAttribute(EVENTS.NextAtAttribute)
 	if def and typeof(endsAt) == "number" then
-		label.Text = string.format(HUD.LiveText, def.displayName, clockText(endsAt - t))
-	elseif typeof(nextAt) == "number" then
-		label.Text = string.format(HUD.NextText, clockText(nextAt - t))
+		local left = clockText(endsAt - Workspace:GetServerTimeNow())
+		Goal.set(
+			"Event",
+			{ icon = "star", text = string.format(HUD.LiveText, def.displayName, left) }
+		)
 	else
-		label.Text = ""
+		Goal.set("Event", nil)
 	end
 end
 
@@ -140,23 +154,22 @@ local function build()
 	snow.LightEmission = 0.3
 	snow.Enabled = false
 	snow.Parent = snowPart
+	for _, color in VIS.PartyColors do
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = "Confetti"
+		emitter.Rate = VIS.PartyRate / #VIS.PartyColors
+		emitter.Color = ColorSequence.new(color)
+		emitter.Speed = VIS.PartySpeed
+		emitter.Lifetime = VIS.PartyLifetime
+		emitter.EmissionDirection = Enum.NormalId.Bottom
+		emitter.Size = NumberSequence.new(VIS.PartySize)
+		emitter.Rotation = NumberRange.new(0, 360)
+		emitter.RotSpeed = NumberRange.new(-180, 180)
+		emitter.Enabled = false
+		emitter.Parent = snowPart
+		table.insert(confetti, emitter)
+	end
 	snowPart.Parent = Workspace
-
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "EventCountdown"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = HUD.DisplayOrder
-	label = Instance.new("TextLabel")
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = HUD.Position
-	label.Size = HUD.Size
-	label.BackgroundTransparency = 1
-	label.TextColor3 = HUD.TextColor
-	label.TextStrokeTransparency = 0.3
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.Parent = gui
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
 function EventController.start()
@@ -165,7 +178,7 @@ function EventController.start()
 	onEventChanged()
 	task.spawn(function()
 		while true do
-			refreshLabel()
+			refreshGoal()
 			task.wait(LABEL_REFRESH)
 		end
 	end)

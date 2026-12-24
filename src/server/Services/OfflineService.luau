@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Mastery = require(ReplicatedStorage.Shared.Math.Mastery)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Offline = require(ReplicatedStorage.Shared.Math.Offline)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -25,8 +26,9 @@ local function accrue(player: Player, data: Types.PlayerData, away: number)
 		return
 	end
 	local hours = if data.passes[OFFLINE.VipPass] then OFFLINE.VipCapHours else OFFLINE.CapHours
+	local share = OFFLINE.Share * (1 + Mastery.bonus(data.mastery, "Offline"))
 	local cash, seconds =
-		Offline.earn(IncomeService.baseRate(data), away, OFFLINE.Share, hours * SECONDS_PER_HOUR)
+		Offline.earn(IncomeService.baseRate(data), away, share, hours * SECONDS_PER_HOUR)
 	if cash > 0 and DataService.addOffline(player, cash, seconds) then
 		StateService.markDirty(player, "offline")
 	end

@@ -13,15 +13,17 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local TouchTap = require(script.Parent.Parent.UI.TouchTap)
 local UiSound = require(script.Parent.Parent.UI.UiSound)
 local Config = require(ReplicatedStorage.Shared.Config)
 local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local FoodModels = require(ReplicatedStorage.Shared.FoodModels)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Icon = require(script.Parent.Parent.UI.Icon)
+local Kit = require(script.Parent.Parent.UI.Kit)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 
 local FEED = Config.Feed
-local HUD = FEED.Hud
 local BUTTON = FEED.ThrowButton
 local SPLAT = FEED.Splat
 local player = Players.LocalPlayer
@@ -40,13 +42,13 @@ local splatFade = TweenInfo.new(SPLAT.Seconds, Enum.EasingStyle.Quart, Enum.Easi
 
 local FoodController = {}
 
-local label: TextLabel
 local characterTrove = Trove.new()
 local flights: { Flight } = {}
 local spare: { [string]: { Ball } } = {} -- by food, those not in the air
 local splats: { Part } = {}
 local nextSplat = 0
 local throwButton: TextButton
+local throwIcon: ImageLabel
 local lastThrow = -math.huge
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -69,17 +71,10 @@ local function refreshHud()
 	local tool = equippedTool()
 	throwButton.Visible = tool ~= nil
 		and UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	if tool == nil then
-		label.Visible = false
-		return
+	local food = if tool then tool:GetAttribute(FEED.ToolFoodAttribute) else nil
+	if typeof(food) == "string" then
+		Icon.set(throwIcon, Icon.forItem(food, "Food"))
 	end
-	local count = tool:GetAttribute(FEED.ToolCountAttribute)
-	local food = Config.Foods[tool:GetAttribute(FEED.ToolFoodAttribute) :: any]
-	label.Text = `{if food then food.displayName else tool.Name}  x{if typeof(count)
-			== "number"
-		then count
-		else 0}`
-	label.Visible = true
 end
 
 -- Flight visuals --------------------------------------------------------------
@@ -203,20 +198,18 @@ end
 
 -- Throwing --------------------------------------------------------------------
 
--- `screen` is where the player clicked or tapped, in viewport pixels.
-local function throwAt(screen: Vector2)
+-- `aim` runs from the camera through where the player clicked or tapped.
+local function throwAlong(aim: Ray)
 	local now = os.clock()
 	local tool = equippedTool()
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	local camera = Workspace.CurrentCamera
 	if
 		now - lastThrow < FEED.ThrowCooldown
 		or tool == nil
 		or character == nil
 		or root == nil
 		or not root:IsA("BasePart")
-		or camera == nil
 	then
 		return
 	end
@@ -227,13 +220,12 @@ local function throwAt(screen: Vector2)
 	end
 	lastThrow = now
 
-	local ray = camera:ViewportPointToRay(screen.X, screen.Y)
 	rayParams.FilterDescendantsInstances = { character }
-	local hit = Workspace:Raycast(ray.Origin, ray.Direction * FEED.AimRange, rayParams)
+	local hit = Workspace:Raycast(aim.Origin, aim.Direction * FEED.AimRange, rayParams)
 	local origin = root.Position + FEED.HandOffset
 	local direction = if hit
 		then FeedMath.launchDirection(origin, hit.Position, FEED.ThrowSpeed, FEED.Gravity)
-		else ray.Direction
+		else aim.Direction
 
 	Net.send("ThrowFood", { foodId = foodId, direction = direction })
 	UiSound.play("Throw")
@@ -241,13 +233,19 @@ local function throwAt(screen: Vector2)
 end
 
 local function onInput(input: InputObject, processed: boolean)
-	if processed then
+	local camera = Workspace.CurrentCamera
+	if processed or camera == nil or input.UserInputType ~= Enum.UserInputType.MouseButton1 then
 		return
 	end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		throwAt(UserInputService:GetMouseLocation())
-	elseif input.UserInputType == Enum.UserInputType.Touch then
-		throwAt(Vector2.new(input.Position.X, input.Position.Y))
+	local at = UserInputService:GetMouseLocation()
+	throwAlong(camera:ViewportPointToRay(at.X, at.Y))
+end
+
+-- A tap, not any touch: a finger that slides turns the camera or walks.
+local function onTap(position: Vector3)
+	local camera = Workspace.CurrentCamera
+	if camera then
+		throwAlong(camera:ScreenPointToRay(position.X, position.Y))
 	end
 end
 
@@ -280,40 +278,28 @@ function FoodController.init()
 	gui.Name = "FoodHud"
 	gui.ResetOnSpawn = false
 
-	label = Instance.new("TextLabel")
-	label.AnchorPoint = Vector2.new(0.5, 1)
-	label.Position = UDim2.new(0.5, 0, 1, -HUD.Bottom)
-	label.Size = HUD.Size
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextSize = HUD.TextSize
-	label.TextColor3 = HUD.TextColor
-	label.TextStrokeColor3 = HUD.StrokeColor
-	label.TextStrokeTransparency = 0
-	label.Visible = false
-	label.Parent = gui
-
 	throwButton = Instance.new("TextButton")
 	throwButton.Name = "Throw"
 	throwButton.AnchorPoint = Vector2.new(0.5, 0.5)
 	throwButton.Position = BUTTON.Position
 	throwButton.Size = UDim2.fromScale(BUTTON.Scale, BUTTON.Scale)
 	throwButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	throwButton.BackgroundColor3 = BUTTON.Color
 	throwButton.BackgroundTransparency = 0.3
 	throwButton.Font = Enum.Font.FredokaOne
-	throwButton.Text = BUTTON.Text
-	throwButton.TextColor3 = HUD.TextColor
+	throwButton.Text = ""
 	throwButton.TextScaled = true
 	throwButton.Visible = false
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = throwButton
+	throwIcon = Kit.touch(throwButton, "taco")
+	throwButton.BackgroundColor3 = Config.Hud.Colors.Butter
 	throwButton.Parent = gui
 	throwButton.Activated:Connect(function()
 		local camera = Workspace.CurrentCamera
 		if camera then
-			throwAt(camera.ViewportSize / 2)
+			local middle = camera.ViewportSize / 2
+			throwAlong(camera:ViewportPointToRay(middle.X, middle.Y))
 		end
 	end)
 
@@ -322,6 +308,7 @@ end
 
 function FoodController.start()
 	UserInputService.InputBegan:Connect(onInput)
+	TouchTap.connect(onTap)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshHud)
 	RunService.Heartbeat:Connect(function(dt: number)
 		if #flights > 0 then

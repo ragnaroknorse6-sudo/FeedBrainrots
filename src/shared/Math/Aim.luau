@@ -29,6 +29,12 @@ function Aim.raySphere(
 	return math.max(along - half, 0)
 end
 
+-- Where on the camera's ray (unit direction) to start looking: level with the
+-- player at `body`, so nothing between the camera and their back counts.
+function Aim.start(origin: Vector3, direction: Vector3, body: Vector3): Vector3
+	return origin + direction * math.max((body - origin):Dot(direction), 0)
+end
+
 -- The point to aim at: on the nearest bubble the ray hits within `reach`;
 -- else, with assist, the centre of the bubble closest in angle within
 -- `assistRadians`; else nil.

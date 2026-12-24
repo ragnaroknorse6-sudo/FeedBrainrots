@@ -5,6 +5,8 @@
 return {
 	Size = UDim2.fromOffset(150, 30),
 	MaxDistance = 90, -- studs; further away it is hidden
+	PhoneScale = 0.6, -- of the size, on phones (Config.CompactHud)
+	PhoneMaxDistance = 60, -- studs
 	MarginStuds = 1.2, -- above the creature's top
 	LevelWidth = 52, -- px, the "Lv 3" badge
 	BarHeight = 16, -- px

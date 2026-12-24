@@ -16,6 +16,7 @@ local EquipMove = require(script.Parent.EquipMove)
 -- Weapons/EmptyFx. Here only the creature reacts.
 local GILL = Config.GillOWatt
 local IDLE, FIRE, EMPTY = GILL.Idle, GILL.Fire, GILL.Empty
+local AIM = Config.Weapons.Aim
 
 type Piece = {
 	part: BasePart,
@@ -36,6 +37,7 @@ export type Rig = {
 	handle: BasePart,
 	step: (self: Rig, now: number, dt: number, shots: number?, idle: boolean) -> (),
 	fire: (self: Rig, now: number) -> (),
+	point: (self: Rig, direction: Vector3?, dt: number) -> (),
 	equip: (self: Rig, now: number) -> (),
 	popped: (self: Rig, now: number, rare: boolean) -> (),
 	destroy: (self: Rig) -> (),
@@ -442,6 +444,39 @@ function GillRig.new(tool: Tool, character: Model): Rig?
 		do
 			place(pieces[name], whole)
 		end
+	end
+
+	local raised = 0 -- 0 the animation's arm, 1 pointing at the target
+	local lastAim: Vector3? = nil
+
+	-- Swings the whole arm at the shoulder so the barrel lies along `direction`
+	-- (world, unit); nil lets it back down. Call after step.
+	function rig.point(_: Rig, direction: Vector3?, dt: number)
+		local goal = if direction then 1 else 0
+		raised += (goal - raised) * (1 - math.exp(-dt / AIM.GunSmooth))
+		lastAim = direction or lastAim
+		local aim = lastAim
+		local torso = character:FindFirstChild("UpperTorso")
+		if
+			raised < 1e-2
+			or aim == nil
+			or arm == nil
+			or torso == nil
+			or not torso:IsA("BasePart")
+			or (equip and not equip.done)
+			or (animator and animator.EvaluationThrottled)
+		then
+			return
+		end
+		local barrel = (ArmSolver.gripFrame(arm, torso.CFrame) * tool.Grip:Inverse()).LookVector
+		local axis = barrel:Cross(aim)
+		if axis.Magnitude < 1e-4 then
+			return
+		end
+		local angle = math.min(barrel:Angle(aim), math.rad(AIM.GunMaxTurn)) * raised
+		local socket = (torso.CFrame * arm.shoulder.c0).Rotation
+		local swing = CFrame.fromAxisAngle(socket:VectorToObjectSpace(axis.Unit), angle)
+		arm.shoulder.set(swing * arm.shoulder.get())
 	end
 
 	function rig.destroy(_: Rig)

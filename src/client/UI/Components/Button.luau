@@ -1,6 +1,5 @@
 --!strict
--- Toon button: coloured fill, dark outline, outlined label, optional icon,
--- bounce tween (ButtonFx) and click sound (UiSound).
+-- Pill button: soft coloured fill, dark label, optional icon, bounce tween (ButtonFx) and click sound (UiSound).
 --
 --   local b = Button.new({ Text = "BUY", Color = "Green", OnClick = buy, Parent = frame })
 --   b:SetText("SOLD"); b:SetEnabled(false); b:Destroy()
@@ -10,9 +9,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local ButtonFx = require(script.Parent.Parent.ButtonFx)
 local UiSound = require(script.Parent.Parent.UiSound)
+local Skin = require(script.Parent.Parent.Skin)
 local Style = require(script.Parent.Style)
 
 local THEME = Config.UiTheme
+
+local ROUND = UDim.new(0.5, 0)
 
 export type Props = {
 	Text: string?,
@@ -20,6 +22,7 @@ export type Props = {
 	Icon: string?, -- key of Config.UiAssets.Icons
 	Kit: string?, -- key of Config.UiAssets.Buttons (image states)
 	Size: UDim2?,
+	MaxHeight: number?, -- pixels, for a Size in scale
 	Position: UDim2?,
 	AnchorPoint: Vector2?,
 	LayoutOrder: number?,
@@ -58,6 +61,11 @@ function Button.new(props: Props): Button
 	root.AnchorPoint = props.AnchorPoint or Vector2.zero
 	root.LayoutOrder = props.LayoutOrder or 0
 	root.ScaleType = Enum.ScaleType.Fit
+	if props.MaxHeight then
+		local limit = Instance.new("UISizeConstraint")
+		limit.MaxSize = Vector2.new(math.huge, props.MaxHeight)
+		limit.Parent = root
+	end
 
 	local kit = if props.Kit then (Config.UiAssets.Buttons :: any)[props.Kit] else nil
 	if kit then
@@ -69,8 +77,13 @@ function Button.new(props: Props): Button
 		root:SetAttribute("ImagePressed", Style.image(kit[3]))
 	else
 		root.Image = ""
-		Style.corner(root)
-		Style.outline(root)
+		Style.corner(root, ROUND)
+		Skin.shade(root)
+		local border =
+			Skin.border(root, Skin.edge(root.BackgroundColor3), THEME.Skin.ButtonThickness)
+		root:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+			border.Color = Skin.edge(root.BackgroundColor3)
+		end)
 	end
 
 	local hasIcon = props.Icon ~= nil
@@ -93,7 +106,8 @@ function Button.new(props: Props): Button
 	label.AnchorPoint = Vector2.new(1, 0.5)
 	label.Position = UDim2.fromScale(0.92, 0.5)
 	label.Size = UDim2.fromScale(if hasIcon then 0.6 else 0.84, 0.62)
-	Style.text(label, THEME.Fonts.Button, THEME.Colors.Text)
+	Style.text(label, THEME.Fonts.Button, THEME.Colors.ButtonText)
+	Style.maxText(label, THEME.TextSizes.Button)
 	label.Parent = root
 
 	local self = setmetatable({
@@ -120,6 +134,9 @@ function Button.new(props: Props): Button
 	})
 
 	root.Parent = props.Parent
+	if not kit then
+		ButtonFx.raise(root)
+	end
 	return (self :: any) :: Button
 end
 

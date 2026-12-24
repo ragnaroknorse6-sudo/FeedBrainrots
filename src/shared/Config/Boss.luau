@@ -36,12 +36,14 @@ return {
 
 	-- Client HUD (3.5d).
 	Hud = {
-		Position = UDim2.new(0.5, 0, 0, 8),
+		Top = 68, -- px, under the goal pill
+		PhoneScale = 0.75,
+		TitleColor = Color3.fromRGB(245, 250, 255),
 		Size = UDim2.fromOffset(420, 30),
-		BackColor = Color3.fromRGB(50, 30, 60),
-		FillColor = Color3.fromRGB(255, 120, 60),
+		BackColor = Color3.fromRGB(84, 52, 139),
+		FillColor = Color3.fromRGB(255, 184, 120),
 		TextColor = Color3.fromRGB(255, 255, 255),
-		Title = "BOSS BRAINROT HUNGER %s / %s",
+		Title = "Boss Brainrot hunger %s / %s",
 		ListRowHeight = 20,
 		ListWidth = 220,
 		DisplayOrder = 6,

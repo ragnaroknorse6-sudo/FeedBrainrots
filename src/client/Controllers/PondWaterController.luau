@@ -3,12 +3,14 @@
 -- things hit the water (client only).
 
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local PondWater = require(ReplicatedStorage.Shared.Util.PondWater)
+local WaterparkFlow = require(ReplicatedStorage.Shared.Util.WaterparkFlow)
 
 local TUNING = require(ReplicatedStorage.Shared.Config).PondWater
 local SPLASH = TUNING.Splash
@@ -22,6 +24,47 @@ local pool: { Splash } = {}
 local nextSplash = 0
 local lastY: { [BasePart]: number } = {}
 local rootNow: BasePart? = nil
+
+-- Under water the view turns blue and soft, as in the waterpark
+local tint = Instance.new("ColorCorrectionEffect")
+tint.Name, tint.Enabled = "PondUnderTint", false
+tint.TintColor, tint.Saturation = TUNING.UnderTint, TUNING.UnderSaturation
+local blur = Instance.new("BlurEffect")
+blur.Name, blur.Enabled, blur.Size = "PondUnderBlur", false, TUNING.UnderBlur
+
+-- Roblox's collision shape for an island's ground covers part of its pools, so the
+-- ground lets your own character through while it is in one.
+local groundSolid = true
+
+local function setGround(item: Instance)
+	if item:IsA("BasePart") then
+		item.CanCollide = groundSolid
+	end
+end
+
+local function openGround(at: Vector3?)
+	local solid = at == nil or not PondWater.inOpen(at)
+	if solid ~= groundSolid then
+		groundSolid = solid
+		for _, item in CollectionService:GetTagged(TUNING.GroundTag) do
+			setGround(item)
+		end
+	end
+end
+
+-- The waves lift a swimmer near the surface and let go of a diver
+local function bob(at: Vector3): number
+	local pond = PondWater.find(at)
+	if pond == nil or pond.radius < TUNING.SwimSmallest then
+		return 0
+	end
+	if (at - pond.centre):Dot(pond.outward) > pond.lip or at.Y > pond.centre.Y + 1 then
+		return 0
+	end
+	local near = math.clamp((at.Y - pond.centre.Y + TUNING.SwimLiftDepth) / 2, 0, 1)
+	local wave = WaterparkFlow.wave(at.X, at.Z, Workspace:GetServerTimeNow() % 3600)
+	return (TUNING.SwimLift + wave * TUNING.SwimBob) * near
+end
 
 local function makeSplash(): Splash
 	local part = Instance.new("Part")
@@ -92,10 +135,17 @@ local function step(dt: number)
 			lastY[rootNow] = rootNow.Position.Y
 		end
 	end
+	openGround(if rootNow then rootNow.Position else nil)
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if rootNow and humanoid and humanoid:GetState() == Enum.HumanoidStateType.Swimming then
 		local flow = PondWater.flow(rootNow.Position)
-		rootNow:ApplyImpulse(flow * rootNow.AssemblyMass * TUNING.SwimmerPush * dt)
+		local pull = flow * TUNING.SwimmerPush + Vector3.yAxis * bob(rootNow.Position)
+		rootNow:ApplyImpulse(pull * rootNow.AssemblyMass * dt)
+	end
+	local camera = Workspace.CurrentCamera
+	local under = camera ~= nil and PondWater.under(camera.CFrame.Position)
+	if tint.Enabled ~= under then
+		tint.Enabled, blur.Enabled = under, under
 	end
 	for part, before in lastY do
 		watch(part, before)
@@ -116,6 +166,7 @@ function PondWaterController.start()
 	if not PondWater.load() then
 		return
 	end
+	tint.Parent, blur.Parent = Lighting, Lighting
 	for index = 1, SPLASH.Pool do
 		pool[index] = makeSplash()
 	end
@@ -126,6 +177,7 @@ function PondWaterController.start()
 	for _, item in CollectionService:GetTagged(TUNING.Tag) do
 		track(item)
 	end
+	CollectionService:GetInstanceAddedSignal(TUNING.GroundTag):Connect(setGround)
 	RunService.PreSimulation:Connect(step)
 end
 

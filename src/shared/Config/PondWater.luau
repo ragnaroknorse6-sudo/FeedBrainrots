@@ -7,12 +7,27 @@ return {
 	Tag = "WaterBody", -- loose parts the water carries
 	Folder = "PondData", -- in ReplicatedStorage; without it all of this is off
 
-	Flow = 4, -- current at the lip
-	StillShare = 0.25, -- share of it at the far bank
+	Flow = 9, -- current at the lip
+	StillShare = 0.33, -- share of it at the far bank
 	Drag = 3.5, -- how hard moving water pulls a loose part along (per second)
-	SwimmerPush = 20, -- the same for a swimming player, against their own swimming
+	SwimmerPush = 13.2, -- measured: this much pull moves a swimmer one stud per second
+	SwimLift = 68, -- lifts a swimmer's head and shoulders out of the water
+	SwimLiftDepth = 5, -- and lets go of someone diving deeper than this
+	SwimBob = 45, -- how strongly the waves lift a swimmer
+	SwimSmallest = 8, -- ponds with a smaller radius are too shallow to bob in
 	RideHigh = 2.5, -- a light thing's middle can be this far over the water
-	FallSpeed = 30, -- down the curtain past the lip
+	FallSpeed = 12, -- down the curtain at the lip
+	FallPull = 35, -- studs per second each second the falling water gains
+	FallTop = 60, -- its fastest
+	-- With the camera under water
+	UnderTint = Color3.fromRGB(150, 225, 240),
+	UnderSaturation = 0.1,
+	UnderBlur = 5,
+	UnderDepth = 11, -- studs below the surface that still count as water
+	-- Pools dug through an island's mesh: while you are in one, that mesh lets you through
+	GroundTag = "PoolGround",
+	OpenHigh = 8, -- from this far over the water
+	OpenBank = 1.5, -- and this far inside the bank
 	FallReach = 10, -- how far past the bank the falls stand
 	RecycleDrop = 90, -- loose parts this far under their pond go back
 

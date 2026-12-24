@@ -19,6 +19,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 1,
 		modelName = "SneakeroToastini",
 		favouriteFood = "BreadCrumb",
+		element = "Fire",
 		colours = {
 			Body_Crust = { color = Color3.fromRGB(115, 56, 15) },
 			Body_Face = { color = Color3.fromRGB(250, 184, 82) },
@@ -43,6 +44,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 3,
 		modelName = "PagodaPanda",
 		favouriteFood = "Taco",
+		element = "Mind",
 	},
 	SockitoStinko = {
 		id = "SockitoStinko",
@@ -52,6 +54,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 5,
 		modelName = "CanoeGondolier",
 		favouriteFood = "BreadCrumb",
+		element = "Poison",
 	},
 
 	-- Uncommon (1K to 10K, income 15 to 60)
@@ -63,6 +66,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 15,
 		modelName = "RhinoConductor",
 		favouriteFood = "Taco",
+		element = "Nature",
 	},
 	CactoniHuggini = {
 		id = "CactoniHuggini",
@@ -72,6 +76,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 30,
 		modelName = "QueenBee",
 		favouriteFood = "IceCream",
+		element = "Earth",
 	},
 	LampadinoFlickero = {
 		id = "LampadinoFlickero",
@@ -81,6 +86,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 60,
 		modelName = "LighthouseSeahorse",
 		favouriteFood = "Taco",
+		element = "Light",
 	},
 
 	-- Rare (25K to 150K, income 200 to 800)
@@ -92,6 +98,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 200,
 		modelName = "BuffaloLocomotive",
 		favouriteFood = "IceCream",
+		element = "Ice",
 	},
 	WasherinoSpinnolo = {
 		id = "WasherinoSpinnolo",
@@ -101,6 +108,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 800,
 		modelName = "CarouselHorse",
 		favouriteFood = "HotSauce",
+		element = "Wind",
 	},
 
 	-- Epic (500K to 3M, income 3K to 12K)
@@ -112,6 +120,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 3_000,
 		modelName = "StarButterfly",
 		favouriteFood = "HotSauce",
+		element = "Electric",
 	},
 	PinguinoTrombonino = {
 		id = "PinguinoTrombonino",
@@ -121,6 +130,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 12_000,
 		modelName = "SunMoonKing",
 		favouriteFood = "IceCream",
+		element = "Sound",
 	},
 
 	-- Legendary (10M to 80M, income 50K to 200K)
@@ -132,6 +142,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 50_000,
 		modelName = "SharkoPizzeria",
 		favouriteFood = "HotSauce",
+		element = "Water",
 	},
 	VolcanitoBubbolo = {
 		id = "VolcanitoBubbolo",
@@ -141,6 +152,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 200_000,
 		modelName = "VolcanitoBubbolo",
 		favouriteFood = "GoldenBurger",
+		element = "Magma",
 	},
 
 	-- Mythic (300M to 2B, income 1M to 5M)
@@ -152,6 +164,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 1_000_000,
 		modelName = "CosmoSpaghettini",
 		favouriteFood = "GoldenBurger",
+		element = "Cosmic",
 	},
 	GalactoMozzarello = {
 		id = "GalactoMozzarello",
@@ -161,6 +174,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 5_000_000,
 		modelName = "GalactoMozzarello",
 		favouriteFood = "GoldenBurger",
+		element = "Shadow",
 	},
 
 	-- Secret (not sold, income 20M+; unlocked by a food combo in 2.12)
@@ -171,6 +185,7 @@ local Creatures: { [string]: CreatureDef } = {
 		baseIncome = 20_000_000,
 		modelName = "CroissantinoReale",
 		favouriteFood = "GoldenBurger",
+		element = "Metal",
 	},
 }
 

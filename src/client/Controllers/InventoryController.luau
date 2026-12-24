@@ -10,6 +10,8 @@ local Workspace = game:GetService("Workspace")
 
 local Button = require(script.Parent.Parent.UI.Components.Button)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
+local Icon = require(script.Parent.Parent.UI.Icon)
+local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(script.Parent.Parent.UI.Components.Style)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Inventory = require(ReplicatedStorage.Shared.Math.Inventory)
@@ -28,6 +30,7 @@ local player = Players.LocalPlayer
 
 type Entry = {
 	section: string,
+	id: string?, -- picks the picture; nil = the section's own
 	order: number,
 	name: string,
 	color: Color3,
@@ -125,6 +128,7 @@ local function addCatalog(entries: { [string]: Entry })
 		local rarity = Config.Rarities[item.rarity]
 		local entry: Entry = {
 			section = item.category,
+			id = id,
 			order = rarity.order,
 			name = item.name,
 			color = rarity.color,
@@ -161,6 +165,7 @@ local function addFoods(entries: { [string]: Entry })
 		local meal = food.meal
 		entries[`Food{id}`] = toolEntry({
 			section = "Food",
+			id = id,
 			order = food.xp,
 			name = food.displayName,
 			color = Config.Feed.HandleColors[id] or Config.Feed.DefaultHandleColor,
@@ -261,6 +266,18 @@ local function addReadOnly(entries: { [string]: Entry })
 			info = string.format(LOOK.IncubatorInfoText, count),
 		}
 	end
+	local carts = Config.Upgrades.Cart
+	local cartTier = Inventory.trackTier(carts.itemPrefix, #carts.counts, owns)
+	if cartTier > 1 then
+		local count = carts.counts[cartTier]
+		entries[`Cart{count}`] = {
+			section = "Upgrade",
+			order = 6,
+			name = string.format(LOOK.CartName, count),
+			color = LOOK.UpgradeColor,
+			info = string.format(LOOK.CartInfoText, count),
+		}
+	end
 end
 
 -- Drawing ------------------------------------------------------------------------
@@ -289,12 +306,20 @@ local function newCard(entry: Entry): Card
 	Style.corner(frame, THEME.SmallCorner)
 	Style.outline(frame)
 
-	-- Placeholder icon, as in the Shop: a coloured tile with the initial.
+	-- As in the Shop: the item's picture on a coloured tile.
 	local top = LOOK.CardPad
 	local tile = label(frame, top, LOOK.TileHeight, LOOK.HeaderTextSize)
+	tile.Text = ""
 	tile.BackgroundTransparency = 0
 	tile.BackgroundColor3 = entry.color
-	tile.Text = entry.name:sub(1, 1):upper()
+	local image = Icon.new(
+		Icon.forItem(entry.id or entry.section, entry.section),
+		UDim2.fromScale(LOOK.IconScale, LOOK.IconScale),
+		tile
+	)
+	image.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.fromScale(0.5, 0.5)
 	Style.corner(tile, THEME.SmallCorner)
 	top += LOOK.TileHeight
 	label(frame, top, LOOK.NameHeight, LOOK.TextSize).Text = entry.name
@@ -417,22 +442,9 @@ local function build()
 		sections[def.id] = { frame = frame, grid = grid }
 	end
 
-	local hud = Instance.new("ScreenGui")
-	hud.Name = "InventoryHud"
-	hud.ResetOnSpawn = false
-	hud.DisplayOrder = LOOK.HudOrder
-	Button.new({
-		Text = LOOK.ButtonText,
-		Color = LOOK.ButtonColor,
-		Size = LOOK.ButtonSize,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = LOOK.ButtonPosition,
-		OnClick = function()
-			panel:Toggle()
-		end,
-		Parent = hud,
-	})
-	hud.Parent = player:WaitForChild("PlayerGui")
+	Menu.button("Inventory", function()
+		panel:Toggle()
+	end)
 end
 
 local function onState(delta: Types.StateDelta)

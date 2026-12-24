@@ -357,11 +357,11 @@ At a cash goal, players can rebirth. They lose cash, creatures and upgrades but 
 
 ## World and gameplay
 
-A fixed map of floating islands above a cloud sea in the Brainrot Toon style, built from modular Blender pieces. One world per server, up to 24 players. Plots are the only part created and removed at run time.
+A fixed map of floating islands above a cloud sea in the Brainrot Toon style, built from modular Blender pieces. One world per server, up to 48 players. Plots are the only part created and removed at run time.
 
-**Arena layout (approved with W1, Dec 20, 2026; replaces floating ridge strips):** three arenas of 8 plots around the hub, 1200 studs from it (joiners fill one arena before the next), each a floating island with its generator in the middle and its plots (90x90) on a 500-stud-radius circle facing it, with a cloud sea below. One arena is one ridge (`RidgeId`). Every number is in Config.World and Config.Scenery.
+**Arena layout (approved with W1, Dec 20, 2026; replaces floating ridge strips):** six arenas of 8 plots (three until Dec 24, 2026) in a ring round the hub and the waterpark, 1850 studs from the middle (joiners fill one arena before the next), each a floating island with its generator in the middle and its plots (90x90) on a 500-stud-radius circle facing it, with a cloud sea below. One arena is one ridge (`RidgeId`). Every number is in Config.World and Config.Scenery.
 
-**Server size:** 24 players. The player cap equals the 24 plots; set it in the Creator Hub.
+**Server size:** 48 plots, so up to 48 players. The player cap is set in the Creator Hub and must not be higher than the plots.
 
 |Term|Meaning|
 |---|---|

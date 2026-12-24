@@ -217,15 +217,4 @@ return {
 		FireSoundId = "rbxassetid://9119669074", -- Pro Sound Effects suction pop; "" = silent
 		FireSoundVolume = 0.6,
 	},
-
-	-- Wave HUD (client only).
-	Hud = {
-		TopOffset = 70, -- pixels from the top of the screen
-		LabelSize = Vector2.new(260, 34),
-		ArrowSize = 34,
-		TextSize = 24,
-		TextColor = Color3.fromRGB(255, 255, 255),
-		StrokeColor = Color3.fromRGB(30, 30, 50),
-		IncomingText = "Bubbles incoming!",
-	},
 }

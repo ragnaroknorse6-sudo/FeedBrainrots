@@ -154,12 +154,18 @@ local function watchFlight(character: Model, root: BasePart, startTime: number)
 	local function flying(): boolean
 		return character.Parent ~= nil and character:GetAttribute(DROP.FlyingAttribute) == startTime
 	end
-	task.wait(CHECK.ClimbSeconds)
+	local climbEnd = startTime + CHECK.ClimbSeconds
 	local deadline = startTime + DROP.Flight.MaxSeconds
-	while flying() and Workspace:GetServerTimeNow() < deadline do
+	-- The highest point of the climb, then the lowest since.
+	local mark, markedAt = root.Position.Y, startTime
+	local now = startTime
+	while flying() and now < deadline do
+		task.wait(CHECK.StepSeconds)
+		now = Workspace:GetServerTimeNow()
 		local height = root.Position.Y
-		task.wait(CHECK.WindowSeconds)
-		if height - root.Position.Y < CHECK.MinSink then
+		if height <= mark - CHECK.MinSink or (now < climbEnd and height > mark) then
+			mark, markedAt = height, now
+		elseif now >= climbEnd and now - markedAt >= CHECK.WindowSeconds then
 			break
 		end
 	end

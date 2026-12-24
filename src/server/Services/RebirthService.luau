@@ -158,6 +158,7 @@ function RebirthService.tryRebirth(player: Player, from: number): boolean
 	PlotService.resetForRebirth(player)
 	StateService.syncRebirths(player)
 	StateService.markDirty(player, "rebirthJobs")
+	StateService.markDirty(player, "expeditions")
 	StateService.markDirty(player, "owned") -- lock time tiers were reset
 	SpeedService.refresh(player)
 	if row.creatureId and row.creatureId ~= "" then

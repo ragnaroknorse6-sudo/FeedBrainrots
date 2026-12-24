@@ -69,7 +69,7 @@ local function build()
 		box.TextSize = LOOK.TextSize
 		box.Font = THEME.Fonts.Body
 		box.TextColor3 = THEME.Colors.TextDark
-		box.BackgroundColor3 = THEME.Colors.Text
+		box.BackgroundColor3 = THEME.Colors.Field
 		box.ClearTextOnFocus = false
 		Style.corner(box, THEME.SmallCorner)
 		Style.outline(box)

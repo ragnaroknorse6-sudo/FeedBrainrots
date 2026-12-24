@@ -27,6 +27,7 @@ local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local FoodModels = require(ReplicatedStorage.Shared.FoodModels)
 local GrowthMath = require(ReplicatedStorage.Shared.Math.Growth)
+local Mastery = require(ReplicatedStorage.Shared.Math.Mastery)
 local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Net = require(ReplicatedStorage.Shared.Net)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
@@ -211,16 +212,19 @@ end
 
 -- XP one food gives a creature, with the bonus of the meal it already has.
 local function feedXp(
+	owner: Player,
 	record: Types.CreatureRecord,
 	def: Types.CreatureDef,
 	foodId: Types.FoodId
 ): number
+	local data = DataService.getData(owner)
+	local skill = if data then Mastery.bonus(data.mastery, "Feed") else 0
 	return FeedMath.xpFor(
 		Config.Foods[foodId].xp,
 		Config.Rarities[def.rarity].feedXpMult,
 		def.favouriteFood == foodId,
 		FEED.FavouriteMult
-	) * (1 + Meal.bonus(record, "xp"))
+	) * (1 + Meal.bonus(record, "xp")) * (1 + skill)
 end
 
 local function applyFeed(
@@ -243,7 +247,7 @@ local function applyFeed(
 		end
 		return
 	end
-	local xp = feedXp(record, def, foodId)
+	local xp = feedXp(owner, record, def, foodId)
 	local total = DataService.addCreatureXp(owner, record.uid, xp)
 	if total == nil then
 		return
@@ -463,7 +467,7 @@ function FeedService.autoFeed(player: Player, foodId: Types.FoodId, feeds: numbe
 		then
 			continue
 		end
-		local xp = feedXp(record, def, foodId) * feeds
+		local xp = feedXp(player, record, def, foodId) * feeds
 		local total = DataService.addCreatureXp(player, record.uid, xp)
 		if total then
 			model:SetAttribute(Config.XpBar.XpAttribute, total)

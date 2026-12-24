@@ -12,6 +12,7 @@ export type Pond = {
 	outward: Vector3, -- from the centre to the lip it spills over
 	radius: number,
 	lip: number, -- how far along `outward` the lip is
+	open: boolean, -- a hole in an island's mesh, which the mesh's collision partly covers
 }
 
 local PondWater = {}
@@ -31,6 +32,7 @@ function PondWater.load(): boolean
 			outward = item:GetAttribute("Outward") :: Vector3,
 			radius = item:GetAttribute("Radius") :: number,
 			lip = item:GetAttribute("Lip") :: number,
+			open = item:GetAttribute("Open") == true,
 		})
 	end
 	return #ponds > 0
@@ -57,11 +59,34 @@ function PondWater.flow(at: Vector3): Vector3
 	end
 	local along = (at - pond.centre):Dot(pond.outward)
 	if along > pond.lip then
-		return pond.outward * TUNING.Flow - Vector3.yAxis * TUNING.FallSpeed
+		-- falling water gains speed all the way down
+		local drop = math.max(pond.centre.Y - at.Y, 0)
+		local speed = math.sqrt(TUNING.FallSpeed ^ 2 + 2 * TUNING.FallPull * drop)
+		return pond.outward * TUNING.Flow - Vector3.yAxis * math.min(speed, TUNING.FallTop)
 	end
 	local share = math.clamp((along + pond.radius) / (pond.lip + pond.radius), 0, 1)
 	local still = TUNING.StillShare
 	return pond.outward * TUNING.Flow * (still + (1 - still) * share)
+end
+
+-- True when `at` is under the surface of a pond, not in its falls.
+function PondWater.under(at: Vector3): boolean
+	local pond = PondWater.find(at)
+	if pond == nil or at.Y > pond.centre.Y or at.Y < pond.centre.Y - TUNING.UnderDepth then
+		return false
+	end
+	local off = Vector3.new(at.X - pond.centre.X, 0, at.Z - pond.centre.Z)
+	return off.Magnitude < pond.radius and off:Dot(pond.outward) < pond.lip
+end
+
+-- True when `at` is in, or just over, a pool dug through an island's mesh.
+function PondWater.inOpen(at: Vector3): boolean
+	local pond = PondWater.find(at)
+	if pond == nil or not pond.open or at.Y > pond.centre.Y + TUNING.OpenHigh then
+		return false
+	end
+	local dx, dz = at.X - pond.centre.X, at.Z - pond.centre.Z
+	return dx * dx + dz * dz < (pond.radius - TUNING.OpenBank) ^ 2
 end
 
 return PondWater

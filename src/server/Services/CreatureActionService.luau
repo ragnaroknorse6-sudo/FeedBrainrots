@@ -11,6 +11,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local FeedService = require(ServerScriptService.Server.Services.FeedService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
+local ShowcaseService = require(ServerScriptService.Server.Services.ShowcaseService)
 
 local MAX_UID_LENGTH = 64
 
@@ -22,6 +23,10 @@ local ACTIONS: { [string]: (Player, string, string?) -> boolean } = {
 	Place = function(player: Player, uid: string): boolean
 		return PlotService.placeFromStash(player, uid)
 	end,
+	Fuse = function(player: Player, uid: string): boolean
+		return PlotService.fuseCreatures(player, uid)
+	end,
+	Show = ShowcaseService.show,
 }
 
 local CreatureActionService = {}

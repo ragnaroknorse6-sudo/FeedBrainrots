@@ -107,3 +107,14 @@ local fade =
 fade:Play()
 fade.Completed:Wait()
 gui:Destroy()
+
+-- The pictures of the shops and creature windows, in the background, so they
+-- are there the first time one opens.
+local PICTURES = require(Shared.Config).Pictures
+local contents: { string } = { `rbxassetid://{PICTURES.BigSheet.Image}` }
+for _, group in { PICTURES.Items, PICTURES.Creatures } do
+	for _, id in group do
+		table.insert(contents, `rbxassetid://{id}`)
+	end
+end
+pcall(ContentProvider.PreloadAsync, ContentProvider, contents)

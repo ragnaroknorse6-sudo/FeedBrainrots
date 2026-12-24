@@ -13,8 +13,20 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
+local ButtonFx = require(script.Parent.Parent.UI.ButtonFx)
+local HudScale = require(script.Parent.Parent.UI.HudScale)
+local HudSwitch = require(script.Parent.Parent.UI.HudSwitch)
+local Icon = require(script.Parent.Parent.UI.Icon)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Menu = require(script.Parent.Parent.UI.Menu)
+local Skin = require(script.Parent.Parent.UI.Skin)
+local UiSound = require(script.Parent.Parent.UI.UiSound)
 
 local INCOME = Config.Income
+local HUD = Config.Hud
+local PILL = HUD.Cash
+local COLORS = HUD.Colors
+local MONEY = Config.HudPanels.Money
 
 local CashController = {}
 
@@ -46,28 +58,51 @@ local function corner(parent: Instance)
 	made.Parent = parent
 end
 
+-- The pill beside the map: your cash and what it grows by. Opens the Shop.
 local function buildCounter()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "CashCounter"
-	gui.ResetOnSpawn = false
-
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0)
-	frame.Position = UDim2.new(0.5, 0, 0, INCOME.CounterTopOffset)
-	frame.Size = INCOME.CounterSize
-	frame.BackgroundColor3 = INCOME.CounterColor
-	frame.BackgroundTransparency = 0.25
-	frame.Parent = gui
-	corner(frame)
+	local gui = Kit.gui("CashCounter", PILL.Order)
+	local holder = Kit.frame(HudSwitch.besideMap(gui), PILL.Size)
+	HudScale.place(
+		holder,
+		Vector2.new(1, 0),
+		Vector2.new(MONEY.Right, MONEY.Top),
+		MONEY.PhoneScale,
+		Vector2.new(MONEY.PhoneRight, MONEY.PhoneTop)
+	)
+	local pill = Kit.button(holder, UDim2.fromScale(1, 1), COLORS.CashFill)
+	pill.Name = "Cash"
+	Skin.border(pill, COLORS.CashBorder)
+	Skin.shade(pill)
+	ButtonFx.raise(pill, HUD.PillDepth)
 	scale = Instance.new("UIScale")
-	scale.Parent = frame
-
-	amountLabel = label(frame, 0.02, 0.62)
-	rateLabel = label(frame, 0.64, 0.34)
-	rateLabel.TextColor3 = INCOME.RateColor
+	scale.Parent = pill
+	local icon = Icon.new("cash", UDim2.fromOffset(PILL.Icon, PILL.Icon), pill)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, PILL.IconX, 0.5, 0)
+	amountLabel = Kit.label(
+		pill,
+		UDim2.new(0, PILL.TextX, 0.5, 0),
+		UDim2.new(1, -PILL.TextX - PILL.RateWidth - 8, 0, PILL.TextSize + 4),
+		PILL.TextSize,
+		COLORS.CashInk,
+		HUD.TitleFont
+	)
+	amountLabel.AnchorPoint = Vector2.new(0, 0.5)
+	rateLabel = Kit.label(
+		pill,
+		UDim2.new(1, -8, 0.5, 0),
+		UDim2.fromOffset(PILL.RateWidth, PILL.RateSize + 4),
+		PILL.RateSize,
+		COLORS.CashBorder
+	)
+	rateLabel.AnchorPoint = Vector2.new(1, 0.5)
+	rateLabel.TextXAlignment = Enum.TextXAlignment.Right
 	-- Until the profile loads and the attributes arrive: never a false $0.
 	amountLabel.Text = INCOME.LoadingText
-	rateLabel.Text = INCOME.LoadingHint
+	pill.Activated:Connect(function()
+		UiSound.play(Config.UiTheme.Sounds.Click)
+		Menu.open("Shop")
+	end)
 
 	shown = Instance.new("NumberValue")
 	shown.Changed:Connect(function(value: number)
@@ -96,11 +131,11 @@ local function onCash()
 	countTween = tween
 	tween:Play()
 	if cash > before then
-		amountLabel.TextColor3 = INCOME.GainColor
+		amountLabel.TextColor3 = COLORS.MintDeep
 		TweenService:Create(
 			amountLabel,
 			TweenInfo.new(INCOME.TweenSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ TextColor3 = INCOME.CashColor }
+			{ TextColor3 = COLORS.CashInk }
 		):Play()
 		scale.Scale = 1
 		TweenService:Create(
@@ -120,7 +155,7 @@ end
 local function onRate()
 	local rate = Players.LocalPlayer:GetAttribute("CashPerSec")
 	if typeof(rate) == "number" then
-		rateLabel.Text = `${Format.abbreviate(rate)}/s`
+		rateLabel.Text = `+{Format.abbreviate(rate)}/s`
 	end
 end
 

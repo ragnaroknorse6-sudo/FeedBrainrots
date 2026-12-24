@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wp_lib import *
 
 ID = "WATERPARK_WATER_WHEEL_AFRAME_V01"
+Part.stud = lambda *a, **k: None      # no studs on the wheel; the calls stay so they can come back
 R_OUT, R_IN, HALF_W, SPOKES = 16.0, 12.6, 5.0, 8
 AXLE_Z = 12.5            # above the water: the lowest quarter-ish of the wheel is submerged
 BED = -7.0               # river bed the stand sits on, relative to the water
@@ -25,8 +26,8 @@ for side in (-1, 1):
     y = side * HALF_W
     at = Matrix.Translation((0, y, 0)) @ face(side)
     b = .18
-    p.lathe([(R_IN, -.6 + b), (R_IN + b, -.6), (R_OUT - .3, -.6), (R_OUT - .3, .6), (R_IN + b, .6), (R_IN, .6 - b)], "WP_Wood", at, 48, True)
-    p.lathe([(R_OUT - .42, -.85), (R_OUT + .1, -.85), (R_OUT + .3, -.65), (R_OUT + .3, .65), (R_OUT + .1, .85), (R_OUT - .42, .85)], "WP_Teal", at, 48, True)
+    p.lathe([(R_IN, -.6 + b), (R_IN + b, -.6), (R_OUT - .3, -.6), (R_OUT - .3, .6), (R_IN + b, .6), (R_IN, .6 - b)], "WP_Wood", at, 40, True)
+    p.lathe([(R_OUT - .42, -.85), (R_OUT + .1, -.85), (R_OUT + .3, -.65), (R_OUT + .3, .65), (R_OUT + .1, .85), (R_OUT - .42, .85)], "WP_Teal", at, 40, True)
     p.lathe([(0, -.9), (4.0, -.9), (4.3, -.6), (4.3, .9), (4.0, 1.25), (0, 1.25)], "WP_Teal", at, 32)
     for k in range(SPOKES):
         a = 2 * math.pi * k / SPOKES
@@ -39,7 +40,7 @@ for side in (-1, 1):
         p.box((3.7, .55, R_OUT - R_IN + .9), "WP_Teal", m @ Matrix.Translation((0, side * .95, zc)))
         for x in (-.95, .95):
             for z in (-1.0, 1.0):
-                p.stud("WP_Teal", m @ Matrix.Translation((x, side * 1.22, zc + z)) @ face(side), .5, .32)
+                p.stud("WP_Teal", m @ Matrix.Translation((x, side * 1.22, zc + z)) @ face(side), .56, .46)
         for da in (-.13, .13):
             q = spin(a + math.pi / SPOKES + da)
             p.stud("WP_Gold", q @ Matrix.Translation((0, y + side * .6, (R_IN + R_OUT) / 2)) @ face(side), .42, .3)
@@ -103,12 +104,25 @@ for side in (-1, 1):
 raw(p.object(ID + "_STAND_COL", "COLLISION_MESHES", root, (0, 0, AXLE_Z)))
 
 # continuous spin
-bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
 rotor.rotation_euler = (0, 0, 0); rotor.keyframe_insert("rotation_euler", index=1, frame=1)
 rotor.rotation_euler = (0, -2 * math.pi, 0); rotor.keyframe_insert("rotation_euler", index=1, frame=REV_FRAMES + 1)
 rotor.animation_data.action.name = ID + "_SPIN"
+ad = rotor.animation_data
+for fc in ad.action.layers[0].strips[0].channelbag(ad.action_slot).fcurves:
+    for k in fc.keyframe_points:
+        k.interpolation = "LINEAR"
 s.frame_start, s.frame_end = 1, REV_FRAMES
 s.frame_set(1)
+import json
+s["labels"] = json.dumps({
+    "Teal rim band": (-6.2, -5.9, AXLE_Z + 14.9), "Studded joint plate": (0, -6.5, AXLE_Z + 14.4), "Spoke": (8.3, -5.6, AXLE_Z),
+    "Gold bearing": (1.2, -9.9, AXLE_Z + 1.7), "Paddle (1 of 8)": (8.2, 0, AXLE_Z + 8.2), "A-frame leg": (4.6, -9.4, AXLE_Z - 11),
+    "Studded foot": (-7.9, -10, BED + 1.5), "Axle": (0, -9.5, AXLE_Z)})
+s["closeups"] = json.dumps({
+    "Studs": ((0, -6.3, AXLE_Z + 14.4), (-.5, -1, .45), 7), "Joint: spoke, plate and rim": ((9.9, -5.6, AXLE_Z + 9.9), (-.3, -1, .3), 9),
+    "Mechanical: bearing, axle and hub": ((0, -7.5, AXLE_Z), (-.9, -1, .4), 12), "Materials: wood, teal and gold": ((-6, -6, AXLE_Z + 12.8), (-.2, -1, .2), 8),
+    "Moving part: paddle": ((11, 0, AXLE_Z + 1), (.5, -.7, 1), 15), "Stand foot": ((-7.9, -8.4, BED + 1.6), (-.6, -1, .7), 9)})
+s["detached"] = json.dumps([rotor.name, axle.name, first.name, stand.name])
 for o in (rotor, axle, first, stand):
     print("TRIS", o.name, tris(o))
 print("TRIS total", tris(rotor) + tris(axle) + 8 * tris(first) + tris(stand))

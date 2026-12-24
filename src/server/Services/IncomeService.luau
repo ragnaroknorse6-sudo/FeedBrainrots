@@ -7,11 +7,14 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Income = require(ReplicatedStorage.Shared.Math.Income)
 local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Star = require(ReplicatedStorage.Shared.Math.Star)
+local Teams = require(ReplicatedStorage.Shared.Math.Teams)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
@@ -21,6 +24,7 @@ local StateService = require(ServerScriptService.Server.Services.StateService)
 
 local INCOME = Config.Income
 local PASSES = Config.Passes
+local TEAMS = Config.Teams
 
 local TABLES: Income.Tables = {
 	creatures = Config.Creatures :: any,
@@ -30,15 +34,18 @@ local TABLES: Income.Tables = {
 	passMult = 1, -- passes are applied to the total, in baseRate
 }
 
--- With meals: only for income earned while playing.
+-- With meals and the Creature of the Hour: only for income earned while playing.
 local LIVE_TABLES = table.clone(TABLES)
-LIVE_TABLES.mealMult = Meal.incomeMult
+LIVE_TABLES.mealMult = function(record: Types.CreatureRecord): number
+	return Meal.incomeMult(record) * Star.mult(record.id, Workspace:GetServerTimeNow())
+end
 
 local IncomeService = {}
 
 local troves: { [Player]: Trove.Trove } = {}
 local collectedAt: { [Player]: number } = {}
 local autoCollectedAt: { [Player]: number } = {}
+local teamCounts: { [Player]: { [string]: number } } = {}
 
 local function passMult(data: Types.PlayerData): number
 	local mult = 1
@@ -59,11 +66,37 @@ local function liveMult(player: Player): number
 	return if typeof(friends) == "number" then mult * (1 + friends) else mult
 end
 
--- Cash per second from the player's creatures and passes, without temporary
+-- Tells the player when a team on their base reaches a bigger bonus.
+local function watchTeams(player: Player, counts: { [string]: number })
+	local before = teamCounts[player]
+	teamCounts[player] = counts
+	if before == nil then
+		return -- just joined
+	end
+	for _, team in TEAMS.Teams do
+		local count = counts[team.id] or 0
+		local bonus = Teams.bonus(count)
+		if bonus > Teams.bonus(before[team.id] or 0) then
+			local percent = math.round(bonus * 100)
+			Net.fire(player, "Toast", {
+				text = string.format(TEAMS.UpText, team.id, count, #team.members, percent),
+			})
+		end
+	end
+end
+
+-- Cash per second from the player's creatures, teams and passes, without temporary
 -- boosts or meals.
 -- Login rewards and offline cash are priced from this.
 function IncomeService.baseRate(data: Types.PlayerData): number
-	return Income.total(data.creatures, data.rebirths, TABLES) * passMult(data)
+	return Income.total(data.creatures, data.rebirths, TABLES)
+		* passMult(data)
+		* Teams.mult(data.creatures)
+end
+
+-- The same for one creature, on the base or not.
+function IncomeService.creatureRate(data: Types.PlayerData, record: Types.CreatureRecord): number
+	return Income.creature(record, data.rebirths, TABLES) * passMult(data)
 end
 
 local function tick()
@@ -74,7 +107,8 @@ local function tick()
 			continue
 		end
 		local live = liveMult(player)
-		local bonus = passMult(data) * live
+		watchTeams(player, Teams.counts(data.creatures))
+		local bonus = passMult(data) * live * Teams.mult(data.creatures)
 		local perSec = Income.total(data.creatures, data.rebirths, LIVE_TABLES) * bonus
 		player:SetAttribute(PASSES.BonusAttribute, bonus)
 		if (data.boosts[INCOME.BoostKey] or 0) > os.time() then
@@ -150,6 +184,7 @@ function IncomeService.init()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		collectedAt[player] = nil
 		autoCollectedAt[player] = nil
+		teamCounts[player] = nil
 		local trove = troves[player]
 		troves[player] = nil
 		if trove then
