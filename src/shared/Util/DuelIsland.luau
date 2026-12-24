@@ -1,6 +1,6 @@
 --!strict
 -- Reads a duel arena's markers: where fighters, creatures and watchers stand,
--- the slides, the screen and the area that locks (docs/DUEL_PLAN.md, DU3).
+-- the screen and the area that locks (docs/DUEL_PLAN.md, DU3).
 -- An arena is a Model tagged Config.Duel.Island.Tag; its markers are invisible
 -- parts named by assets/duel_arena/scene.py. A marker's LookVector is the way
 -- to face. Creature and podium spots run 1 to 3 per side.
@@ -19,7 +19,6 @@ export type SideId = "Blue" | "Red"
 export type Side = {
 	podium: { BasePart },
 	creatures: { BasePart },
-	slides: { { start: BasePart, finish: BasePart } }, -- open, then tube
 }
 export type Island = {
 	model: Model,
@@ -29,8 +28,6 @@ export type Island = {
 	screen: BasePart,
 	sides: { [SideId]: Side },
 	spectators: { BasePart },
-	pads: { BasePart }, -- the round pads on the floor, for effects
-	cannons: { BasePart },
 }
 
 local DuelIsland = {}
@@ -55,15 +52,9 @@ function DuelIsland.read(model: Model): (Island?, { string })
 		return list
 	end
 	local function side(tag: string): Side
-		local slides = {}
-		for _, kind in { "OPEN", "TUBE" } do
-			local name = `DUEL_SLIDE_{tag}_{kind}_`
-			table.insert(slides, { start = get(name .. "START"), finish = get(name .. "END") })
-		end
 		return {
 			podium = row(`DUEL_PODIUM_{tag}_`, COUNT.PerSide),
 			creatures = row(`DUEL_PET_{tag}_`, COUNT.PerSide),
-			slides = slides,
 		}
 	end
 
@@ -75,8 +66,6 @@ function DuelIsland.read(model: Model): (Island?, { string })
 		screen = get("DUEL_SCREEN"),
 		sides = { Blue = side("BLUE"), Red = side("RED") },
 		spectators = row("DUEL_SPECTATOR_", COUNT.Spectators),
-		pads = row("DUEL_PAD_", COUNT.Pads),
-		cannons = row("DUEL_CANNON_", COUNT.Cannons),
 	}
 	return if #missing == 0 then island else nil, missing
 end

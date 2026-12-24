@@ -1,6 +1,6 @@
 # Duel plan (the arena system)
 
-Written 2026-12-24 from Tanishk's `arena_system_spec.md`, the arena picture and the current code. Built so far: DU1 and DU2 (rules, tests and saving; nothing in the game uses them yet), live since v409. The arena is modelled in `assets/duel_arena`, not imported.
+Written 2026-12-24 from Tanishk's `arena_system_spec.md`, the arena picture and the current code. Built so far: DU1 and DU2 (rules, tests and saving), live since v409; the arena island (DUa, done early), live since v414; DU3 (markers, launch pads, map entry) and DU4 (1v1 battle against a dummy, from the debug panel), not published.
 
 The code calls this **Duel**, because `Arena1` to `Arena3` are already the base islands. Every number is a starting value and lives in `Config.Duel` or `Config.Powers`.
 
@@ -180,8 +180,8 @@ One step at a time. [CC] is Claude Code; [FG] is yours.
 |---|---|---|---|
 | DU1 | [CC] | `Config.Duel`, `Config.Powers`, creature elements, `Math/Duel` (stats, damage, effects, rest time, winner) with specs, including the element balance check | Specs pass |
 | DU2 | [CC] | Save `restUntil` on creatures and the daily XP count; schema migration | Old saves load; rest time survives a rejoin |
-| DU3 | [CC] | Grey-box floor, two podiums and stands on a new island, with tagged markers | You can walk to it and all markers are found |
-| DU4 | [CC] | `Battle`: 1v1 with 3 creatures, basic attack, powers, swap, timer. Started from the debug panel, with a dummy opponent | Win, loss, draw and timeout work; spamming the remote beats no cooldown |
+| DU3 (done 2026-12-24, on the real island) | [CC] | Grey-box floor, two podiums and stands on a new island, with tagged markers | You can walk to it and all markers are found |
+| DU4 (done 2026-12-24) | [CC] | `Battle`: 1v1 with 3 creatures, basic attack, powers, swap, timer. Started from the debug panel, with a dummy opponent | Win, loss, draw and timeout work; spamming the remote beats no cooldown |
 | DU5 | [CC] | `DuelZoneService`: lock, eject, keep fighters on podiums | Walking, pads, parachute and jetpack all fail to get in; stands stay open |
 | DU6 | [CC] | Quick match, challenge, 30 s selection, locking creatures, return and cleanup | Two players finish a match; leaving at any moment leaves nothing locked |
 | DUa | [CC] + [FG] | The real arena island from the picture, **in the main world** with the other islands, tall and bright enough to be seen from afar: split floor, pool, slides, stands, screen, cannons. You approve the look | It replaces the grey box, keeps the markers, and its outline shows from the hub and every base island, on low graphics too |
@@ -214,6 +214,7 @@ DUa comes right after matchmaking (DU6), as asked on 2026-12-24. Casual matches 
 - **Player cap:** the new map has 48 bases, but `docs/PLAN.md` still says 24 and that the place is set to 60. Check it before publishing.
 
 ## 6. Still open
+- Floor radius is 80 and the slides, floor pads and cannons are gone (2026-12-24, `TrimArena.luau`); older lines about them no longer apply.
 - Where the island goes: settled. `Workspace.DuelArena`, floor centre (-692, 45, 728), placed 2026-12-24 (first in version 414; solid ground and wider slides from saved version 420). Its markers are in `DuelArena.Markers` for DU3.
 - Ranked matches run in separate servers, so players in the main world will not see them.
 - Tanishk's OK on the two changed required rules.

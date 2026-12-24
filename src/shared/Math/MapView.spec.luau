@@ -36,6 +36,17 @@ return function(t: any)
 		expect.near(MapView.turnTo(Vector3.zAxis, north), -90) -- looking east
 	end)
 
+	t.test("steepen exaggerates a climb or drop, up to its limit", function()
+		local ahead = Vector3.new(0, 0, -1)
+		local down = MapView.steepen(Vector3.new(10, -10, 0), ahead, 1.5, 80)
+		expect.near(math.deg(math.asin(down.Y)), -67.5, 0.01)
+		expect.near(down.Magnitude, 1)
+		expect.near(MapView.steepen(Vector3.new(0, 0, 9), ahead, 3, 80).Z, 1)
+		local under = MapView.steepen(Vector3.new(0, -50, 0), ahead, 3, 80)
+		expect.near(math.deg(math.asin(under.Y)), -80, 0.01)
+		expect.near(under.X, 0)
+	end)
+
 	t.test("far targets sit on the edge, near ones stay", function()
 		expect.near(MapView.clampToCircle(Vector2.new(300, 0), 50).X, 50)
 		expect.near(MapView.clampToCircle(Vector2.new(30, 0), 50).X, 30)

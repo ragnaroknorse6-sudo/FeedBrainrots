@@ -35,6 +35,9 @@ local homeSeen: Vector2? = nil
 local target: Vector2? = nil
 local nextStop: Vector2? = nil
 local run = 0 -- of the current guide
+local passed: { Instance } = {} -- what the ground search has looked through
+local groundRay = RaycastParams.new()
+groundRay.FilterType = Enum.RaycastFilterType.Exclude
 
 local sign: Frame
 local nameLabel: TextLabel
@@ -57,6 +60,39 @@ local function islandAt(point: Vector2): number?
 		end
 	end
 	return nil
+end
+
+-- The ground at a point. Looks down through trees and roofs for the surface
+-- nearest the island's own height; far off, where nothing has streamed in, that
+-- height is the answer.
+local function groundAt(point: Vector2): number
+	local index = islandAt(point)
+	local expected = if index then MAP.Islands[index].height else LOOK.SeaHeight
+	local from = Vector3.new(point.X, expected + LOOK.GroundSearch, point.Y)
+	local down = Vector3.new(0, -2 * LOOK.GroundSearch, 0)
+	local best: number? = nil
+	table.clear(passed)
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(passed, other.Character)
+		end
+	end
+	for _ = 1, LOOK.GroundLayers do
+		groundRay.FilterDescendantsInstances = passed
+		local hit = Workspace:Raycast(from, down, groundRay)
+		if hit == nil then
+			break
+		end
+		local height = hit.Position.Y
+		if best == nil or math.abs(height - expected) < math.abs(best - expected) then
+			best = height
+		end
+		if hit.Instance == Workspace.Terrain then
+			break
+		end
+		table.insert(passed, hit.Instance)
+	end
+	return best or expected
 end
 
 -- Your base. Remembered, because it may stream out while you are away.
@@ -118,7 +154,9 @@ local function step()
 	end
 	local here = flat(root.Position)
 	local distance = (goal - here).Magnitude
-	if distance <= LOOK.ArriveStuds then
+	local onto = islandAt(goal)
+	local ground = groundAt(goal)
+	if distance <= LOOK.ArriveStuds and math.abs(root.Position.Y - ground) <= LOOK.ArriveHeight then
 		run += 1
 		local mine = run
 		Pointer.set("Guide", nil)
@@ -135,11 +173,10 @@ local function step()
 
 	local character = player.Character
 	local flying = character ~= nil and character:GetAttribute(Config.Drop.FlyingAttribute) ~= nil
-	local onto = islandAt(goal)
 	local pad = if not flying and (onto == nil or onto ~= islandAt(here))
 		then nearestPad(root)
 		else nil
-	local stop = if pad then pad else Vector3.new(goal.X, root.Position.Y, goal.Y)
+	local stop = if pad then pad else Vector3.new(goal.X, ground, goal.Y)
 	nextStop = flat(stop)
 	noteLabel.Text = if pad
 		then LOOK.PadText

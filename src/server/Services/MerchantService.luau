@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -28,6 +29,26 @@ local forcedUntil = 0 -- a debug visit
 
 local function toast(player: Player, text: string)
 	Net.fire(player, "Toast", { text = text })
+end
+
+-- Stands his model on the ground at the part's feet, inside the part, which
+-- stays as the unseen prompt holder. False with no model.
+local function addModel(part: BasePart, ground: Vector3): boolean
+	local source = ServerStorage:FindFirstChild(MERCHANT.ModelAsset)
+	if source == nil or not source:IsA("Model") then
+		return false
+	end
+	local model = source:Clone()
+	for _, child in model:GetDescendants() do
+		if child:IsA("BasePart") then
+			child.Anchored = true
+		end
+	end
+	local box, size = model:GetBoundingBox()
+	local bottom = box.Position - Vector3.yAxis * size.Y / 2
+	model:PivotTo(model:GetPivot() + (ground - bottom))
+	model.Parent = part
+	return true
 end
 
 -- A stand-in block until he has a model (docs/ASSETS_NEEDED.md).
@@ -54,6 +75,11 @@ local function build(spot: MerchantConfig.Spot): BasePart
 	part.Material = Enum.Material.SmoothPlastic
 	part.Anchored = true
 	part.Position = ground + Vector3.yAxis * MERCHANT.Size.Y / 2
+
+	if addModel(part, ground) then
+		part.Transparency = 1
+		part.CanCollide = false
+	end
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = MERCHANT.PromptName

@@ -242,6 +242,8 @@ listed in docs/ASSETS_NEEDED.md; the code uses stand-ins until they exist.
 | R13 | Creature of the Hour | Done, tested with two players, live in v398 |
 | R14 | Orders for spare creatures | Done, tested with two players, live in v398 |
 | R15 | Wanted: bounty on repeat thieves | Done, tested with two players, live in v414 |
+| R16 | Delivery Rush: capsules brought home back to back pay more | Done, tested in play, live in v436 |
+| R17 | Hammer knocks rivals and their capsules in the bubble race | Done, tested with two players, live in v436 |
 | R10 | Creature hats and collars | Later, needs models |
 | R11 | Volcano, Ocean and Space islands | Later, needs models |
 | R12 | Guilds and a shared sanctuary | Later |

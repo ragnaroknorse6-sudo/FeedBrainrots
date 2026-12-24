@@ -60,7 +60,45 @@ return {
 		Tag = "DuelIsland",
 		MarkerTag = "DuelMarker",
 		Markers = "Markers", -- the child that holds them
-		Count = { PerSide = 3, Spectators = 9, Pads = 10, Cannons = 4 },
+		Count = { PerSide = 3, Spectators = 9 },
+	},
+
+	-- The arena's falls and fountains push players
+	-- (ArenaWaterController; places and speeds: BuildArenaWater).
+	Water = {
+		Tag = "ArenaWater",
+		Grip = 6, -- share of the speed difference made up per second
+		HoldReach = 6, -- studs below a fountain's top where its lift starts to fade
+	},
+
+	-- 1v1: one creature of each side fights at a time.
+	Solo = {
+		TeamSize = 3,
+		Seconds = 240, -- then the higher HP share wins
+		SwapCooldown = 5,
+		MoveSeconds = 0.8, -- a move plays this long before the next one
+	},
+	StepSeconds = 0.1, -- between looks at burns, fainting and the clock
+	SyncSeconds = 0.5, -- the longest a client goes without news
+	Command = { Rate = 8, Burst = 8, MaxIndex = 8 }, -- DuelCommand, per player
+
+	-- The dummy opponent and its plain test window (Studio debug panel, DU4).
+	Practice = {
+		ShortSeconds = 20, -- the quick match, to test the time limit
+		ThinkMin = 0.9, -- seconds between the dummy's moves
+		ThinkMax = 1.5,
+		BasicShare = 0.3, -- how often it holds its powers back
+		Loans = { "SneakeroToastini", "SharkoPizzeria", "BananitoBallerino" }, -- fill a small team
+		Window = {
+			Width = 300,
+			Position = UDim2.new(0.5, 0, 1, -110),
+			TextSize = 14,
+			PowerButtons = 4,
+			RefreshSeconds = 0.1,
+			ResultSeconds = 6,
+			Back = Color3.fromRGB(30, 30, 30),
+			Button = Color3.fromRGB(70, 60, 140),
+		},
 	},
 
 	-- A Common at level 1. All three grow by the same scale:

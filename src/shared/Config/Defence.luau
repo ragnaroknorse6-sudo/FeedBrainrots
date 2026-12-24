@@ -24,8 +24,24 @@ return {
 		KnockbackSpeed = 70, -- studs per second, sideways
 		KnockbackUp = 35, -- studs per second, upward
 		SpeedExemptSeconds = 1.5, -- the speed check allows BurstSpeed this long
-		-- Who a swing can push: thieves carrying a creature anywhere, and
-		-- anyone standing in the swinger's own plot. Nobody else (no griefing).
+		-- Who a swing can push: thieves carrying a creature anywhere, anyone
+		-- standing in the swinger's own plot, and rivals (Knock below).
+	},
+
+	-- Knocking rivals during the bubble race, with the hammer: players taking
+	-- capsules home, and anyone near a bubble machine. What falls is anyone's.
+	-- Never in the target's own plot, and new players (Config.Steal's
+	-- NewPlayerProtectSeconds) can neither knock nor be knocked.
+	Knock = {
+		MachineRadius = 300, -- studs around a bubble machine where empty hands count too
+		ImmuneSeconds = 4, -- after a knock, before the next one
+		CartSpillShare = 0.34, -- of a cart's load falls out, at least one capsule
+		VictimWaitSeconds = 2, -- before the one knocked can pick it up again
+		SpillProbe = 30, -- studs down to the ground under a cart
+		HitText = "You knocked %s's capsule loose! Grab it!",
+		LostText = "%s bonked you! Your capsule fell. Grab it back!",
+		NewText = "New players can't knock others yet.",
+		SafeText = "%s is new here and can't be knocked yet.",
 	},
 
 	-- Goo Trap: placed at your feet in your own plot. A non-owner who steps in

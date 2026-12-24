@@ -50,4 +50,11 @@ return function(t: any)
 			return Cart.spill(index, cart.SpillPerRing, cart.SpillFirst, cart.SpillStep)
 		end, 24)
 	end)
+
+	t.test("a knock spills a share, at least one, never more than all", function()
+		expect.equal(Cart.knocked(1, 0.34), 1)
+		expect.equal(Cart.knocked(3, 0.34), 2)
+		expect.equal(Cart.knocked(24, 0.25), 6)
+		expect.equal(Cart.knocked(2, 5), 2)
+	end)
 end

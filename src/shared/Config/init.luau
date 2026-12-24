@@ -80,6 +80,7 @@ local Config = {
 	Teams = require(script.Teams),
 	Star = require(script.Star),
 	Orders = require(script.Orders),
+	Rush = require(script.Rush),
 	Wanted = require(script.Wanted),
 	Merchant = require(script.Merchant),
 	Events = require(script.Events),

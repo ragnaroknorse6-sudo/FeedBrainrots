@@ -313,6 +313,41 @@ export type DuelFighter = {
 	healsUsed: number,
 }
 
+-- DuelCommand (client -> server): a power of the active creature, or which
+-- creature to bring in.
+export type DuelCommandPayload = {
+	kind: "Power" | "Swap",
+	index: number, -- into the creature's powers, or the team
+}
+
+export type DuelOutcome = "Win" | "Loss" | "Draw"
+
+-- DuelState (server -> client). Times are server time; 0 = not running.
+export type DuelFighterView = {
+	id: string, -- Config.Creatures key
+	hp: number,
+	maxHp: number,
+	stunUntil: number,
+	burnUntil: number,
+	shieldUntil: number,
+	boostUntil: number,
+	powers: { string }?, -- Config.Powers keys; only your own side's
+	readyAt: { number }?, -- same order as powers
+}
+export type DuelSideView = {
+	active: number,
+	lockUntil: number, -- no new move before then
+	swapAt: number,
+	fighters: { DuelFighterView },
+}
+export type DuelStatePayload = {
+	on: boolean, -- false = over; no `me` then means it was stopped
+	endsAt: number?,
+	me: DuelSideView?,
+	them: DuelSideView?,
+	outcome: DuelOutcome?,
+}
+
 -- One row of Config.Creatures.
 export type CreatureDef = {
 	id: string, -- same as its key in Config.Creatures

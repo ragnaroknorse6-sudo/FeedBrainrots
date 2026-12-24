@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
+local DuelTest = require(script.Parent.Parent.UI.DuelTest)
 
 type RarityId = Types.RarityId
 
@@ -330,6 +331,24 @@ local function build()
 		Net.send("DebugCommand", { cmd = "FeedBoss", args = {} })
 		setStatus("Sent feed boss")
 	end)
+
+	for _, row in
+		{
+			{ "Duel: dummy fights", "fight" },
+			{ "Duel: dummy idle", "idle" },
+			{ "Duel: idle, short", "short" },
+		}
+	do
+		makeButton(frame, nextOrder(), row[1], Color3.fromRGB(190, 170, 255), function()
+			Net.send("DebugCommand", { cmd = "StartDuel", args = { row[2] } })
+			setStatus("Sent duel start")
+		end)
+	end
+	makeButton(frame, nextOrder(), "Stop duel", Color3.fromRGB(190, 170, 255), function()
+		Net.send("DebugCommand", { cmd = "StopDuel", args = {} })
+		setStatus("Sent duel stop")
+	end)
+	DuelTest.build(gui)
 
 	local popColor = Color3.fromRGB(255, 190, 230)
 	makeButton(frame, nextOrder(), "Pop nearest bubble", popColor, function()

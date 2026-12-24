@@ -29,6 +29,8 @@ local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local CAPSULE = Config.Capsule
 local CART = Config.Cart
 local TRACK = Config.Upgrades.Cart
+local KNOCK = Config.Defence.Knock
+local CAPSULE_KIND = "Capsule" -- Config.Carry.Attribute value
 local scatterRng = Random.new()
 
 export type Contents = {
@@ -41,14 +43,18 @@ type Live = {
 	payload: Types.CapsuleSpawnedPayload, -- everything clients may know
 	contents: Contents,
 	ground: Vector3, -- under the landing
+	loser: Player?, -- it was knocked from; must wait until loserUntil
+	loserUntil: number,
 }
+
+type Held = { contents: Contents, aura: string? }
 
 -- What a player pushes in their cart. The tier is fixed when the load starts.
 type Load = {
 	character: Model,
 	root: BasePart,
 	tier: number,
-	held: { { contents: Contents, aura: string? } },
+	held: { Held },
 }
 
 local CapsuleService = {}
@@ -57,6 +63,7 @@ local live: { [number]: Live } = {}
 local loads: { [Player]: Load } = {}
 local nextId = 0
 local elapsed = 0
+local knocking: Player? = nil -- whose capsules are being knocked loose right now
 local warnedAt: { [Player]: number } = {}
 
 -- Tells a player their base and stash are full, but not too often.
@@ -83,11 +90,17 @@ local function add(
 		landing = landing,
 		spawnTime = now,
 		claimerId = claimerId,
-		claimUntil = now + CAPSULE.ClaimSeconds,
+		claimUntil = if knocking then now else now + CAPSULE.ClaimSeconds,
 		expiresAt = now + CAPSULE.DespawnSeconds,
 		aura = (Config.Pop.AuraStyles :: { [string]: string })[contents.rarity],
 	}
-	live[nextId] = { payload = payload, contents = contents, ground = ground }
+	live[nextId] = {
+		payload = payload,
+		contents = contents,
+		ground = ground,
+		loser = knocking,
+		loserUntil = now + KNOCK.VictimWaitSeconds,
+	}
 	Net.fireAll("CapsuleSpawned", payload)
 end
 
@@ -103,7 +116,7 @@ end
 
 local function carryItem(contents: Contents, aura: string?): CarryService.Item
 	return {
-		kind = "Capsule",
+		kind = CAPSULE_KIND,
 		aura = aura,
 		deliver = function(player: Player)
 			return deliver(player, contents)
@@ -156,15 +169,47 @@ local function deliverLoad(player: Player, load: Load): boolean
 end
 
 -- Every capsule back on the ground around `ground`, each with a fresh claim.
-local function spillLoad(player: Player, load: Load, ground: Vector3)
-	endLoad(player)
-	for index, held in load.held do
+local function spill(player: Player, list: { Held }, ground: Vector3)
+	for index, held in list do
 		local offset = Cart.spill(index, CART.SpillPerRing, CART.SpillFirst, CART.SpillStep)
 		local above = ground + offset + Vector3.yAxis * CART.SpillProbeUp
 		local spot = CarryService.groundUnder(above, CART.SpillProbeDown) or ground
 		local landing = spot + Vector3.yAxis * CAPSULE.HoverHeight
 		add(held.contents, player.UserId, landing, landing, spot)
 	end
+end
+
+local function spillLoad(player: Player, load: Load, ground: Vector3)
+	endLoad(player)
+	spill(player, load.held, ground)
+end
+
+-- Knocks the player's capsule out of their arms, or some out of their cart,
+-- for anyone to take. False if they carry none.
+function CapsuleService.knock(player: Player): boolean
+	local character = player.Character
+	local kind = if character then character:GetAttribute(Config.Carry.Attribute) else nil
+	local load = loads[player]
+	if kind ~= CAPSULE_KIND and load == nil then
+		return false
+	end
+	knocking = player
+	local fallen = if load then Cart.knocked(#load.held, KNOCK.CartSpillShare) else 0
+	local ground = if load
+		then CarryService.groundUnder(load.root.Position, KNOCK.SpillProbe)
+		else nil
+	if load and ground and fallen < #load.held then
+		local list: { Held } = {}
+		for _ = 1, fallen do
+			table.insert(list, table.remove(load.held) :: Held)
+		end
+		publish(load)
+		spill(player, list, ground)
+	else
+		CarryService.forceDrop(player)
+	end
+	knocking = nil
+	return true
 end
 
 local function cartItem(player: Player, load: Load): CarryService.Item
@@ -304,6 +349,9 @@ local function tryPickUp(id: number, capsule: Live, now: number)
 	)
 	for _, player in Players:GetPlayers() do
 		if not Capsule.canPickUp(now, payload.claimerId, payload.claimUntil, player.UserId) then
+			continue
+		end
+		if capsule.loser == player and now < capsule.loserUntil then
 			continue
 		end
 		local root, reach = picker(player)

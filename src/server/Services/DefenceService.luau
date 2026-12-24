@@ -3,7 +3,8 @@
 --   Foam Hammer: a free Tool. The server handles Tool.Activated itself (no
 --     remote), picks targets from its own positions, and knocks them back
 --     through the Knockback remote (the target's client owns its body). A hit
---     on a thief carrying a creature sends the creature home.
+--     on a thief carrying a creature sends the creature home. In the bubble
+--     race it knocks rivals and their capsules (Config.Defence.Knock).
 --   Goo Trap and Decoy Creature: bought with Tear Tokens (DefenceAction intent)
 --     and placed at the owner's feet inside their own plot.
 --   Tear Tokens: earned when a thief gets away with your creature.
@@ -21,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Steal = require(ReplicatedStorage.Shared.Math.Steal)
+local CapsuleService = require(ServerScriptService.Server.Services.CapsuleService)
 local CarryService = require(ServerScriptService.Server.Services.CarryService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
@@ -30,6 +32,7 @@ local WantedService = require(ServerScriptService.Server.Services.WantedService)
 
 local DEF = Config.Defence
 local HAMMER = DEF.Hammer
+local KNOCK = DEF.Knock
 local TRAP = DEF.Trap
 local DECOY = DEF.Decoy
 local REVENGE = DEF.Revenge
@@ -48,6 +51,7 @@ local folder: Folder
 local traps: { Placed } = {}
 local decoys: { [string]: Decoy } = {} -- uid -> decoy
 local swingReadyAt: { [Player]: number } = {}
+local immuneUntil: { [Player]: number } = {} -- after a knock
 local marks: { [Player]: Mark } = {} -- thief -> mark
 local rights: { [Player]: { [number]: number } } = {} -- victim -> thief UserId -> until (server time)
 local boosted: { [Player]: boolean } = {}
@@ -113,6 +117,48 @@ end
 
 -- Foam Hammer -------------------------------------------------------------------
 
+local function isNew(player: Player): boolean
+	local plot = PlotService.getPlot(player)
+	local untilTime = if plot then plot:GetAttribute(STEAL.ProtectedAttribute) else nil
+	return typeof(untilTime) == "number" and Workspace:GetServerTimeNow() < untilTime
+end
+
+local function nearMachine(position: Vector3): boolean
+	local flat = Vector2.new(position.X, position.Z)
+	for _, place in Config.Map.Places do
+		if place.ridge and (place.position - flat).Magnitude <= KNOCK.MachineRadius then
+			return true
+		end
+	end
+	return false
+end
+
+-- Hits a rival in the bubble race. False if this one may not be knocked.
+local function knockRival(player: Player, target: Player, position: Vector3): boolean
+	local now = os.clock()
+	local character = target.Character
+	local carrying = character ~= nil and character:GetAttribute(CARRY.Attribute) ~= nil
+	if now < (immuneUntil[target] or 0) or inOwnPlot(target, position) then
+		return false
+	end
+	if not carrying and not nearMachine(position) then
+		return false
+	end
+	if isNew(player) then
+		toast(player, KNOCK.NewText)
+		return false
+	elseif isNew(target) then
+		toast(player, string.format(KNOCK.SafeText, target.DisplayName))
+		return false
+	end
+	immuneUntil[target] = now + KNOCK.ImmuneSeconds
+	if CapsuleService.knock(target) then
+		toast(player, string.format(KNOCK.HitText, target.DisplayName))
+		toast(target, string.format(KNOCK.LostText, player.DisplayName))
+	end
+	return true
+end
+
 local function swing(player: Player)
 	local now = os.clock()
 	if now < (swingReadyAt[player] or 0) then
@@ -142,8 +188,12 @@ local function swing(player: Player)
 			continue
 		end
 		local carrying = carriesCreature(target)
-		if not carrying and not inOwnPlot(player, targetRoot.Position) then
-			continue -- only thieves, or intruders on your own plot
+		if
+			not carrying
+			and not inOwnPlot(player, targetRoot.Position)
+			and not knockRival(player, target, targetRoot.Position)
+		then
+			continue -- only thieves, intruders on your own plot, and rivals
 		end
 		if carrying then
 			CarryService.forceDrop(target) -- StealService sends it home
@@ -532,6 +582,7 @@ function DefenceService.init()
 		rights[player] = nil
 		boosted[player] = nil
 		swingReadyAt[player] = nil
+		immuneUntil[player] = nil
 	end)
 end
 

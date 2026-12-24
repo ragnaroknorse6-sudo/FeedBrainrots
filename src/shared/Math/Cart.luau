@@ -53,4 +53,9 @@ function Cart.spill(index: number, perRing: number, first: number, step: number)
 	return Vector3.new(math.cos(angle) * reach, 0, math.sin(angle) * reach)
 end
 
+-- Capsules that fall out of a load of `count` when its pusher is knocked.
+function Cart.knocked(count: number, share: number): number
+	return math.min(count, math.max(1, math.ceil(count * share)))
+end
+
 return Cart

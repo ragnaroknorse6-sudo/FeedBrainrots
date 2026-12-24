@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapView = require(ReplicatedStorage.Shared.Math.MapView)
+local Merchant = require(ReplicatedStorage.Shared.Math.Merchant)
 local GuideController = require(script.Parent.GuideController)
 local Generators = require(script.Parent.Parent.Bubbles.Generators)
 local WaveFeed = require(script.Parent.Parent.Bubbles.WaveFeed)
@@ -29,6 +30,8 @@ local MAP = Config.Map
 local MINI = MAP.Mini
 local BIG = MAP.Big
 local HUD = Config.Hud
+local MERCHANT = Config.Merchant
+local MERCHANT_ID = "Merchant"
 local COLORS = HUD.Colors
 local SOUNDS = Config.UiTheme.Sounds
 local WINDOW_BORDER = Config.UiTheme.Skin.WindowThickness
@@ -54,6 +57,7 @@ local miniPicture: Frame
 local miniArrow: ImageLabel
 local miniZoom = 1
 local miniTarget: ImageLabel
+local miniMerchant: ImageLabel
 local miniCaption: TextLabel
 local nextCaption = 0
 local miniMarkers: { Marker } = {}
@@ -104,6 +108,18 @@ local function makeMarker(parent: Instance, icon: string, size: number): ImageLa
 	return made
 end
 
+-- The merchant's icon on a bright disc, so he stands out.
+local function makeMerchant(parent: Instance, size: number): ImageLabel
+	local made = makeMarker(parent, MERCHANT.MapIcon, size)
+	made.BackgroundTransparency = 0
+	made.BackgroundColor3 = COLORS[MERCHANT.MapBadge]
+	made.ZIndex = 4
+	made.Visible = false
+	Kit.corner(made)
+	Skin.border(made)
+	return made
+end
+
 local function makeMarkers(parent: Instance, size: number): { Marker }
 	local list: { Marker } = {}
 	for _, spot in MAP.Places do
@@ -119,6 +135,10 @@ local function makeMarkers(parent: Instance, size: number): { Marker }
 			image = image,
 		})
 	end
+	-- Shown while he is here (refreshBig; the minimap has its own).
+	local trader = makeMerchant(parent, size)
+	trader.AnchorPoint = MERCHANT.MapAnchor
+	table.insert(list, { id = MERCHANT_ID, name = MERCHANT.MapName, image = trader })
 	local home = makeMarker(parent, "home", size)
 	home.Visible = false
 	home.ZIndex = 3
@@ -143,6 +163,17 @@ local function placeHome(list: { Marker })
 	if home then
 		place(marker.image, home)
 	end
+end
+
+-- Where the travelling merchant stands, and the seconds until he leaves.
+local function merchant(): (Vector2?, number)
+	local visit = ReplicatedStorage:GetAttribute(MERCHANT.VisitAttribute)
+	local leavesAt = ReplicatedStorage:GetAttribute(MERCHANT.LeavesAttribute)
+	if typeof(visit) ~= "number" or typeof(leavesAt) ~= "number" then
+		return nil, 0
+	end
+	local at = Merchant.spot(visit).position
+	return Vector2.new(at.X, at.Z), math.max(0, leavesAt - Workspace:GetServerTimeNow())
 end
 
 -- Minimap ----------------------------------------------------------------------
@@ -177,10 +208,17 @@ local function refreshMini()
 		UDim2.fromScale(0.5 - (share.X - 0.5) * size, 0.5 - (share.Y - 0.5) * size)
 	miniArrow.Rotation = heading
 	refreshCaption(at)
+	local perStud = MINI.Size / MINI.Span * miniZoom
+	local trader = merchant()
+	miniMerchant.Visible = trader ~= nil
+	if trader then
+		local edge =
+			MapView.clampToCircle((trader - at) * perStud, MINI.Size / 2 - MINI.EdgePadding)
+		miniMerchant.Position = UDim2.new(0.5, edge.X, 0.5, edge.Y)
+	end
 	local stop = GuideController.stop()
 	miniTarget.Visible = stop ~= nil
 	if stop then
-		local perStud = MINI.Size / MINI.Span * miniZoom
 		local edge = MapView.clampToCircle((stop - at) * perStud, MINI.Size / 2 - MINI.EdgePadding)
 		miniTarget.Position = UDim2.new(0.5, edge.X, 0.5, edge.Y)
 	end
@@ -239,6 +277,7 @@ local function buildMini(gui: ScreenGui)
 	end
 	miniTarget = makeMarker(mini, "pin", MINI.Marker + 4)
 	miniTarget.ZIndex = 4
+	miniMerchant = makeMerchant(mini, MERCHANT.MapMarkerSize)
 	miniArrow = makeMarker(mini, "you", MINI.Arrow)
 	miniArrow.Position = UDim2.fromScale(0.5, 0.5)
 	miniArrow.ZIndex = 5
@@ -328,6 +367,11 @@ local function refreshCard()
 	end
 	local marker = spot.marker
 	cardName.Text = spot.name
+	if marker and marker.id == MERCHANT_ID then
+		local _, seconds = merchant()
+		cardText.Text = string.format(MERCHANT.MapText, seconds // 60, seconds % 60)
+		return
+	end
 	local left = if marker and marker.ridge then bubbleSeconds(marker.ridge) else nil
 	cardText.Text = if left
 		then (if left > 0 then string.format(BIG.NextText, clock(left)) else BIG.NowText)
@@ -346,7 +390,10 @@ local function choose(marker: Marker?, position: Vector2)
 		place(pin, position)
 		Icon.set(cardIcon, "pin")
 	else
-		cardIcon.ImageRectOffset = marker.image.ImageRectOffset
+		local image = marker.image
+		cardIcon.Image = image.Image
+		cardIcon.ImageRectSize = image.ImageRectSize
+		cardIcon.ImageRectOffset = image.ImageRectOffset
 	end
 	refreshCard()
 	ButtonFx.pop(card)
@@ -378,7 +425,18 @@ local function refreshBig()
 		place(arrow, at)
 		arrow.Rotation = heading
 	end
+	local trader = merchant()
+	if trader == nil and chosen and chosen.marker and chosen.marker.id == MERCHANT_ID then
+		chosen = nil -- he left
+	end
 	for _, marker in markers do
+		if marker.id == MERCHANT_ID then
+			marker.position = trader
+			marker.image.Visible = trader ~= nil
+			if trader then
+				place(marker.image, trader)
+			end
+		end
 		local timer = marker.timer
 		if timer and marker.ridge then
 			local left = bubbleSeconds(marker.ridge)

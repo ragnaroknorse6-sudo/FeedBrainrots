@@ -28,9 +28,9 @@ return function(t: any)
 		local none, wanted = DuelIsland.read(empty)
 		expect.equal(none, nil)
 		local count = ISLAND.Count
-		-- 4 single markers, then podium and creature spots and 4 slide ends a side
-		local total = 4 + 2 * (2 * count.PerSide + 4)
-		expect.equal(#wanted, total + count.Spectators + count.Pads + count.Cannons)
+		-- 4 single markers, then podium and creature spots a side
+		local total = 4 + 2 * 2 * count.PerSide
+		expect.equal(#wanted, total + count.Spectators)
 
 		local full = arena(wanted)
 		local island, missing = DuelIsland.read(full)

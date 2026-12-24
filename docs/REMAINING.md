@@ -113,6 +113,9 @@ All of these are guesses for now.
 ## Duel arena island (2026-12-24)
 - [x] Import the reshaped open slides (`DUEL_OPEN_SLIDES.glb`), swap them in and ride-test them
 - [x] Lower stand aisles: last steps stop at the slide exits
-- [ ] Land on the arena island by jetpack in the live game (solid ground, pool floor and wider slides are live since v422)
+- [ ] Land on the arena island by jetpack in the live game (solid ground, pool floor are live since v422)
+- [ ] Arena water on a phone and with several players
+- [ ] Launch off both new arena pads, and look at the arena's map pin
+- [ ] Play a practice duel by hand from the debug panel, and tune its length (about 2 minutes against the dummy with level 1 creatures)
 - [ ] Test the island on a phone and with several players
 - [ ] Publish (needs the user's OK)

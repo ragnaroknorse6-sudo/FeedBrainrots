@@ -110,6 +110,9 @@ return {
 	LeavesAttribute = "MerchantLeavesAt",
 	BoughtPrefix = "MerchantBought", -- on the player, + offer number: the visit
 
+	-- His model: ServerStorage[ModelAsset], feet on the bottom, front facing -Z.
+	-- Without one, a stand-in block.
+	ModelAsset = "MerchantModel",
 	ModelName = "Merchant",
 	Size = Vector3.new(4, 8, 4), -- the stand-in block
 	Color = Color3.fromRGB(150, 80, 220),
@@ -120,7 +123,15 @@ return {
 	ActionText = "Trade",
 	PromptDistance = 16,
 
-	ArriveText = "The Travelling Merchant is at %s for 5 minutes!",
+	-- On the map and minimap while he is here.
+	MapIcon = "shop", -- a Config.Hud.Icons name
+	MapName = "Travelling Merchant",
+	MapText = "Leaves in %d:%02d",
+	MapMarkerSize = 26, -- on the minimap, pixels
+	MapBadge = "Butter", -- the disc behind it, a Config.Hud.Colors name
+	MapAnchor = Vector2.new(0.1, 0), -- beside the spot, off the bubble countdown
+
+	ArriveText = "The Travelling Merchant is at %s for 5 minutes! See your map.",
 	LeaveText = "The Travelling Merchant has left.",
 	BoughtText = "Bought %s!",
 	PoorText = { Cash = "Not enough Cash.", Gems = "Not enough Gems." } :: { [string]: string },

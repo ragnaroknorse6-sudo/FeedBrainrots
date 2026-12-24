@@ -35,6 +35,8 @@
 --   SkipQuests  { days: 1 | 7 }      as if the quests were rolled that many days earlier
 --   FindAll     {}                   every creature is found in the Index
 --   SkipAway    {}                   offline cash for Config.Offline.DebugAwayHours
+--   StartDuel   { mode }             practice duel: "fight", "idle" (it stands still) or "short" (idle, 20 s)
+--   StopDuel    {}                   stops it
 --   GiveFood    { foodId }           gives Config.Feed.DebugGiveCount of a food
 
 local Players = game:GetService("Players")
@@ -48,6 +50,7 @@ local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local BossService = require(ServerScriptService.Server.Services.BossService)
+local DuelService = require(ServerScriptService.Server.Services.DuelService)
 local EventService = require(ServerScriptService.Server.Services.EventService)
 local FeedService = require(ServerScriptService.Server.Services.FeedService)
 local GiftService = require(ServerScriptService.Server.Services.GiftService)
@@ -169,6 +172,12 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	end,
 	SkipDays = function(args)
 		return #args == 1 and (args[1] == 1 or args[1] == 2)
+	end,
+	StartDuel = function(args)
+		return #args == 1 and (args[1] == "fight" or args[1] == "idle" or args[1] == "short")
+	end,
+	StopDuel = function(args)
+		return next(args) == nil
 	end,
 	EarnSpin = function(args)
 		return next(args) == nil
@@ -330,6 +339,15 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		print(`[DebugService] {player.Name} boost {args[1]}: {used}`)
 	elseif cmd == "ShowOffer" then
 		OfferService.show(player, args[1] :: string, true)
+	elseif cmd == "StartDuel" then
+		local seconds = if args[1] == "short" then Config.Duel.Practice.ShortSeconds else nil
+		local ok = DuelService.startPractice(player, args[1] == "fight", seconds)
+		print(
+			`[DebugService] {player.Name} duel ({args[1]}): {if ok then "started" else "refused"}`
+		)
+	elseif cmd == "StopDuel" then
+		DuelService.stopPractice(player)
+		print(`[DebugService] {player.Name} stopped the duel`)
 	elseif cmd == "FeedBoss" then
 		BossService.debugFeed(player)
 		print(`[DebugService] {player.Name} fed the boss`)

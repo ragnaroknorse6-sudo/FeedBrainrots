@@ -44,3 +44,12 @@ Animation names: Idle, Walk, Eat and Happy for creatures unless noted.
 | Exclusive rebirth 3 creature | Needed | Idle, Walk, Eat, Happy | Own call | Own aura |
 | Monthly day 7 creature | One each month | Idle, Walk, Eat, Happy | Own call | None |
 | Guild sanctuary | Shared building | None | None | None |
+
+## Travelling merchant: model brief
+
+- Who: a wandering trader who visits every 20 minutes for 5 minutes, at one of 7 places, and sells 3 discounted items (tacos, ice creams, hot sauces, a Golden Burger, 2x Cash).
+- Parts: the trader (about 6 studs tall) and a small stall or cart beside him, one Model.
+- Size: up to 12 wide, 10 deep, 11 tall (studs). Flat bottom at ground level.
+- Facing: front to -Z in Roblox.
+- In Studio: a Model named `MerchantModel` in ServerStorage. The game then uses it instead of the purple block.
+- Later: Idle and Wave animations (needs a rig), a bell on arrival, a smoke puff.

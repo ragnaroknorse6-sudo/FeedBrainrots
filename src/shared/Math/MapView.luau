@@ -23,6 +23,16 @@ function MapView.turnTo(right: Vector3, offset: Vector3): number
 	return math.deg(math.atan2(offset:Dot(right), offset:Dot(ahead)))
 end
 
+-- The direction of `offset` with its climb or drop made `gain` times steeper,
+-- up to `limit` degrees. `ahead` (level) is used when it is straight up or down.
+function MapView.steepen(offset: Vector3, ahead: Vector3, gain: number, limit: number): Vector3
+	local level = Vector3.new(offset.X, 0, offset.Z)
+	local slope = math.deg(math.atan2(offset.Y, level.Magnitude)) * gain
+	local angle = math.rad(math.clamp(slope, -limit, limit))
+	local forward = if level.Magnitude > 0.1 then level.Unit else ahead
+	return forward * math.cos(angle) + Vector3.new(0, math.sin(angle), 0)
+end
+
 -- `offset` from a round map's middle, pulled in to `radius` when beyond it.
 function MapView.clampToCircle(offset: Vector2, radius: number): Vector2
 	return if offset.Magnitude > radius then offset.Unit * radius else offset
