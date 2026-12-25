@@ -100,7 +100,7 @@ local function reveal(creatureId: string, mutation: string)
 	-- Baked textures ignore part colours, so tint the picture a little too.
 	viewport.ImageColor3 = Color3.new(1, 1, 1):Lerp(look.color, REVEAL.ImageTint)
 	title.Text = mutation:upper()
-	title.TextColor3 = look.color
+	title.TextColor3 = (Config.Collection.MutationColors :: any)[mutation]
 	subtitle.Text = string.format(
 		REVEAL.SubtitleText,
 		def.displayName,

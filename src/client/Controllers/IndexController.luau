@@ -110,7 +110,7 @@ end
 local function paintDots(dots: { Frame }, found: { [string]: boolean }?)
 	for order, id in INDEX.MutationOrder do
 		dots[order].BackgroundColor3 = if found and found[id]
-			then Config.MutationFx.Looks[id].color
+			then (Config.Collection.MutationColors :: any)[id]
 			else LOOK.DotEmptyColor
 	end
 end

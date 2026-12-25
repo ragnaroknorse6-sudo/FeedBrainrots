@@ -12,7 +12,7 @@ return function(t: any)
 		local boosted = Mutation.withFood(Config.Mutations, Config.Foods.IceCream)
 		expect.near(boosted.Frozen.chance, before + Config.Foods.IceCream.mutationChance)
 		expect.equal(boosted.Frozen.incomeMult, Config.Mutations.Frozen.incomeMult)
-		expect.equal(boosted.Golden.chance, Config.Mutations.Golden.chance)
+		expect.equal(boosted.Gilded.chance, Config.Mutations.Gilded.chance)
 		expect.equal(Config.Mutations.Frozen.chance, before)
 	end)
 
@@ -32,10 +32,10 @@ return function(t: any)
 	end)
 
 	t.test("only a better mutation replaces one", function()
-		expect.truthy(Mutation.isBetter(nil, "Golden", Config.Mutations))
-		expect.truthy(Mutation.isBetter("Golden", "Rainbow", Config.Mutations))
-		expect.falsy(Mutation.isBetter("Rainbow", "Golden", Config.Mutations))
-		expect.falsy(Mutation.isBetter("Golden", "Golden", Config.Mutations))
+		expect.truthy(Mutation.isBetter(nil, "Gilded", Config.Mutations))
+		expect.truthy(Mutation.isBetter("Gilded", "Prismatic", Config.Mutations))
+		expect.falsy(Mutation.isBetter("Prismatic", "Gilded", Config.Mutations))
+		expect.falsy(Mutation.isBetter("Gilded", "Gilded", Config.Mutations))
 		expect.falsy(Mutation.isBetter(nil, "Nope", Config.Mutations))
 	end)
 
@@ -43,6 +43,10 @@ return function(t: any)
 		for id in Config.Mutations do
 			expect.truthy(Config.MutationFx.Looks[id])
 			expect.truthy((Config.Collection.MutationColors :: any)[id])
+		end
+		expect.equal(#Config.Index.MutationOrder, 10)
+		for _, id in Config.Index.MutationOrder do
+			expect.truthy(Config.Mutations[id])
 		end
 	end)
 end

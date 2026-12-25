@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
+local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 
 local ROAM = Config.Plot.Roam
@@ -74,8 +75,9 @@ end
 
 local function levelScale(model: Model, fallback: number): number
 	local level = model:GetAttribute(GROW.Attribute)
-	local growth = if typeof(level) == "number" then Config.Growth[level] else nil
-	return if growth then growth.scale else fallback
+	return if typeof(level) == "number"
+		then CreatureVisuals.scaleFor(model, level) or fallback
+		else fallback
 end
 
 local function grow(walker: Walker, deltaTime: number)

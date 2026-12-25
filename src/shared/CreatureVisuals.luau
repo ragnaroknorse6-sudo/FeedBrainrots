@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(script.Parent.Config)
+local Stage = require(script.Parent.Math.Stage)
 local Types = require(script.Parent.Types)
 
 type CreatureColour = Types.CreatureColour
@@ -70,6 +71,37 @@ function CreatureVisuals.applyColours(model: Model, creatureId: string)
 			end
 		end
 	end
+end
+
+-- The source model of a creature at a level, in `folder`: its growth stage's
+-- own model (Config.StageFx.ModelFormat) or, until that is made, the
+-- creature's one model. The second result is true for a stage's own.
+function CreatureVisuals.findModel(
+	folder: Instance?,
+	creatureId: string,
+	level: number
+): (Model?, boolean)
+	local def = Config.Creatures[creatureId]
+	if folder == nil or def == nil then
+		return nil, false
+	end
+	local staged = folder:FindFirstChild(
+		string.format(Config.StageFx.ModelFormat, def.modelName, Stage.def(level).id)
+	)
+	if staged and staged:IsA("Model") then
+		return staged, true
+	end
+	local source = folder:FindFirstChild(def.modelName)
+	return if source and source:IsA("Model") then source else nil, false
+end
+
+-- The ScaleTo size of a creature model at a level, or nil for an unknown level.
+function CreatureVisuals.scaleFor(model: Model, level: number): number?
+	local growth = Config.Growth[level]
+	local builtAt = model:GetAttribute(Config.StageFx.ScaleAttribute)
+	return if growth
+		then growth.scale / (if typeof(builtAt) == "number" then builtAt else 1)
+		else nil
 end
 
 -- Server: records a creature model's mutation (nil = none). Clients draw the

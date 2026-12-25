@@ -23,7 +23,7 @@ return {
 	AutoSellHeight = 48, -- px
 	-- Fusing: this many of one creature, none mutated, become one with FuseMutation.
 	FuseCount = 3,
-	FuseMutation = "Golden",
+	FuseMutation = "Gilded",
 	FuseText = "Fuse %d", -- the rows' button
 	FusedText = "%d %s fused into a %s one! %sx income",
 	FullWarningSeconds = 3, -- at most one "full" warning this often
@@ -53,10 +53,16 @@ return {
 	BurstSize = 0.8,
 	BurstColor = Color3.fromRGB(235, 245, 255),
 	MutationColors = {
-		Golden = Color3.fromRGB(255, 205, 40),
+		Overgrown = Color3.fromRGB(110, 200, 70),
+		Gilded = Color3.fromRGB(255, 205, 40),
+		Toxic = Color3.fromRGB(190, 255, 40),
 		Frozen = Color3.fromRGB(140, 220, 255),
-		Blazing = Color3.fromRGB(255, 110, 40),
-		Rainbow = Color3.fromRGB(255, 120, 230),
+		Ancient = Color3.fromRGB(70, 215, 200),
+		Mecha = Color3.fromRGB(190, 205, 220),
+		Voidtouched = Color3.fromRGB(185, 80, 255),
+		Cosmic = Color3.fromRGB(110, 120, 255),
+		Prismatic = Color3.fromRGB(255, 120, 230),
+		Celestial = Color3.fromRGB(255, 240, 200),
 	},
 	Title = "Creatures",
 	StashTitle = "Creatures (stash %d/%d)",

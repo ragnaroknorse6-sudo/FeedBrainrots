@@ -2,7 +2,8 @@
 -- Mutation looks (step 2.11b). Every creature the server tagged as mutated is
 -- recoloured here from its Mutation attribute, on this client only: a tint and
 -- material per part (the face keeps its colours), a Highlight for models with
--- baked textures, and particles. Rainbows cycle on one shared loop.
+-- baked textures, and particles. The look is stronger at each growth stage and
+-- weakest on an egg, which has no level. Rainbows cycle on one shared loop.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,9 +11,11 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Stage = require(ReplicatedStorage.Shared.Math.Stage)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 
 local FX = Config.MutationFx
+local LEVEL = Config.LevelUp.Attribute
 
 type Original = {
 	part: BasePart,
@@ -96,7 +99,19 @@ local function undress(model: Model)
 	end
 end
 
-local function addParticles(trove: Trove.Trove, model: Model, look: any): ParticleEmitter?
+-- The model's row of FX.Strengths.
+local function strengthOf(model: Model): number
+	local level = model:GetAttribute(LEVEL)
+	return if typeof(level) == "number" then Stage.def(level).mutationStrength else 1
+end
+
+local function addParticles(
+	trove: Trove.Trove,
+	model: Model,
+	look: any,
+	color: Color3,
+	strength: any
+): ParticleEmitter?
 	local root = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
 	local def = look.particle
 	if root == nil or def == nil then
@@ -104,14 +119,14 @@ local function addParticles(trove: Trove.Trove, model: Model, look: any): Partic
 	end
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Texture = def.texture
-	emitter.Color = ColorSequence.new(look.color)
+	emitter.Color = ColorSequence.new(color)
 	emitter.LightEmission = 0.8
-	emitter.Rate = def.rate
+	emitter.Rate = def.rate * strength.rate
 	emitter.Speed = NumberRange.new(def.speed)
 	emitter.SpreadAngle = Vector2.new(180, 180)
 	emitter.Lifetime = FX.Lifetime
 	emitter.Acceleration = Vector3.yAxis * def.rise
-	emitter.Size = NumberSequence.new(def.size, 0)
+	emitter.Size = NumberSequence.new(def.size * strength.size, 0)
 	emitter.Parent = root
 	trove:Add(emitter)
 	return emitter
@@ -124,6 +139,7 @@ local function dress(model: Model): Dressed?
 	if look == nil then
 		return nil
 	end
+	local strength = FX.Strengths[strengthOf(model)]
 	local entry: Dressed = {
 		model = model,
 		trove = Trove.new(),
@@ -131,7 +147,7 @@ local function dress(model: Model): Dressed?
 		highlight = nil,
 		emitter = nil,
 		rainbow = look.rainbow == true,
-		blend = look.blend,
+		blend = look.blend * strength.blend,
 	}
 	local textured = false
 	for _, part in model:GetDescendants() do
@@ -164,7 +180,13 @@ local function dress(model: Model): Dressed?
 		entry.trove:Add(highlight)
 		entry.highlight = highlight
 	end
-	entry.emitter = addParticles(entry.trove, model, look)
+	entry.emitter = addParticles(
+		entry.trove,
+		model,
+		look,
+		(Config.Collection.MutationColors :: any)[id],
+		strength
+	)
 	tint(entry, look.color)
 	dressed[model] = entry
 	if entry.rainbow then
@@ -176,17 +198,28 @@ local function dress(model: Model): Dressed?
 	return entry
 end
 
-local watches: { [Model]: RBXScriptConnection } = {}
+local watches: { [Model]: Trove.Trove } = {}
 
 local function add(instance: Instance)
 	if not instance:IsA("Model") or watches[instance] then
 		return
 	end
 	-- A better mutation replaces the look, with a burst of particles.
-	watches[instance] = instance:GetAttributeChangedSignal(FX.Attribute):Connect(function()
+	-- So does a new growth stage.
+	local watch = Trove.new()
+	watches[instance] = watch
+	local strength = strengthOf(instance)
+	local function redress()
+		strength = strengthOf(instance)
 		local entry = dress(instance)
 		if entry and entry.emitter then
 			entry.emitter:Emit(FX.ChangeBurst)
+		end
+	end
+	watch:Connect(instance:GetAttributeChangedSignal(FX.Attribute), redress)
+	watch:Connect(instance:GetAttributeChangedSignal(LEVEL), function()
+		if strengthOf(instance) ~= strength then
+			redress()
 		end
 	end)
 	-- The model's parts can replicate just after its tag.
@@ -201,7 +234,7 @@ local function remove(instance: Instance)
 	local model = instance :: Model
 	local watch = watches[model]
 	if watch then
-		watch:Disconnect()
+		watch:Destroy()
 		watches[model] = nil
 	end
 	undress(model)

@@ -21,7 +21,18 @@ return {
 	RowRewards = RowRewards,
 	Rows = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" } :: { Types.RarityId },
 	BaseKey = "None", -- PlayerData.discovered key of a creature with no mutation
-	MutationOrder = { "Golden", "Frozen", "Blazing", "Rainbow" }, -- the dots, left to right
+	MutationOrder = { -- the dots, left to right
+		"Overgrown",
+		"Gilded",
+		"Toxic",
+		"Frozen",
+		"Ancient",
+		"Mecha",
+		"Voidtouched",
+		"Cosmic",
+		"Prismatic",
+		"Celestial",
+	},
 	Rate = 2, -- ClaimIndexReward messages per second per player
 	Burst = 7,
 
@@ -41,8 +52,8 @@ return {
 		CardColor = Color3.fromRGB(87, 50, 151),
 		UnknownColor = Color3.fromRGB(98, 78, 135),
 		SelectedColor = Color3.fromRGB(146, 108, 40),
-		DotSize = 12, -- px
-		DotGap = 4,
+		DotSize = 8, -- px; all of them fit in a card
+		DotGap = 2,
 		DotEmptyColor = Color3.fromRGB(38, 20, 70),
 		ProgressText = "%s  %d / %d",
 		RewardText = "%s + Gems",

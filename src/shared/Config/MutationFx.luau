@@ -12,41 +12,103 @@ export type Look = {
 	particle: { texture: string, rate: number, speed: number, size: number, rise: number }?,
 }
 
+export type Strength = { blend: number, rate: number, size: number }
+
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
-local FIRE = "rbxasset://textures/particles/fire_main.dds"
 
 return {
 	Tag = "MutatedCreature", -- CollectionService, on the creature model
 	Attribute = "Mutation",
-	Announce = { Blazing = true, Rainbow = true } :: { [string]: boolean }, -- to the whole server
+	Announce = { -- to the whole server
+		Mecha = true,
+		Voidtouched = true,
+		Cosmic = true,
+		Prismatic = true,
+		Celestial = true,
+	} :: { [string]: boolean },
+
+	-- How strong a look is: 1 an egg, then Config.Stages.mutationStrength. Each
+	-- multiplies that number of the look below.
+	Strengths = {
+		{ blend = 0.8, rate = 0.4, size = 0.7 },
+		{ blend = 0.7, rate = 0.5, size = 0.7 },
+		{ blend = 0.85, rate = 1, size = 1 },
+		{ blend = 1, rate = 1.8, size = 1.4 },
+	} :: { Strength },
+
+	-- Particles and labels use the brighter Config.Collection.MutationColors.
 
 	Looks = {
-		Golden = {
+		Overgrown = {
+			color = Color3.fromRGB(85, 150, 55),
+			blend = 0.75,
+			material = Enum.Material.LeafyGrass,
+			reflectance = 0,
+			particle = { texture = SPARKLE, rate = 6, speed = 1, size = 0.4, rise = -1 },
+		},
+		Gilded = {
 			color = Color3.fromRGB(255, 196, 40),
 			blend = 0.8,
 			material = Enum.Material.Metal,
 			reflectance = 0.25,
 			particle = { texture = SPARKLE, rate = 5, speed = 1, size = 0.5, rise = 0 },
 		},
+		Toxic = {
+			color = Color3.fromRGB(150, 230, 30),
+			blend = 0.8,
+			material = Enum.Material.SmoothPlastic,
+			reflectance = 0.15,
+			particle = { texture = SPARKLE, rate = 12, speed = 1, size = 0.5, rise = 3 },
+		},
 		Frozen = {
 			color = Color3.fromRGB(130, 215, 255),
-			blend = 0.7,
+			blend = 0.75,
 			material = Enum.Material.Ice,
 			reflectance = 0.1,
 			particle = { texture = SPARKLE, rate = 12, speed = 1, size = 0.35, rise = -3 },
 		},
-		Blazing = {
-			color = Color3.fromRGB(255, 95, 20),
-			blend = 0.7,
+		Ancient = {
+			color = Color3.fromRGB(170, 150, 115),
+			blend = 0.8,
+			material = Enum.Material.Slate,
 			reflectance = 0,
-			particle = { texture = FIRE, rate = 16, speed = 2, size = 1.4, rise = 6 },
+			particle = { texture = SPARKLE, rate = 6, speed = 0.5, size = 0.4, rise = 1 },
 		},
-		Rainbow = {
+		Mecha = {
+			color = Color3.fromRGB(150, 160, 172),
+			blend = 0.85,
+			material = Enum.Material.DiamondPlate,
+			reflectance = 0.2,
+			particle = { texture = SPARKLE, rate = 6, speed = 3, size = 0.3, rise = -6 },
+		},
+		Voidtouched = {
+			color = Color3.fromRGB(48, 22, 88),
+			blend = 0.85,
+			material = Enum.Material.SmoothPlastic,
+			reflectance = 0.05,
+			particle = { texture = SPARKLE, rate = 14, speed = 1, size = 0.6, rise = 2 },
+		},
+		Cosmic = {
+			color = Color3.fromRGB(45, 45, 140),
+			blend = 0.85,
+			material = Enum.Material.Foil,
+			reflectance = 0.1,
+			particle = { texture = SPARKLE, rate = 16, speed = 1, size = 0.45, rise = 0 },
+		},
+		Prismatic = {
 			color = Color3.fromRGB(255, 120, 230),
 			blend = 0.65,
-			reflectance = 0.05,
+			material = Enum.Material.Foil,
+			reflectance = 0.1,
 			rainbow = true,
 			particle = { texture = SPARKLE, rate = 14, speed = 2, size = 0.6, rise = 1 },
+		},
+		Celestial = {
+			color = Color3.fromRGB(255, 246, 225),
+			blend = 0.8,
+			material = Enum.Material.SmoothPlastic,
+			reflectance = 0.1,
+			particle = { texture = SPARKLE, rate = 18, speed = 1, size = 0.6, rise = 2 },
 		},
 	} :: { [string]: Look },
 

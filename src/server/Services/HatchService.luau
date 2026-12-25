@@ -16,6 +16,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local Inventory = require(ReplicatedStorage.Shared.Math.Inventory)
 local Mastery = require(ReplicatedStorage.Shared.Math.Mastery)
@@ -184,6 +185,7 @@ local function eggModel(egg: Types.EggRecord): Model
 
 	model:SetAttribute("HatchAt", egg.hatchAt)
 	model:SetAttribute("Rarity", egg.rarity)
+	CreatureVisuals.setMutation(model, egg.mutation) -- the egg already shows it
 	CollectionService:AddTag(model, HATCH.EggTag)
 	return model
 end

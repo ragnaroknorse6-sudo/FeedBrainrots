@@ -2,7 +2,8 @@
 -- Growth (step 2.7b). Feeding adds XP to a creature's saved record
 -- (FeedService); this turns that total into a level. On a level-up the server
 -- saves the new level (income reads it), writes it on the model and tells the
--- owner (an Fx the client draws). Only the server decides XP and levels; no
+-- owner (an Fx the client draws). Some levels start a new growth stage
+-- (Config.Stages). Only the server decides XP and levels; no
 -- remote can set either.
 --
 -- The size change is each client's (RoamController), from the Level attribute.
@@ -20,9 +21,11 @@ local GrowthMath = require(ReplicatedStorage.Shared.Math.Growth)
 local Meal = require(ReplicatedStorage.Shared.Math.Meal)
 local Mutation = require(ReplicatedStorage.Shared.Math.Mutation)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Stage = require(ReplicatedStorage.Shared.Math.Stage)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local StateService = require(ServerScriptService.Server.Services.StateService)
 
 local LEVELS = Config.Growth
@@ -111,8 +114,22 @@ function GrowthService.check(
 	model:SetAttribute(FX.Attribute, newLevel)
 	rollMutation(owner, record, model, foodId, newLevel - oldLevel)
 	StateService.markDirty(owner, "creatures")
+	local newStage = #Stage.crossed(oldLevel, newLevel) > 0
+	local stageName = Stage.def(newLevel).name
+	if newStage then
+		PlotService.showNewStage(owner, record, oldLevel)
+		local def = Config.Creatures[record.id]
+		Net.fire(owner, "Toast", {
+			text = string.format(
+				Config.StageFx.ToastText,
+				if def then def.displayName else record.id,
+				stageName
+			),
+		})
+	end
 	Net.fire(owner, "Fx", {
 		kind = FX.FxKind,
+		stage = if newStage then stageName else nil,
 		uid = record.uid,
 		level = newLevel,
 		max = newLevel >= #LEVELS,

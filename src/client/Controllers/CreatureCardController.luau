@@ -19,6 +19,7 @@ local Style = require(script.Parent.Parent.UI.Components.Style)
 local Aim = require(ReplicatedStorage.Shared.Math.Aim)
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Stage = require(ReplicatedStorage.Shared.Math.Stage)
 local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local Format = require(ReplicatedStorage.Shared.Math.Format)
 local GrowthMath = require(ReplicatedStorage.Shared.Math.Growth)
@@ -113,7 +114,7 @@ local function refresh()
 
 	local progress = GrowthMath.progress(record.xp, Config.Growth)
 	local isMax = progress.needed <= 0
-	levelLabel.Text = string.format(CARD.LevelText, record.level)
+	levelLabel.Text = string.format(CARD.LevelText, record.level, Stage.def(record.level).name)
 	barLabel.Text = if isMax
 		then CARD.MaxText
 		else string.format(CARD.XpText, math.floor(progress.into), progress.needed)

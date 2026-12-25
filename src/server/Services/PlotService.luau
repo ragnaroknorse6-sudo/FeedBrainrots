@@ -37,6 +37,7 @@ local PlotAllocator = require(ReplicatedStorage.Shared.Math.PlotAllocator)
 local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+local Stage = require(ReplicatedStorage.Shared.Math.Stage)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local GemService = require(ServerScriptService.Server.Services.GemService)
@@ -53,6 +54,7 @@ local PLOT = Config.Plot
 local ROAM = PLOT.Roam
 local INCOME = Config.Income
 local COLLECTION = Config.Collection
+local STAGE = Config.StageFx
 local SLOTS = Config.Upgrades.Slots
 local WORTH_TABLES: Income.Tables = { -- to compare a player's own creatures
 	creatures = Config.Creatures,
@@ -115,12 +117,16 @@ local function buildCreatureModel(record: CreatureRecord, ownerId: number): Mode
 	end
 
 	local folder = ServerStorage:FindFirstChild(CREATURE_MODELS_FOLDER)
-	local source = folder and folder:FindFirstChild(def.modelName)
+	local source, staged = CreatureVisuals.findModel(folder, record.id, record.level)
 
 	local model: Model
-	if source and source:IsA("Model") then
+	if source then
 		model = source:Clone()
-		CreatureVisuals.applyColours(model, record.id)
+		if staged then -- made in its own colours and size
+			model:SetAttribute(STAGE.ScaleAttribute, Stage.def(record.level).modelScale)
+		else
+			CreatureVisuals.applyColours(model, record.id)
+		end
 	else
 		model = Instance.new("Model")
 		local body = Instance.new("Part")
@@ -140,9 +146,9 @@ local function buildCreatureModel(record: CreatureRecord, ownerId: number): Mode
 	end
 
 	-- Grown creatures (a saved level, a stolen one) arrive at their size.
-	local growth = Config.Growth[record.level]
-	if growth then
-		model:ScaleTo(growth.scale)
+	local scale = CreatureVisuals.scaleFor(model, record.level)
+	if scale then
+		model:ScaleTo(scale)
 	end
 
 	model.Name = record.id
@@ -539,6 +545,36 @@ function PlotService.receiveCreature(
 	return record, true
 end
 
+-- Rebuilds a creature's model where it stands, from its saved record.
+local function rebuildCreature(state: PlotState, ownerId: number, record: CreatureRecord)
+	local old = state.creatureModels[record.uid]
+	local seed = if old then old:GetAttribute(ROAM.SeedAttribute) else nil
+	state.creatureModels[record.uid] = nil
+	if old then
+		old:Destroy()
+	end
+	placeCreature(state, ownerId, record, if typeof(seed) == "number" then seed else nil)
+end
+
+-- A creature reached a new growth stage: swaps in that stage's model if the
+-- place has one, and stamps it for the clients' glow (StageController).
+function PlotService.showNewStage(player: Player, record: CreatureRecord, oldLevel: number)
+	local state = plots[player]
+	if state == nil then
+		return
+	end
+	local folder = ServerStorage:FindFirstChild(CREATURE_MODELS_FOLDER)
+	local before = CreatureVisuals.findModel(folder, record.id, oldLevel)
+	local after = CreatureVisuals.findModel(folder, record.id, record.level)
+	if before ~= after and not locked[record.uid] then
+		rebuildCreature(state, player.UserId, record)
+	end
+	local model = state.creatureModels[record.uid]
+	if model then
+		model:SetAttribute(STAGE.TimeAttribute, Workspace:GetServerTimeNow())
+	end
+end
+
 -- Turns a base creature into another where it stands (a food combo, 2.12a).
 function PlotService.transformCreature(player: Player, uid: string, creatureId: string): boolean
 	local state = plots[player]
@@ -550,18 +586,7 @@ function PlotService.transformCreature(player: Player, uid: string, creatureId: 
 	if index == nil or not DataService.transformCreature(player, uid, creatureId) then
 		return false
 	end
-	local old = state.creatureModels[uid]
-	local seed = if old then old:GetAttribute(ROAM.SeedAttribute) else nil
-	state.creatureModels[uid] = nil
-	if old then
-		old:Destroy()
-	end
-	placeCreature(
-		state,
-		player.UserId,
-		data.creatures[index],
-		if typeof(seed) == "number" then seed else nil
-	)
+	rebuildCreature(state, player.UserId, data.creatures[index])
 	creaturesChanged(player)
 	return true
 end
@@ -654,9 +679,9 @@ function PlotService.getCreatureModel(player: Player, uid: string): Model?
 end
 
 local function growToLevel(model: Model)
-	local growth = Config.Growth[model:GetAttribute("Level") :: number]
-	if growth then
-		model:ScaleTo(growth.scale)
+	local scale = CreatureVisuals.scaleFor(model, model:GetAttribute("Level") :: number)
+	if scale then
+		model:ScaleTo(scale)
 	end
 end
 
@@ -836,7 +861,7 @@ function PlotService.placeFromStash(player: Player, uid: string): boolean
 end
 
 -- Fuses the creature with others of its kind (Config.Collection.FuseCount in
--- all) into one Golden one. Any being stolen are left out.
+-- all) into one Gilded one. Any being stolen are left out.
 function PlotService.fuseCreatures(player: Player, uid: string): boolean
 	local state = plots[player]
 	local data = DataService.getData(player)

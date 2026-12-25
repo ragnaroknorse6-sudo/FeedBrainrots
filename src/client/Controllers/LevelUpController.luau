@@ -47,7 +47,8 @@ local function confetti(anchor: BasePart)
 	end
 end
 
-local function show(model: Model, level: number, isMax: boolean)
+-- `stage` is the name of the stage this level reached, if it is a new one.
+local function show(model: Model, level: number, isMax: boolean, stage: string?)
 	local box, size = model:GetBoundingBox()
 	local anchor = Instance.new("Part")
 	anchor.Anchored = true
@@ -73,7 +74,10 @@ local function show(model: Model, level: number, isMax: boolean)
 	text.TextColor3 = FX.LabelColor
 	text.TextStrokeColor3 = FX.LabelStroke
 	text.TextStrokeTransparency = 0
-	text.Text = if isMax then FX.MaxLabelText else string.format(FX.LabelText, level)
+	text.Text = if stage
+		then string.format(Config.StageFx.LabelText, stage:upper())
+		elseif isMax then FX.MaxLabelText
+		else string.format(FX.LabelText, level)
 	text.Parent = gui
 
 	confetti(anchor)
@@ -96,7 +100,8 @@ local function onFx(payload: any)
 	end
 	local model = creatureModel(payload.uid)
 	if model and typeof(payload.level) == "number" then
-		show(model, payload.level, payload.max == true)
+		local stage = if typeof(payload.stage) == "string" then payload.stage else nil
+		show(model, payload.level, payload.max == true, stage)
 	end
 end
 

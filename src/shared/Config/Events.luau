@@ -39,25 +39,25 @@ local Events: { [string]: EventDef } = {
 	GoldenHour = {
 		displayName = "Golden Hour",
 		weight = 20,
-		modifiers = { mutation = { Golden = 10 } },
+		modifiers = { mutation = { Gilded = 25 } },
 		visual = "GoldenHour",
 	},
 	Snowstorm = {
 		displayName = "Snowstorm",
 		weight = 15,
-		modifiers = { mutation = { Frozen = 10 }, walkSpeed = 0.8 },
+		modifiers = { mutation = { Frozen = 20 }, walkSpeed = 0.8 },
 		visual = "Snowstorm",
 	},
 	Heatwave = {
 		displayName = "Heatwave",
 		weight = 15,
-		modifiers = { mutation = { Blazing = 10 } },
+		modifiers = { mutation = { Mecha = 20 } },
 		visual = "Heatwave",
 	},
 	RainbowNight = {
 		displayName = "Rainbow Night",
 		weight = 5, -- rare: 5 of 100
-		modifiers = { mutation = { Rainbow = 5 } },
+		modifiers = { mutation = { Prismatic = 20 } },
 		visual = "RainbowNight",
 	},
 	LuckyBubbles = {

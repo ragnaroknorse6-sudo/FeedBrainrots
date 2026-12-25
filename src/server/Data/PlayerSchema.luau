@@ -19,7 +19,14 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 16
+PlayerSchema.VERSION = 17
+
+-- v17: what each old mutation became. Each earns the same as before.
+local MUTATIONS_V17 = { Golden = "Gilded", Blazing = "Mecha", Rainbow = "Prismatic" }
+
+local function renameMutation(record: any)
+	record.mutation = MUTATIONS_V17[record.mutation] or record.mutation
+end
 
 -- MIGRATIONS[v] upgrades a profile from version v to v + 1.
 PlayerSchema.MIGRATIONS = {
@@ -31,6 +38,26 @@ PlayerSchema.MIGRATIONS = {
 	-- v2 -> v3 (E1): total play time, for the free-Gems curve.
 	[2] = function(data: any)
 		data.playtime.totalSeconds = data.playtime.totalSeconds or 0
+		return data
+	end,
+	-- v16 -> v17: the 10 mutations replace the first four; Frozen stays.
+	[16] = function(data: any)
+		for _, key in { "creatures", "stash", "capsules", "incubators" } do
+			for _, record in data[key] or {} do
+				renameMutation(record)
+			end
+		end
+		for _, trip in data.expeditions or {} do
+			renameMutation(trip.creature)
+		end
+		for _, found in data.discovered or {} do
+			for old, new in MUTATIONS_V17 do
+				if found[old] then
+					found[old] = nil
+					found[new] = true
+				end
+			end
+		end
 		return data
 	end,
 	-- v15 -> v16 (DU2): duel XP matches today. Creatures also get restUntil,

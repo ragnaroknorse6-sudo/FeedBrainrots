@@ -119,3 +119,10 @@ All of these are guesses for now.
 - [ ] Play a practice duel by hand from the debug panel, and tune its length (about 2 minutes against the dummy with level 1 creatures)
 - [ ] Test the island on a phone and with several players
 - [ ] Publish (needs the user's OK)
+
+## Growth stages and 10 mutations (2026-12-25)
+- [ ] Stage models, as `<modelName>_Stage1` to `_Stage3` in `ServerStorage.Creatures`
+- [ ] Mutation kits (crystals, vines, plates); colours and particles stand in
+- [ ] Hatch a mutated egg by hand; stages with two players and on a phone
+- [ ] Foods for the mutations that have none
+- [ ] Publish (needs the user's OK; shut down old servers, they can't load the new saves)

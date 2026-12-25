@@ -16,7 +16,7 @@ return {
 	FeedColor = "Green",
 	SellColor = "Red",
 
-	LevelText = "Level %d",
+	LevelText = "Level %d - %s", -- level, stage
 	XpText = "%d / %d XP",
 	MaxText = "Max level",
 	IncomeText = "$%s per second",

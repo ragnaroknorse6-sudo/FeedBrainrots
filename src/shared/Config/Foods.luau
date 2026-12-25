@@ -35,7 +35,7 @@ local Foods: { [Types.FoodId]: Types.FoodDef } = {
 		cost = 50_000,
 		xp = 400,
 		mutationChance = 0.02,
-		mutation = "Blazing",
+		mutation = "Mecha",
 		meal = { name = "Fired Up", text = "+50% XP from feeds", seconds = 600, xp = 0.5 },
 	},
 	-- From the Lucky Food pack (5.2).
@@ -52,7 +52,7 @@ local Foods: { [Types.FoodId]: Types.FoodDef } = {
 		cost = 100_000_000,
 		xp = 2_500,
 		mutationChance = 0.05,
-		mutation = "Golden",
+		mutation = "Gilded",
 		meal = {
 			name = "Feast",
 			text = "+50% cash and XP, slow thieves, 3x luck",

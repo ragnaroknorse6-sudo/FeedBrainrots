@@ -118,7 +118,7 @@ return function(t: any)
 		expect.equal(BubbleRoll.pop(Random.new(9), ENTRIES, TUNING, {}, "Rare", 4).pity, 0)
 	end)
 
-	t.test("Config mutation rates (Rainbow about 1 in 500)", function()
+	t.test("Config mutation rates (2% in all)", function()
 		local rng = Random.new(10)
 		local counts: { [string]: number } = {}
 		for _ = 1, ROLLS do
@@ -127,10 +127,13 @@ return function(t: any)
 				counts[id] = (counts[id] or 0) + 1
 			end
 		end
+		local total = 0
 		for id, def in Config.Mutations do
-			expect.near((counts[id] or 0) / ROLLS, def.chance, def.chance * 0.2)
+			-- Within 4 standard deviations of the expected share.
+			expect.near((counts[id] or 0) / ROLLS, def.chance, 4 * math.sqrt(def.chance / ROLLS))
+			total += def.chance
 		end
-		expect.near(Config.Mutations.Rainbow.chance, 1 / 500)
+		expect.near(total, 0.02)
 	end)
 
 	t.test("Config.Pop matches the rarities and aura looks", function()

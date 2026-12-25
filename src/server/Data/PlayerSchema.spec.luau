@@ -42,4 +42,56 @@ return function(t: any)
 		expect.equal(data.creatures[1].level, 4)
 		expect.equal(data.creatures[1].restUntil, nil)
 	end)
+
+	t.test("a v16 save turns the old mutations into the new ones", function()
+		local old: any = PlayerSchema.newProfile()
+		old.version = 16
+		old.creatures = {
+			{ uid = "a", id = "MuggloSippito", level = 9, xp = 700, slot = 1, mutation = "Golden" },
+			{ uid = "b", id = "MuggloSippito", level = 1, xp = 0, slot = 2, mutation = "Frozen" },
+			{ uid = "c", id = "MuggloSippito", level = 1, xp = 0, slot = 3 },
+		}
+		old.stash = {
+			{ uid = "d", id = "MuggloSippito", level = 1, xp = 0, slot = 0, mutation = "Blazing" },
+		}
+		old.capsules =
+			{ { uid = "e", creatureId = "MuggloSippito", rarity = "Common", mutation = "Rainbow" } }
+		old.incubators = {
+			["1"] = {
+				uid = "f",
+				creatureId = "MuggloSippito",
+				rarity = "Common",
+				mutation = "Golden",
+				hatchAt = 5,
+			},
+		}
+		old.expeditions = {
+			{
+				creature = {
+					uid = "g",
+					id = "MuggloSippito",
+					level = 2,
+					xp = 10,
+					slot = 0,
+					mutation = "Rainbow",
+				},
+				trip = "x",
+				endsAt = 1,
+			},
+		}
+		old.discovered = { MuggloSippito = { None = true, Golden = true, Frozen = true } }
+		local data = PlayerSchema.migrate(old)
+		expect.equal(data.version, PlayerSchema.VERSION)
+		expect.equal(data.creatures[1].mutation, "Gilded")
+		expect.equal(data.creatures[1].level, 9)
+		expect.equal(data.creatures[2].mutation, "Frozen")
+		expect.equal(data.creatures[3].mutation, nil)
+		expect.equal(data.stash[1].mutation, "Mecha")
+		expect.equal(data.capsules[1].mutation, "Prismatic")
+		expect.equal(data.incubators["1"].mutation, "Gilded")
+		expect.equal(data.expeditions[1].creature.mutation, "Prismatic")
+		local found = data.discovered.MuggloSippito
+		expect.truthy(found.None and found.Gilded and found.Frozen)
+		expect.equal(found.Golden, nil)
+	end)
 end

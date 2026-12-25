@@ -2,7 +2,7 @@
 -- Your creatures (step C4): the list of those on your base and in the stash,
 -- each with a Sell button (tap twice to confirm); those in the stash also have
 -- a Place button that puts them on the base. With enough of one kind, a Fuse
--- button (tap twice too) turns them into one Golden one. Opened from the main menu.
+-- button (tap twice too) turns them into one Gilded one. Opened from the main menu.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
