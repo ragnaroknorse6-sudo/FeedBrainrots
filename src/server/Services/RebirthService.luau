@@ -1,10 +1,10 @@
 --!strict
--- Rebirth (step 2.13a). At a cash goal the player gives up cash, creatures and
--- upgrades for a permanent income multiplier, extra slots, a base skin or a
+-- Rebirth (step 2.13a). At a cash goal, or for trophies (Config.Trophies), the
+-- player gives up cash, creatures and upgrades for a permanent income multiplier, extra slots, a base skin or a
 -- title (Config.Rebirths). Before that they do chapters of jobs all over the
 -- map (Config.RebirthJobs), counted here from QuestEvents and from where the
--- player stands. The client sends only the intent; the server checks the cash
--- and the jobs and does the reset in one step through DataService.
+-- player stands. The client sends only the intent; the server checks the
+-- payment and the jobs and does the reset in one step through DataService.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
 local RebirthJobs = require(ReplicatedStorage.Shared.Math.RebirthJobs)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -128,7 +129,7 @@ end
 
 -- Rebirth -----------------------------------------------------------------------
 
-function RebirthService.tryRebirth(player: Player, from: number): boolean
+function RebirthService.tryRebirth(player: Player, from: number, pay: Types.RebirthPay): boolean
 	local data = DataService.getData(player)
 	-- `from` no longer matching means this is a repeat of a message already done.
 	if data == nil or data.rebirths ~= from or PlotService.getPlot(player) == nil then
@@ -139,8 +140,8 @@ function RebirthService.tryRebirth(player: Player, from: number): boolean
 		Net.fire(player, "Toast", { text = FX.Panel.MaxText })
 		return false
 	end
-	if data.cash < row.cash then
-		Net.fire(player, "Toast", { text = "Not enough Cash to rebirth." })
+	if not Rebirth.canPay(row, pay, data.cash, data.trophies) then
+		Net.fire(player, "Toast", { text = FX.NotEnough[pay] })
 		return false
 	end
 	if openChapter(player) ~= nil then
@@ -152,7 +153,7 @@ function RebirthService.tryRebirth(player: Player, from: number): boolean
 		Net.fire(player, "Toast", { text = "Get your stolen creature back first!" })
 		return false
 	end
-	if not DataService.rebirth(player) then
+	if not DataService.rebirth(player, pay) then
 		return false
 	end
 	PlotService.resetForRebirth(player)
@@ -183,8 +184,12 @@ local function isIntent(payload: unknown): boolean
 	if typeof(payload) ~= "table" then
 		return false
 	end
-	local from = (payload :: { [string]: unknown }).from
-	return typeof(from) == "number" and from >= 0 and from % 1 == 0
+	local intent = payload :: { [string]: unknown }
+	local from, pay = intent.from, intent.pay
+	return typeof(from) == "number"
+		and from >= 0
+		and from % 1 == 0
+		and (pay == "Cash" or pay == "Trophies")
 end
 
 function RebirthService.init()
@@ -207,7 +212,7 @@ function RebirthService.init()
 		burst = FX.Burst,
 		validate = isIntent,
 	}, function(player: Player, payload: Types.RebirthPayload)
-		RebirthService.tryRebirth(player, payload.from)
+		RebirthService.tryRebirth(player, payload.from, payload.pay)
 	end)
 end
 

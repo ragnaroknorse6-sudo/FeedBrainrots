@@ -63,6 +63,7 @@ export type GrowthLevel = {
 -- One row of Config.Rebirths (step 2.13a).
 export type RebirthDef = {
 	cash: number, -- needed, and lost
+	trophies: number, -- or these instead (Config.Trophies)
 	incomeMult: number,
 	slots: number, -- extra starting slots
 	baseSkin: string?, -- Config.RebirthFx.BaseSkins key
@@ -86,8 +87,10 @@ export type RebirthChapter = { name: string, jobs: { RebirthJob }, reward: Rewar
 
 -- Rebirth (client -> server). `from` is the rebirth count the player saw, so
 -- a repeated message can't rebirth twice.
+export type RebirthPay = "Cash" | "Trophies"
 export type RebirthPayload = {
 	from: number,
+	pay: RebirthPay,
 }
 
 -- The login calendar (6.1). Days are UTC day numbers (unix seconds // 86400).
@@ -656,6 +659,7 @@ export type PlayerData = {
 	speedTier: number, -- permanent speed level; treadmills need a minimum
 	gems: number, -- premium currency: bought with Robux, a slow free drip in play
 	tearTokens: number, -- earned when robbed; buys Goo Traps and Decoys (X2)
+	trophies: number, -- earned by playing; pays for a rebirth instead of cash
 	rebirths: number,
 	rebirthJobs: { [string]: number }, -- job id -> count, for the next rebirth
 	mastery: { [string]: number }, -- Config.Mastery skill -> level, kept for good

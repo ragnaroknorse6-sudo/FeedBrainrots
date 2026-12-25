@@ -19,7 +19,7 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 17
+PlayerSchema.VERSION = 18
 
 -- v17: what each old mutation became. Each earns the same as before.
 local MUTATIONS_V17 = { Golden = "Gilded", Blazing = "Mecha", Rainbow = "Prismatic" }
@@ -38,6 +38,11 @@ PlayerSchema.MIGRATIONS = {
 	-- v2 -> v3 (E1): total play time, for the free-Gems curve.
 	[2] = function(data: any)
 		data.playtime.totalSeconds = data.playtime.totalSeconds or 0
+		return data
+	end,
+	-- v17 -> v18: trophies.
+	[17] = function(data: any)
+		data.trophies = data.trophies or 0
 		return data
 	end,
 	-- v16 -> v17: the 10 mutations replace the first four; Frozen stays.
@@ -161,6 +166,7 @@ local DEFAULTS: PlayerData = deepFreeze({
 	cash = Config.Gameplay.StartingCash,
 	gems = 0,
 	tearTokens = 0,
+	trophies = 0,
 	speedPoints = 0,
 	speedTier = 0,
 	rebirths = 0,

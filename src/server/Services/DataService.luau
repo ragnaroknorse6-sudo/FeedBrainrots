@@ -65,6 +65,8 @@ DataService.BoostsChanged = Signal.new() :: Signal.Signal<Player>
 DataService.SpeedChanged = Signal.new() :: Signal.Signal<Player>
 -- Fires after every Tear Token change (X2), with the new balance.
 DataService.TearTokensChanged = Signal.new() :: Signal.Signal<Player, number>
+-- Fires after every trophy change, with the new balance.
+DataService.TrophiesChanged = Signal.new() :: Signal.Signal<Player, number>
 -- Fires when an equipped trail or skin changes: the slot ("Trail" or a
 -- weapon id) and the new catalog id ("" = none).
 DataService.CosmeticChanged = Signal.new() :: Signal.Signal<Player, string, string>
@@ -321,6 +323,18 @@ function DataService.trySpendTearTokens(player: Player, amount: number): boolean
 	end
 	data.tearTokens -= amount
 	DataService.TearTokensChanged:Fire(player, data.tearTokens)
+	return true
+end
+
+-- Trophies (Config.Trophies); only DataService.rebirth spends them.
+function DataService.addTrophies(player: Player, amount: number): boolean
+	local profile = activeProfile(player)
+	if profile == nil or not isValidAmount(amount) then
+		return false
+	end
+	local data = profile.Data :: PlayerData
+	data.trophies += amount
+	DataService.TrophiesChanged:Fire(player, data.trophies)
 	return true
 end
 
@@ -1038,10 +1052,10 @@ end
 -- income, creatures, stash and upgrades are reset, part of the speed tier is
 -- kept, and the count goes up. False, changing nothing, if the player isn't
 -- loaded, is at the last rebirth or can't afford it.
-function DataService.rebirth(player: Player): boolean
+function DataService.rebirth(player: Player, pay: Types.RebirthPay): boolean
 	local data = DataService.getData(player)
 	local row = if data then Config.Rebirths[data.rebirths + 1] else nil
-	if data == nil or row == nil or data.cash < row.cash then
+	if data == nil or row == nil or not Rebirth.canPay(row, pay, data.cash, data.trophies) then
 		return false
 	end
 	if RebirthJobs.current(Config.RebirthJobs[data.rebirths + 1], data.rebirthJobs) ~= nil then
@@ -1059,6 +1073,10 @@ function DataService.rebirth(player: Player): boolean
 	end
 	for tier = 1, #Config.Upgrades.CarrySpeed.factors do
 		data.owned[`{Config.Upgrades.CarrySpeed.itemPrefix}{tier}`] = nil
+	end
+	if pay == "Trophies" then
+		data.trophies -= row.trophies
+		DataService.TrophiesChanged:Fire(player, data.trophies)
 	end
 	data.cash = Config.Gameplay.StartingCash
 	pending[player] = nil

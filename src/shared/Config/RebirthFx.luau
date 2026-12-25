@@ -5,6 +5,10 @@
 return {
 	Rate = 1, -- Rebirth intents per second per player
 	Burst = 2,
+	NotEnough = {
+		Cash = "Not enough Cash to rebirth.",
+		Trophies = "Not enough trophies to rebirth.",
+	},
 
 	-- Base skins: parts whose name starts with a prefix take the material.
 	BaseSkins = {
@@ -17,7 +21,7 @@ return {
 		DoneText = "Job done: %s!",
 		RewardText = "Chapter reward: %s!",
 		ChapterText = "Chapter %d: %s! Open Rebirth for your new jobs.",
-		AllDoneText = "All jobs done! Save up the Cash and rebirth.",
+		AllDoneText = "All jobs done! Rebirth with Cash or trophies.",
 		LockedText = "Finish your rebirth jobs first!",
 	},
 
@@ -43,9 +47,12 @@ return {
 		JobDoneColor = Color3.fromRGB(40, 122, 88),
 		JobFillColor = Color3.fromRGB(146, 108, 40),
 		KeepText = "You keep: Gems, food, weapons, bow pierce, trails, skins, jetpacks, incubators, carts, unopened capsules, eggs and rebirth skills.",
-		ConfirmText = "Rebirth",
+		HeaderText = "Rebirth %d: $%s / $%s  or  %d / %d trophies",
+		EarnText = "Earn trophies from capsules, eggs, quests and orders.",
+		PayText = { Cash = "Pay $%s", Trophies = "Pay %s trophies" },
+		TrophyColor = "Orange", -- the trophy button
 		NeedJobsText = "Finish your jobs",
-		NeedCashText = "Need more cash",
+		NeedText = { Cash = "Need more cash", Trophies = "Need trophies" },
 		SureText = "Sure? Tap again",
 		SureSeconds = 4, -- the second tap must come within this
 		MaxText = "You reached the last rebirth!",
@@ -74,6 +81,8 @@ return {
 			KeepY = 0.77,
 			KeepHeight = 0.1,
 			ConfirmHeight = 0.12,
+			PayWidth = 0.37, -- each of the two pay buttons
+			PayGap = 0.02,
 			SkillsWidth = 0.2,
 		},
 		LineTextSize = 22,

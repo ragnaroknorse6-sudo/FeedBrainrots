@@ -19,6 +19,7 @@ local GrowthService = require(ServerScriptService.Server.Services.GrowthService)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local RewardService = require(ServerScriptService.Server.Services.RewardService)
 local StateService = require(ServerScriptService.Server.Services.StateService)
+local TrophyService = require(ServerScriptService.Server.Services.TrophyService)
 
 local QUESTS = Config.Quests
 
@@ -70,6 +71,7 @@ function QuestService.claim(player: Player, id: string): boolean
 		if weekly then Config.Gems.QuestWeekly else Config.Gems.QuestDaily,
 		"a quest"
 	)
+	TrophyService.award(player, if weekly then "QuestWeekly" else "QuestDaily")
 	return true
 end
 

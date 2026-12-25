@@ -13,6 +13,7 @@ local DataService = require(ServerScriptService.Server.Services.DataService)
 local FeedService = require(ServerScriptService.Server.Services.FeedService)
 local GemService = require(ServerScriptService.Server.Services.GemService)
 local StateService = require(ServerScriptService.Server.Services.StateService)
+local TrophyService = require(ServerScriptService.Server.Services.TrophyService)
 
 local ORDERS = Config.Orders
 
@@ -41,6 +42,7 @@ local function fill(player: Player, id: string, seen: number)
 			FeedService.giveFood(player, order.foodId, order.foodCount or 1, true)
 		end
 		GemService.grant(player, order.gems, ORDERS.GemReason)
+		TrophyService.award(player, "Order")
 		local what = `{order.count} {order.rarity or order.team}`
 		Net.fire(player, "Toast", { text = string.format(ORDERS.DoneText, what) })
 		return

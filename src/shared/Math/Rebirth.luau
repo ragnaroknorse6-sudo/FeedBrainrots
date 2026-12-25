@@ -7,6 +7,19 @@ type Rows = { [number]: Types.RebirthDef }
 
 local Rebirth = {}
 
+-- Whether a player with this much can pay for `row` that way.
+function Rebirth.canPay(
+	row: Types.RebirthDef,
+	pay: Types.RebirthPay,
+	cash: number,
+	trophies: number
+): boolean
+	if pay == "Trophies" then
+		return trophies >= row.trophies
+	end
+	return cash >= row.cash
+end
+
 -- Extra slots from every rebirth done so far.
 function Rebirth.slotBonus(rebirths: number, rows: Rows): number
 	local bonus = 0

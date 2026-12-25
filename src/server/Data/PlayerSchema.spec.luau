@@ -94,4 +94,15 @@ return function(t: any)
 		expect.truthy(found.None and found.Gilded and found.Frozen)
 		expect.equal(found.Golden, nil)
 	end)
+
+	t.test("a v17 save (before trophies) starts with none", function()
+		local old: any = PlayerSchema.newProfile()
+		old.version = 17
+		old.trophies = nil
+		old.rebirths = 2
+		local data = PlayerSchema.migrate(old)
+		expect.equal(data.version, PlayerSchema.VERSION)
+		expect.equal(data.trophies, 0)
+		expect.equal(data.rebirths, 2)
+	end)
 end

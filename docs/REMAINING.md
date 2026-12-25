@@ -126,3 +126,9 @@ All of these are guesses for now.
 - [ ] Hatch a mutated egg by hand; stages with two players and on a phone
 - [ ] Foods for the mutations that have none
 - [ ] Publish (needs the user's OK; shut down old servers, they can't load the new saves)
+
+## Trophies (2026-12-25)
+- [ ] Time how many trophies a real hour of play gives, then set `Config.Trophies` (120 for the first rebirth is a guess)
+- [ ] Trophies for winning real duels: `TrophyService.award(player, "DuelWin")`, once matchmaking exists
+- [ ] See trophies come in from a real delivery, hatch and order; the rebirth window on a phone
+- [ ] Mutation battle boosts (health, attack, speed, cooldown): numbers from the user, built with the Duels session

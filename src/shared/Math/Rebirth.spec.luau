@@ -26,6 +26,18 @@ return function(t: any)
 		end
 	end)
 
+	t.test("a rebirth takes its cash or its trophies, rising each time", function()
+		local row = ROWS[1]
+		expect.truthy(Rebirth.canPay(row, "Cash", row.cash, 0))
+		expect.falsy(Rebirth.canPay(row, "Cash", row.cash - 1, row.trophies))
+		expect.truthy(Rebirth.canPay(row, "Trophies", 0, row.trophies))
+		expect.falsy(Rebirth.canPay(row, "Trophies", row.cash, row.trophies - 1))
+		expect.equal(row.trophies, Config.Trophies.FirstCost)
+		for index = 2, #ROWS do
+			expect.truthy(ROWS[index].trophies > ROWS[index - 1].trophies)
+		end
+	end)
+
 	t.test("slots add up and stay", function()
 		expect.equal(Rebirth.slotBonus(0, ROWS), 0)
 		expect.equal(Rebirth.slotBonus(1, ROWS), 2)

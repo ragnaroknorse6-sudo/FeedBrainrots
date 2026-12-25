@@ -59,6 +59,7 @@ local Config = {
 	Passes = require(script.Passes),
 	Boosts = require(script.Boosts),
 	Offers = require(script.Offers),
+	Trophies = require(script.Trophies),
 	Prices = require(script.Prices),
 	Pricing = require(script.Pricing),
 	Shop = require(script.Shop),

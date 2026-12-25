@@ -8,6 +8,7 @@
 --
 -- Commands (DebugCommand payload { cmd: string, args: { any } }):
 --   GiveCash    { amount: number }   adds cash through DataService
+--   GiveTrophies { amount: number }  adds trophies through DataService
 --   ForceRarity { rarity: RarityId } next bubble (BubbleService) uses this rarity
 --   UpgradeSlots {}                  buys the next slot upgrade (real price)
 --   GiveCreature { creatureId }      adds a level-1 creature to a free slot, or the stash
@@ -122,6 +123,13 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 			and amount > 0
 			and amount <= GAMEPLAY.DebugMaxGiveCash
 	end,
+	GiveTrophies = function(args)
+		local amount = args[1]
+		return #args == 1
+			and isFiniteNumber(amount)
+			and amount > 0
+			and amount <= Config.Trophies.DebugMaxGive
+	end,
 	ForceRarity = function(args)
 		local rarity = args[1]
 		return #args == 1 and typeof(rarity) == "string" and Config.Rarities[rarity :: any] ~= nil
@@ -232,6 +240,9 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		if DataService.addCash(player, amount) then
 			print(`[DebugService] {player.Name} +{amount} cash`)
 		end
+	elseif cmd == "GiveTrophies" then
+		DataService.addTrophies(player, args[1] :: number)
+		print(`[DebugService] {player.Name} +{args[1]} trophies`)
 	elseif cmd == "ForceRarity" then
 		forcedRarity = args[1] :: RarityId
 		print(`[DebugService] {player.Name} forced next bubble rarity: {forcedRarity}`)

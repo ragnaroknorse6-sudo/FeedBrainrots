@@ -1,7 +1,8 @@
 --!strict
 -- The rebirth panel (step 2.13b): the jobs of the open chapter, what you gain
--- and lose, the price, and a button that needs a second tap. It only sends the
--- intent; the server counts the jobs, checks the cash and does the rebirth.
+-- and lose, the prices, and a button for each way to pay (cash or trophies) that
+-- needs a second tap. It only sends the
+-- intent; the server counts the jobs, checks the payment and does the rebirth.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,7 +31,7 @@ local MasteryController = require(script.Parent.MasteryController)
 local RebirthController = {}
 
 local panel: Panel.Panel
-local confirm: Button.Button
+local payButtons: { [Types.RebirthPay]: Button.Button } = {}
 local hudButton: Menu.Entry
 local header: TextLabel
 local jobsTitle: TextLabel
@@ -40,10 +41,15 @@ local loseList: TextLabel
 local gainList: TextLabel
 local creatureCount = 0
 local sureUntil = 0
+local surePay: Types.RebirthPay? = nil -- the button tapped once
 
 local function attribute(name: string): number
 	local value = Players.LocalPlayer:GetAttribute(name)
 	return if typeof(value) == "number" then value else 0
+end
+
+local function canPay(row: Types.RebirthDef, pay: Types.RebirthPay): boolean
+	return Rebirth.canPay(row, pay, attribute("Cash"), attribute(Config.Trophies.Attribute))
 end
 
 local function multAt(rebirths: number): number
@@ -121,7 +127,7 @@ local function refreshHud()
 	end
 	local done, total = RebirthJobs.count(chapters, progress)
 	hudButton:SetNote(`{done}/{total}`)
-	hudButton:SetDot(done == total and attribute("Cash") >= row.cash)
+	hudButton:SetDot(done == total and (canPay(row, "Cash") or canPay(row, "Trophies")))
 	local open = RebirthJobs.current(chapters, progress)
 	for _, job in if open then chapters[open].jobs else {} do
 		if job.type == "Visit" and job.tag and not RebirthJobs.isDone(job, progress) then
@@ -143,32 +149,44 @@ local function refresh()
 		for _, jobRow in jobRows do
 			jobRow.frame.Visible = false
 		end
-		confirm.Instance.Visible = false
+		for _, button in payButtons do
+			button.Instance.Visible = false
+		end
 		return
 	end
-	local cash = attribute("Cash")
-	header.Text =
-		`Rebirth {rebirths + 1}: ${Format.abbreviate(cash)} / ${Format.abbreviate(row.cash)}`
+	header.Text = string.format(
+		LOOK.HeaderText,
+		rebirths + 1,
+		Format.abbreviate(attribute("Cash")),
+		Format.abbreviate(row.cash),
+		attribute(Config.Trophies.Attribute),
+		row.trophies
+	)
 	loseList.Text = loseLines()
 	gainList.Text = gainLines(row, rebirths)
 	local jobsDone = refreshJobs(Config.RebirthJobs[rebirths + 1])
-	confirm:SetEnabled(jobsDone and cash >= row.cash)
-	confirm:SetText(
-		if not jobsDone
-			then LOOK.NeedJobsText
-			elseif cash < row.cash then LOOK.NeedCashText
-			elseif os.clock() < sureUntil then LOOK.SureText
-			else LOOK.ConfirmText
-	)
+	for pay, button in payButtons do
+		local enough = canPay(row, pay)
+		local price = if pay == "Cash" then Format.abbreviate(row.cash) else tostring(row.trophies)
+		button:SetEnabled(jobsDone and enough)
+		button:SetText(
+			if not jobsDone
+				then LOOK.NeedJobsText
+				elseif not enough then LOOK.NeedText[pay]
+				elseif surePay == pay and os.clock() < sureUntil then LOOK.SureText
+				else string.format(LOOK.PayText[pay], price)
+		)
+	end
 end
 
-local function onConfirm()
-	if os.clock() < sureUntil then
+local function onConfirm(pay: Types.RebirthPay)
+	if surePay == pay and os.clock() < sureUntil then
 		sureUntil = 0
-		Net.send("Rebirth", { from = attribute("Rebirths") })
+		Net.send("Rebirth", { from = attribute("Rebirths"), pay = pay })
 		panel:Close()
 		return
 	end
+	surePay = pay
 	sureUntil = os.clock() + LOOK.SureSeconds
 	refresh()
 	task.delay(LOOK.SureSeconds, refresh)
@@ -273,20 +291,22 @@ local function build()
 		THEME.Colors.TextDark
 	)
 	keep.TextWrapped = true
-	keep.Text = LOOK.KeepText
+	keep.Text = `{LOOK.KeepText}\n{LOOK.EarnText}`
 
-	confirm = Button.new({
-		Text = LOOK.ConfirmText,
-		Color = LOOK.ButtonColor,
-		Size = UDim2.new(0, LOOK.ConfirmSize.X, ROWS.ConfirmHeight, 0),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		OnClick = onConfirm,
-		Parent = panel.Content,
-	})
-	local confirmLimit = Instance.new("UISizeConstraint")
-	confirmLimit.MaxSize = LOOK.ConfirmSize
-	confirmLimit.Parent = confirm.Instance
+	for index, pay in { "Cash", "Trophies" } :: { Types.RebirthPay } do
+		payButtons[pay] = Button.new({
+			Text = "",
+			Color = if pay == "Cash" then LOOK.ButtonColor else LOOK.TrophyColor,
+			Size = UDim2.fromScale(ROWS.PayWidth, ROWS.ConfirmHeight),
+			MaxHeight = LOOK.ConfirmSize.Y,
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale((index - 1) * (ROWS.PayWidth + ROWS.PayGap), 1),
+			OnClick = function()
+				onConfirm(pay)
+			end,
+			Parent = panel.Content,
+		})
+	end
 
 	Button.new({
 		Text = Config.Mastery.Panel.OpenText,
@@ -322,10 +342,10 @@ function RebirthController.start()
 		end
 	end)
 	local player = Players.LocalPlayer
-	for _, name in { "Cash", "Rebirths", Config.Speed.TierAttribute } do
+	for _, name in { "Cash", "Rebirths", Config.Speed.TierAttribute, Config.Trophies.Attribute } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
-	for _, name in { "Cash", "Rebirths" } do
+	for _, name in { "Cash", "Rebirths", Config.Trophies.Attribute } do
 		player:GetAttributeChangedSignal(name):Connect(refreshHud)
 	end
 	task.spawn(JobMarkers.run)
