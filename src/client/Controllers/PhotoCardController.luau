@@ -117,7 +117,7 @@ local function takeDown(player: Player)
 	end
 end
 
-local function onShow(userId: number, creatureId: string, mutation: string?)
+local function onShow(userId: number, creatureId: string, mutation: string?, level: number?)
 	local player = Players:GetPlayerByUserId(userId)
 	local character = if player then player.Character else nil
 	local head = if character then character:FindFirstChild("Head") else nil
@@ -141,6 +141,7 @@ local function onShow(userId: number, creatureId: string, mutation: string?)
 	scale.Parent = holder
 	local card = PhotoCard.new(holder, {
 		creatureId = creatureId,
+		level = level,
 		line = lineOf(creatureId, mutation, nil),
 		income = incomeText(creatureId, mutation),
 		owner = string.format(LOOK.OwnerText, player.DisplayName),
@@ -169,7 +170,8 @@ function PhotoCardController.start()
 			onShow(
 				payload.userId,
 				payload.creatureId,
-				if typeof(payload.mutation) == "string" then payload.mutation else nil
+				if typeof(payload.mutation) == "string" then payload.mutation else nil,
+				if typeof(payload.level) == "number" then payload.level else nil
 			)
 		end
 	end)

@@ -99,6 +99,11 @@ local function undress(model: Model)
 	end
 end
 
+-- Only creatures have a level.
+local function isEgg(model: Model): boolean
+	return model:GetAttribute(LEVEL) == nil
+end
+
 -- The model's row of FX.Strengths.
 local function strengthOf(model: Model): number
 	local level = model:GetAttribute(LEVEL)
@@ -127,6 +132,12 @@ local function addParticles(
 	emitter.Lifetime = FX.Lifetime
 	emitter.Acceleration = Vector3.yAxis * def.rise
 	emitter.Size = NumberSequence.new(def.size * strength.size, 0)
+	if isEgg(model) then
+		-- The shell is solid, so sparkles made inside it would not show.
+		emitter.ZOffset = root.Size.Magnitude / 2
+		emitter.Rate *= FX.Egg.ParticleRate
+		emitter.Size = NumberSequence.new(def.size * strength.size * FX.Egg.ParticleSize, 0)
+	end
 	emitter.Parent = root
 	trove:Add(emitter)
 	return emitter
@@ -171,10 +182,12 @@ local function dress(model: Model): Dressed?
 			textured = true
 		end
 	end
-	if textured then
+	local egg = isEgg(model)
+	if textured or egg then
 		local highlight = Instance.new("Highlight")
-		highlight.FillTransparency = FX.HighlightTransparency
-		highlight.OutlineTransparency = 1
+		highlight.FillTransparency = if textured then FX.HighlightTransparency else 1
+		highlight.OutlineTransparency = if egg then FX.Egg.OutlineTransparency else 1
+		highlight.OutlineColor = (Config.Collection.MutationColors :: any)[id]
 		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 		highlight.Parent = model
 		entry.trove:Add(highlight)

@@ -24,7 +24,7 @@
 --   ShowOffer   { moment }           shows that smart offer now
 --   FillPlots   { "ridge" | "all" }  dummy plots on the free sockets of your arena or all
 --   ClearPlots  {}                   empties the dummy plots
---   GiveCapsule { creatureId }       adds a capsule with that creature to the bag
+--   GiveCapsule { creatureId, mutation? }  adds a capsule with that creature to the bag
 --   PopNearest  {}                   pops the bubble nearest the player
 --   GiveWeapon  { weaponId }         gives a catalog weapon for free
 --   ForceMutation { mutationId }     the next level-up rolls this mutation
@@ -167,7 +167,14 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	end,
 	GiveCapsule = function(args)
 		local id = args[1]
-		return #args == 1 and typeof(id) == "string" and Config.Creatures[id] ~= nil
+		local mutation = args[2]
+		return #args <= 2
+			and typeof(id) == "string"
+			and Config.Creatures[id] ~= nil
+			and (
+				mutation == nil
+				or (typeof(mutation) == "string" and Config.Mutations[mutation] ~= nil)
+			)
 	end,
 	PopNearest = function(args)
 		return next(args) == nil
@@ -321,7 +328,11 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 		print(`[DebugService] {player.Name} {if ok then "got" else "already has"} {id}`)
 	elseif cmd == "GiveCapsule" then
 		local id = args[1] :: string
-		HatchService.addCapsule(player, { creatureId = id, rarity = Config.Creatures[id].rarity })
+		HatchService.addCapsule(player, {
+			creatureId = id,
+			rarity = Config.Creatures[id].rarity,
+			mutation = args[2] :: string?,
+		})
 		print(`[DebugService] {player.Name} got a capsule with {id}`)
 	elseif cmd == "PopNearest" then
 		DebugService.PopRequested:Fire(player)

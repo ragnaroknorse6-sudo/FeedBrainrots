@@ -64,16 +64,11 @@ local function hide()
 		:Play()
 end
 
-local function showModel(creatureId: string, look: any)
-	local folder = ReplicatedStorage:FindFirstChild(Config.Bubbles.CreatureModelsFolder)
-	local source = if folder
-		then folder:FindFirstChild(Config.Creatures[creatureId].modelName)
-		else nil
-	if source == nil or not source:IsA("Model") then
+local function showModel(creatureId: string, look: any, level: number)
+	local copy = CreatureVisuals.clonePicture(creatureId, level)
+	if copy == nil then
 		return
 	end
-	local copy = source:Clone()
-	CreatureVisuals.applyColours(copy, creatureId)
 	paint(copy, look)
 	copy.Parent = viewport
 	model = copy
@@ -87,7 +82,7 @@ local function showModel(creatureId: string, look: any)
 	end)
 end
 
-local function reveal(creatureId: string, mutation: string)
+local function reveal(creatureId: string, mutation: string, level: number)
 	local look = FX.Looks[mutation]
 	local def = Config.Creatures[creatureId]
 	if look == nil or def == nil then
@@ -96,7 +91,7 @@ local function reveal(creatureId: string, mutation: string)
 	hide()
 	use += 1
 	local mine = use
-	showModel(creatureId, look)
+	showModel(creatureId, look, level)
 	-- Baked textures ignore part colours, so tint the picture a little too.
 	viewport.ImageColor3 = Color3.new(1, 1, 1):Lerp(look.color, REVEAL.ImageTint)
 	title.Text = mutation:upper()
@@ -173,7 +168,11 @@ function MutationRevealController.start()
 			and typeof(payload.creatureId) == "string"
 			and typeof(payload.mutation) == "string"
 		then
-			reveal(payload.creatureId, payload.mutation)
+			reveal(
+				payload.creatureId,
+				payload.mutation,
+				if typeof(payload.level) == "number" then payload.level else 1
+			)
 		end
 	end)
 end

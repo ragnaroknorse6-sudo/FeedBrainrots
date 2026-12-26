@@ -118,8 +118,10 @@ and the egg's mutation look; for ST4 the glow, label, toast, Index dots and the
 stage on the creature card. A stage's model goes in `ServerStorage.Creatures`
 as `<modelName>_Stage1`, `_Stage2` or `_Stage3` (tested with a stand-in);
 without one the creature keeps its current model.
-Left: decoys, bubbles, Index pictures and duels still show the one model; the
-art kits; ST5; the two-player and phone checks.
+Every picture, reveal, photo card and decoy follows the stage too, and Index has
+Baby, Grown and Apex buttons for creatures that have stage models. A stage can
+also have a drawn picture: `Config.Pictures.Creatures["<modelName>_Stage2"]`.
+Left: duels show the one model (arena on hold); the art kits; ST5.
 
 | # | Step | Done when |
 |---|---|---|

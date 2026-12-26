@@ -60,7 +60,7 @@ local function refresh()
 		return
 	end
 	local def = Config.Creatures[record.id]
-	picture:Set(record.id)
+	picture:Set(record.id, record.level)
 	back.BackgroundColor3 =
 		Config.Rarities[def.rarity].color:Lerp(Color3.new(1, 1, 1), LOOK.BackBlend)
 	nameLabel.Text = string.format(LOOK.Text, string.upper(def.displayName), record.level)

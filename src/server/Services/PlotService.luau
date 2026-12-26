@@ -914,6 +914,7 @@ function PlotService.fuseCreatures(player: Player, uid: string): boolean
 	Net.fire(player, "Fx", {
 		kind = Config.MutationFx.Reveal.FxKind,
 		creatureId = kept.id,
+		level = kept.level,
 		mutation = mutation,
 	})
 	return true

@@ -125,7 +125,7 @@ All of these are guesses for now.
 ## Growth stages and 10 mutations (2026-12-25)
 - [ ] Stage models, as `<modelName>_Stage1` to `_Stage3` in `ServerStorage.Creatures`
 - [ ] Mutation kits (crystals, vines, plates); colours and particles stand in
-- [ ] Hatch a mutated egg by hand; stages with two players and on a phone
+- [ ] Stages on a real phone; another player seeing a shown photo card at its stage
 - [ ] Foods for the mutations that have none
 - [ ] Publish (needs the user's OK; shut down old servers, they can't load the new saves)
 - [ ] Look at the 36 power effects and 29 auras (built from code, never seen playing); DU7 has to play them. Replace with the user's own where wanted

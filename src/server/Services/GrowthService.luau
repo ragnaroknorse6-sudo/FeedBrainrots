@@ -77,6 +77,7 @@ local function rollMutation(
 	Net.fire(owner, "Fx", {
 		kind = Config.MutationFx.Reveal.FxKind,
 		creatureId = record.id,
+		level = record.level,
 		mutation = best,
 	})
 	if Config.MutationFx.Announce[best] then

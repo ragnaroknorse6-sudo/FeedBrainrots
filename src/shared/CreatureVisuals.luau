@@ -12,6 +12,7 @@
 -- TextureID so the colour shows. Parts that match nothing are untouched.
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(script.Parent.Config)
@@ -93,6 +94,26 @@ function CreatureVisuals.findModel(
 	end
 	local source = folder:FindFirstChild(def.modelName)
 	return if source and source:IsA("Model") then source else nil, false
+end
+
+-- A painted copy of that model for a picture, in the clients' shared folder.
+-- nil if the creature has no model. With `stagedOnly`, nil also if its stage has
+-- no model of its own.
+function CreatureVisuals.clonePicture(
+	creatureId: string,
+	level: number,
+	stagedOnly: boolean?
+): Model?
+	local folder = ReplicatedStorage:FindFirstChild(Config.Bubbles.CreatureModelsFolder)
+	local source, staged = CreatureVisuals.findModel(folder, creatureId, level)
+	if source == nil or (stagedOnly and not staged) then
+		return nil
+	end
+	local model = source:Clone()
+	if not staged then -- a stage's own model is made in its own colours
+		CreatureVisuals.applyColours(model, creatureId)
+	end
+	return model
 end
 
 -- The ScaleTo size of a creature model at a level, or nil for an unknown level.

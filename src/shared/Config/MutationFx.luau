@@ -36,6 +36,14 @@ return {
 		{ blend = 1, rate = 1.8, size = 1.4 },
 	} :: { Strength },
 
+	-- Eggs also get an outline in the mutation's colour, seen through the
+	-- incubator, and bigger sparkles drawn in front of the shell.
+	Egg = {
+		OutlineTransparency = 0,
+		ParticleSize = 3, -- times the size above
+		ParticleRate = 2, -- times the rate above
+	},
+
 	-- Particles and labels use the brighter Config.Collection.MutationColors.
 
 	Looks = {

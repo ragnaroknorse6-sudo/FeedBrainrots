@@ -62,6 +62,8 @@ return {
 		UnknownName = "???",
 		UnknownNote = "Not found yet",
 		NoModelText = "?",
+		StageButtonColor = "Blue", -- Baby, Grown, Apex under the preview
+		StageSelectedColor = "Yellow",
 		IncomeText = "%s\n$%s per second",
 		CardIncomeText = "$%s/s",
 		CardOwnedText = "$%s/s   x%d", -- with how many of it you have

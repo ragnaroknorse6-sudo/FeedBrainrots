@@ -47,6 +47,7 @@ function ShowcaseService.show(player: Player, uid: string): boolean
 		userId = player.UserId,
 		creatureId = record.id,
 		mutation = record.mutation,
+		level = record.level,
 	}
 	for _, other in Players:GetPlayers() do
 		local at = placeOf(other)

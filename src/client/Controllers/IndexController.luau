@@ -54,6 +54,7 @@ local previewDots: { Frame } = {}
 local cards: { [string]: Card } = {}
 local rows: { [string]: Row } = {}
 local selected: string? = nil
+local stageButtons: { Button.Button } = {} -- in the order of Config.Stages
 local modelsLoaded = false
 local discovered: { [string]: { [string]: boolean } } = {}
 local rewards: { [string]: boolean } = {}
@@ -146,22 +147,16 @@ local function aim(view: View, radians: number)
 	view.camera.CFrame = CFrame.lookAt(view.centre + direction * view.back, view.centre)
 end
 
-local function showModel(view: View, creatureId: string)
+local function showModel(view: View, creatureId: string, level: number)
 	if view.model then
 		view.model:Destroy()
 		view.model = nil
 	end
-	local folder = ReplicatedStorage:FindFirstChild(Config.Bubbles.CreatureModelsFolder)
-	local source = if folder
-		then folder:FindFirstChild(Config.Creatures[creatureId].modelName)
-		else nil
-	local hasModel = source ~= nil and source:IsA("Model")
-	view.missing.Visible = not hasModel
-	if source == nil or not source:IsA("Model") then
+	local model = CreatureVisuals.clonePicture(creatureId, level)
+	view.missing.Visible = model == nil
+	if model == nil then
 		return
 	end
-	local model = source:Clone()
-	CreatureVisuals.applyColours(model, creatureId)
 	model.Parent = view.frame
 	local box, size = model:GetBoundingBox()
 	view.model = model
@@ -238,10 +233,30 @@ local function refresh()
 	refreshPreview()
 end
 
+-- Shows one growth stage of the selected creature. The buttons are hidden while
+-- a creature has one model for all its stages.
+local function showStage(index: number)
+	local id = selected
+	if id == nil then
+		return
+	end
+	showModel(preview, id, Config.Stages[index].fromLevel)
+	local folder = ReplicatedStorage:FindFirstChild(Config.Bubbles.CreatureModelsFolder)
+	local any = false
+	for _, stage in Config.Stages do
+		local _, staged = CreatureVisuals.findModel(folder, id, stage.fromLevel)
+		any = any or staged
+	end
+	for order, button in stageButtons do
+		button.Instance.Visible = any
+		button:SetColor(if order == index then LOOK.StageSelectedColor else LOOK.StageButtonColor)
+	end
+end
+
 local function pick(id: string)
 	if selected ~= id then
 		selected = id
-		showModel(preview, id)
+		showStage(1)
 	end
 	refresh()
 end
@@ -364,7 +379,20 @@ local function buildPreview()
 	side.Position = UDim2.fromScale(1, 0)
 	side.Size = UDim2.fromScale(1 - LOOK.ListShare - 0.02, 1)
 	side.Parent = panel.Content
-	preview = makeView(side, UDim2.new(), UDim2.fromScale(1, 0.58))
+	preview = makeView(side, UDim2.new(), UDim2.fromScale(1, 0.49))
+	for index, stage in Config.Stages do
+		stageButtons[index] = Button.new({
+			Text = stage.name,
+			Color = LOOK.StageButtonColor,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale((index - 0.5) / #Config.Stages, 0.54),
+			Size = UDim2.fromScale(0.96 / #Config.Stages, 0.09),
+			OnClick = function()
+				showStage(index)
+			end,
+			Parent = side,
+		})
+	end
 	previewName =
 		text(side, UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.1), THEME.Colors.TextDark)
 	previewNote =

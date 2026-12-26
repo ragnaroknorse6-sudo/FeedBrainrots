@@ -195,14 +195,10 @@ local function showModel(creatureId: string)
 			child:Destroy()
 		end
 	end
-	local folder = ReplicatedStorage:FindFirstChild(Config.Bubbles.CreatureModelsFolder)
-	local def = Config.Creatures[creatureId]
-	local source = if folder and def then folder:FindFirstChild(def.modelName) else nil
-	if source == nil or not source:IsA("Model") then
+	local model = CreatureVisuals.clonePicture(creatureId, 1) -- hatches as a baby
+	if model == nil then
 		return
 	end
-	local model = source:Clone()
-	CreatureVisuals.applyColours(model, creatureId)
 	model.Parent = viewport
 	local box, size = model:GetBoundingBox()
 	local back = size.Magnitude / 2 / math.tan(math.rad(viewCamera.FieldOfView / 2))

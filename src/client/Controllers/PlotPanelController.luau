@@ -107,7 +107,7 @@ local function refresh()
 		local color = Config.Rarities[def.rarity].color
 		card.back.BackgroundColor3 = color:Lerp(COLORS.Card, LOOK.BackBlend)
 		card.border.Color = color
-		card.picture:Set(record.id)
+		card.picture:Set(record.id, record.level)
 		card.name.Text = def.displayName
 		card.level.Text = string.format(LOOK.LevelText, record.level)
 	end

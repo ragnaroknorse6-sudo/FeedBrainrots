@@ -15,6 +15,7 @@ local PAD = 12
 
 export type Facts = {
 	creatureId: string,
+	level: number?, -- for its growth stage; 1 if left out
 	line: string, -- under the name: rarity, mutation, odds
 	income: string,
 	owner: string,
@@ -44,7 +45,7 @@ function PhotoCard.new(parent: Instance, facts: Facts): Frame
 	)
 	stage.Position = UDim2.fromOffset(PAD, PAD)
 	Skin.texture(stage, inside, color)
-	CreaturePicture.new(stage):Set(facts.creatureId)
+	CreaturePicture.new(stage):Set(facts.creatureId, facts.level)
 
 	local function line(
 		y: number,

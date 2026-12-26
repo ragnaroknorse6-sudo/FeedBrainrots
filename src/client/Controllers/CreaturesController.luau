@@ -110,7 +110,7 @@ local function addRow(record: CreatureRecord, stashed: boolean, order: number)
 	back.AnchorPoint = Vector2.new(0, 0.5)
 	back.Position = UDim2.new(0, 8, 0.5, 0)
 	Skin.border(back, rarity, Config.UiTheme.Skin.ButtonThickness)
-	CreaturePicture.new(back):Set(record.id)
+	CreaturePicture.new(back):Set(record.id, record.level)
 	local left = LOOK.PictureSize + 20
 
 	local canFuse = mayFuse(record)
