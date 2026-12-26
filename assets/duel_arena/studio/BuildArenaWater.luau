@@ -1,7 +1,7 @@
 --!strict
 -- Real water for workspace.DuelArena: a terrain pool deep enough to swim in, falls and fountains
 -- that move, and the invisible zones that push players (ArenaWaterController). It removes the
--- modelled water. Run in Studio (Edit) after TrimArena; safe to run again.
+-- modelled water. Run in Studio (Edit) after SpreadArena; safe to run again.
 -- To undo: destroy DuelArena.LiveWater and ReplicatedStorage.PondData.DuelArena, empty the terrain, run PlaceArena.
 local TEX_FLOW = "rbxassetid://138598687635285"
 local DROP, MIST, RING =
@@ -12,8 +12,8 @@ local SHEET, STONE = Color3.fromRGB(40, 158, 196), Color3.fromRGB(214, 205, 190)
 local PULL = 35 -- studs per second each second, as on the waterpark's falls
 local BEAT = 0.4
 local SURFACE, BED, STEP = -3, -12, -4.5 -- from the arena's floor; steps to climb out by
-local MIDDLE = Vector3.new(0, 0, 2)
-local OUTER = 88
+local MIDDLE = Vector3.new(0, 0, 2.4)
+local OUTER = 105.5
 
 local arena = (workspace :: any).DuelArena
 local O: CFrame = arena:GetPivot()
@@ -44,7 +44,7 @@ end
 -- 1. The pool: the old wading floor goes down to a new bed, with a step round both edges.
 for _, c in arena.Collision:GetChildren() do
 	local at = O:ToObjectSpace(c.CFrame).Position
-	if c.Size.X > 170 and c.Size.X < 182 and math.abs(at.Z - 2) < 1 then
+	if c.Size.X > 170 and c.Size.X < 220 and math.abs(at.Z - 2) < 1 then
 		c.CFrame = O * CFrame.new(at.X, BED - c.Size.Y / 2, at.Z)
 	end
 end
@@ -65,7 +65,7 @@ inner.Shape = Enum.PartType.Cylinder
 for i = 1, 48 do
 	part(
 		"OuterStep",
-		Vector3.new(12.2, tall, 6),
+		Vector3.new(14.6, tall, 6),
 		O
 			* CFrame.new(MIDDLE)
 			* CFrame.Angles(0, (2 * math.pi) * i / 48, 0)
@@ -94,9 +94,17 @@ local function flood(at: Vector3, radius: number, low: number, surface: number)
 	end
 	terrain:WriteVoxels(region, 4, materials, shares)
 end
+-- the water of an earlier run goes first
+terrain:ReplaceMaterial(
+	Region3.new(O.Position - Vector3.new(210, 17, 210), O.Position + Vector3.new(210, 3, 210))
+		:ExpandToGrid(4),
+	4,
+	Enum.Material.Water,
+	Enum.Material.Air
+)
 flood(world(MIDDLE), OUTER, O.Y + BED, O.Y + SURFACE)
-for _, x in { 1, 8, 15 } do -- the small pool behind the mountain
-	flood(world(Vector3.new(x, 0, 156)), 9, O.Y - 11, O.Y - 7.4)
+for _, x in { 1, 9.5, 18 } do -- the small pool behind the mountain
+	flood(world(Vector3.new(x, 0, 187)), 11, O.Y - 13, O.Y - 8.9)
 end
 -- Swimming, splashes and the under-water view come from the ponds' own code.
 local data = (game:GetService("ReplicatedStorage") :: any).PondData
@@ -233,11 +241,11 @@ end
 -- 3. The falls: lip, foot (arena space), width
 for _, f in
 	{
-		{ Vector3.new(24.6, 24, 94), Vector3.new(24.6, SURFACE, 86), 13.5 },
-		{ Vector3.new(-24.6, 24, 94), Vector3.new(-24.6, SURFACE, 86), 13.5 },
-		{ Vector3.new(40, 41.8, 113), Vector3.new(40, 22.4, 107.5), 10 },
-		{ Vector3.new(-40, 41.8, 113), Vector3.new(-40, 22.4, 107.5), 10 },
-		{ Vector3.new(9, 30.6, 151), Vector3.new(9, -7.4, 159), 16 },
+		{ Vector3.new(29.5, 28.8, 112.8), Vector3.new(29.5, SURFACE, 103), 16.2 },
+		{ Vector3.new(-29.5, 28.8, 112.8), Vector3.new(-29.5, SURFACE, 103), 16.2 },
+		{ Vector3.new(48, 50.2, 135.6), Vector3.new(48, 26.9, 129), 12 },
+		{ Vector3.new(-48, 50.2, 135.6), Vector3.new(-48, 26.9, 129), 12 },
+		{ Vector3.new(10.8, 36.7, 181.2), Vector3.new(10.8, -8.9, 190.8), 19 },
 	} :: { { any } }
 do
 	local lip, foot, wide = f[1] :: Vector3, f[2] :: Vector3, f[3] :: number
@@ -290,15 +298,21 @@ do
 	sound.Parent = part("FallSound", Vector3.one, CFrame.new(world(foot)), false)
 end
 
--- 4. Fountains: a column and a crown of arcs, thrown up and pulled down again.
+-- 4. Fountains, in the ring of water between the floor and the stands: a column and a crown of arcs, thrown up and pulled down again.
 for _, f in
 	{
-		{ "DUEL_JET_POOL_1", Vector3.new(36.6, SURFACE, 75.5), 14, 3 },
-		{ "DUEL_JET_POOL_2", Vector3.new(-36.6, SURFACE, 75.5), 14, 3 },
+		{ Vector3.new(50, SURFACE, 81), 18, 5 },
+		{ Vector3.new(-50, SURFACE, 81), 18, 5 },
+		{ Vector3.new(87, SURFACE, 35), 14, 4.5 },
+		{ Vector3.new(-87, SURFACE, 35), 14, 4.5 },
+		{ Vector3.new(87, SURFACE, -31), 14, 4.5 },
+		{ Vector3.new(-87, SURFACE, -31), 14, 4.5 },
+		{ Vector3.new(30, SURFACE, -86), 14, 4.5 },
+		{ Vector3.new(-30, SURFACE, -86), 14, 4.5 },
 	} :: { { any } }
 do
-	local at = world(f[2])
-	local height, reach = f[3] :: number, f[4] :: number
+	local at = world(f[1])
+	local height, reach = f[2] :: number, f[3] :: number
 	local rise = math.sqrt(2 * PULL * height)
 	local hold = part("Fountain", Vector3.new(1.4, 0.2, 1.4), CFrame.new(at), false)
 
@@ -349,7 +363,7 @@ do
 		Size = NumberSequence.new(0.5, 0.2),
 		Transparency = NumberSequence.new(0.1, 0.6),
 	})
-	landing(at + Vector3.yAxis * 0.2, reach * 2, reach * 2, 0.7, f[1]:find("POOL") ~= nil)
+	landing(at + Vector3.yAxis * 0.2, reach * 2, reach * 2, 0.9, true)
 	zone(
 		Vector3.new(5, height + 4, 5),
 		CFrame.new(at + Vector3.yAxis * (height / 2)),

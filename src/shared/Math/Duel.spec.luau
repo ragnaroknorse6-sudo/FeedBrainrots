@@ -76,6 +76,9 @@ return function(t: any)
 		for _, power in POWERS do
 			expect.truthy(power.power > 0 or power.effect ~= nil)
 			expect.equal(power.effect == "Boost", power.stat ~= nil)
+			-- It lands before the next move can start.
+			local seconds = Duel.hitSeconds(power)
+			expect.truthy(seconds > 0 and seconds < DUEL.Solo.MoveSeconds)
 		end
 	end)
 

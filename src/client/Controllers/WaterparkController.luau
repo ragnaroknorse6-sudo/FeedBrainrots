@@ -567,7 +567,7 @@ local function carryPlayer()
 			+ Vector3.new(0, (Config.SwimLift + wave * Config.SwimBob) * near, 0)
 	else
 		local falling = Flow.fall(place)
-		local along, pace, side = Flow.slide(place)
+		local along, pace, aim = Flow.slide(place)
 		-- sitting, a body keeps its speed; standing, its own air control would stop it
 		ride(human, along ~= nil or (falling ~= nil and velocity.Y < -Config.FallCarry))
 		if falling then
@@ -582,8 +582,13 @@ local function carryPlayer()
 			) * Config.FallGrip
 		elseif along and riding then
 			local gain = pace - velocity:Dot(along)
-			go = along * gain * (if gain > 0 then Config.SlideGrip else Config.SlideBrake)
-				+ side * Config.SlideGather
+			go = ((aim - place).Unit * pace - velocity) * Config.SlideGrip
+			if gain < 0 then
+				go += along * gain * (Config.SlideBrake - Config.SlideGrip)
+			end
+			if velocity.Magnitude < Config.SlideStuck then
+				go += Vector3.new(0, Config.SlideLift * Config.SlideGrip, 0)
+			end
 		end
 	end
 	local pushing = go * rootPart.AssemblyMass

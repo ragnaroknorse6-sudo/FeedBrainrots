@@ -4,6 +4,9 @@
 -- Shared.Math.Duel. It knows no players, remotes or models, and every call
 -- takes `now` (seconds), so tests can run a whole match at once.
 --
+-- A power lands a moment after the button, when its animation strikes. It is
+-- lost if its creature faints first, and hits whoever is in by then.
+--
 --   local battle = Battle.new(teamA, teamB, event, now, seconds)
 --   battle:act("A", { kind = "Power", index = 1 }, now) -- true if it happened
 --   battle:step(now) -- "A", "B" or "Draw" once it is over
@@ -33,8 +36,11 @@ local HEAL = DUEL.Effects.Heal
 local Battle = {}
 Battle.__index = Battle
 
+type Hit = { at: number, side: SideId, fighter: Fighter, power: Types.PowerDef }
+
 type Data = {
 	sides: { [SideId]: Side },
+	hits: { Hit }, -- on their way, the next one first
 	event: string?, -- the weather, fixed for the match
 	endsAt: number,
 	outcome: Duel.Result?,
@@ -60,6 +66,7 @@ function Battle.new(
 	assert(#a > 0 and #b > 0, "[Battle] both sides need a creature")
 	return setmetatable({
 		sides = { A = newSide(a, now), B = newSide(b, now) } :: { [SideId]: Side },
+		hits = {} :: { Hit },
 		event = event,
 		endsAt = now + (seconds or SOLO.Seconds),
 		outcome = nil :: Duel.Result?,
@@ -103,21 +110,40 @@ local function settle(self: Battle, timeUp: boolean): Duel.Result?
 	return self.outcome
 end
 
--- Brings the battle up to `now`: burns, fainting, the time limit. Returns the
--- result once there is one. Nothing changes after that.
+local function burn(self: Battle, now: number)
+	for _, side in self.sides do
+		for _, fighter in side.fighters do
+			if Duel.tick(fighter, now) > 0 and fighter.hp <= 0 then
+				self.version += 1
+			end
+		end
+	end
+end
+
+-- Brings the battle up to `now`: hits that land, burns, fainting, the time
+-- limit. Returns the result once there is one. Nothing changes after that.
 function Battle.step(self: Battle, now: number): Duel.Result?
 	if self.outcome then
 		return self.outcome
 	end
 	local timeUp = now >= self.endsAt
 	local at = math.min(now, self.endsAt)
-	for _, side in self.sides do
-		for _, fighter in side.fighters do
-			if Duel.tick(fighter, at) > 0 and fighter.hp <= 0 then
-				self.version += 1
+	while self.hits[1] and self.hits[1].at <= at do
+		local hit = table.remove(self.hits, 1) :: Hit
+		burn(self, hit.at)
+		if settle(self, false) then
+			return self.outcome
+		end
+		if hit.fighter.hp > 0 then
+			local target = self:fighter(Battle.enemy(hit.side))
+			Duel.usePower(hit.power, hit.fighter, target, self.event, hit.at)
+			self.version += 1
+			if settle(self, false) then
+				return self.outcome
 			end
 		end
 	end
+	burn(self, at)
 	return settle(self, timeUp)
 end
 
@@ -155,6 +181,14 @@ function Battle.canSwap(self: Battle, sideId: SideId, index: number, now: number
 		and not Duel.isStunned(side.fighters[side.active], now)
 end
 
+local function send(self: Battle, hit: Hit)
+	local index = 1
+	while self.hits[index] and self.hits[index].at <= hit.at do
+		index += 1
+	end
+	table.insert(self.hits, index, hit)
+end
+
 -- One move of a side. False, with nothing changed, if the rules forbid it.
 function Battle.act(self: Battle, sideId: SideId, command: Command, now: number): boolean
 	if self:step(now) then
@@ -175,11 +209,15 @@ function Battle.act(self: Battle, sideId: SideId, command: Command, now: number)
 		local fighter = side.fighters[side.active]
 		local power = Config.Powers[fighter.powers[index]]
 		side.readyAt[side.active][index] = now + power.cooldown
-		Duel.usePower(power, fighter, self:fighter(Battle.enemy(sideId)), self.event, now)
+		send(self, {
+			at = now + Duel.hitSeconds(power),
+			side = sideId,
+			fighter = fighter,
+			power = power,
+		})
 	end
 	side.lockUntil = now + SOLO.MoveSeconds
 	self.version += 1
-	settle(self, false)
 	return true
 end
 

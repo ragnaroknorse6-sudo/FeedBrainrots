@@ -84,6 +84,7 @@ local Config = {
 	Star = require(script.Star),
 	Orders = require(script.Orders),
 	Rush = require(script.Rush),
+	Hype = require(script.Hype),
 	Wanted = require(script.Wanted),
 	Merchant = require(script.Merchant),
 	Events = require(script.Events),
@@ -124,6 +125,7 @@ local Config = {
 	Map = require(script.Map),
 	UiFx = require(script.UiFx),
 	UiTheme = require(script.UiTheme),
+	UiStyles = require(script.UiStyles),
 	UiAssets = require(script.UiAssets),
 }
 

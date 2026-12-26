@@ -24,6 +24,11 @@ for _, key in SETTINGS.Hud do
 	known[key] = true
 end
 
+local styles: { [string]: boolean } = {}
+for _, style in Config.UiStyles.List do
+	styles[style.id] = true
+end
+
 function SettingsService.init()
 	Net.on("SetSetting", {
 		rate = SETTINGS.Rate,
@@ -33,9 +38,12 @@ function SettingsService.init()
 				return false
 			end
 			local key, value = (payload :: any).key, (payload :: any).value
+			if key == Config.UiStyles.Key then
+				return typeof(value) == "string" and styles[value] == true
+			end
 			return typeof(key) == "string" and known[key] == true and typeof(value) == "boolean"
 		end,
-	}, function(player: Player, payload: { key: string, value: boolean })
+	}, function(player: Player, payload: { key: string, value: boolean | string })
 		if DataService.setSetting(player, payload.key, payload.value) then
 			StateService.markDirty(player, "settings")
 		end

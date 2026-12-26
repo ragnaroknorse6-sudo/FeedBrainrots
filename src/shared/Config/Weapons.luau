@@ -82,7 +82,7 @@ return {
 
 	-- Draw meter, above the hotbar.
 	DrawHud = {
-		Above = 18, -- px over the item bar
+		Above = 36, -- px over the item bar and the hype bar
 		Size = UDim2.fromOffset(180, 10),
 		Back = Color3.fromRGB(47, 82, 108),
 		Fill = Color3.fromRGB(143, 208, 238),

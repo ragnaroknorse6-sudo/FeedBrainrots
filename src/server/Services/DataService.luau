@@ -789,9 +789,9 @@ end
 
 -- Settings and codes (4.7) -----------------------------------------------------
 
-function DataService.setSetting(player: Player, key: string, value: boolean): boolean
+function DataService.setSetting(player: Player, key: string, value: boolean | string): boolean
 	local data = DataService.getData(player)
-	if data == nil or typeof((data.settings :: any)[key]) ~= "boolean" then
+	if data == nil or typeof((data.settings :: any)[key]) ~= typeof(value) then
 		return false
 	end
 	(data.settings :: any)[key] = value

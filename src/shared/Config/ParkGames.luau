@@ -54,7 +54,7 @@ local Games: { Types.ParkGame } = {
 		spots = {
 			{ spots = { Vector3.new(137, 36, 70) }, radius = 10, dry = true },
 			-- the end of either slide
-			{ spots = { Vector3.new(102, 0, 50), Vector3.new(87, 0, 78) }, radius = 8 },
+			{ spots = { Vector3.new(104, 0, 35), Vector3.new(89, 0, 73) }, radius = 8 },
 		},
 		limits = { 20, 30, 60 },
 		help = "Up the tower, then down a slide!",

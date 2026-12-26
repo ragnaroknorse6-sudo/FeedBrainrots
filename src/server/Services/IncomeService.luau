@@ -18,6 +18,7 @@ local Teams = require(ReplicatedStorage.Shared.Math.Teams)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DataService = require(ServerScriptService.Server.Services.DataService)
+local HypeService = require(ServerScriptService.Server.Services.HypeService)
 local PlotService = require(ServerScriptService.Server.Services.PlotService)
 local QuestEvents = require(ServerScriptService.Server.Services.QuestEvents)
 local StateService = require(ServerScriptService.Server.Services.StateService)
@@ -114,13 +115,16 @@ local function tick()
 		if (data.boosts[INCOME.BoostKey] or 0) > os.time() then
 			perSec *= INCOME.BoostMult
 		end
+		perSec *= HypeService.incomeMult(player)
 		StateService.setCashPerSec(player, perSec)
 		local total = DataService.addPendingCash(player, perSec * INCOME.TickSeconds)
 		if data.passes.AutoCollect then
 			local now = os.clock()
 			if now - (autoCollectedAt[player] or 0) >= PASSES.AutoCollectSeconds then
 				autoCollectedAt[player] = now
-				if DataService.collectPendingCash(player) > 0 then
+				local amount = DataService.collectPendingCash(player)
+				if amount > 0 then
+					HypeService.collected(player, amount, true)
 					QuestEvents.report(player, "Collect", 1)
 				end
 				total = 0
@@ -140,6 +144,7 @@ local function collect(player: Player, plot: Model, pad: BasePart)
 		return
 	end
 	collectedAt[player] = now
+	amount += HypeService.collected(player, amount)
 	QuestEvents.report(player, "Collect", 1)
 	plot:SetAttribute(INCOME.PendingAttribute, 0)
 	Net.fire(player, "Fx", { kind = "Collect", amount = amount, position = pad.Position })

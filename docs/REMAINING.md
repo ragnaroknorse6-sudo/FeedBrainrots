@@ -94,6 +94,7 @@ All of these are guesses for now.
 - [ ] A real Robux purchase
 - [ ] Leaving and rejoining on a real save
 - [ ] Two players: fused creatures, trips, carts, waterpark slides, locked bases
+- [ ] New waterpark slides (2026-12-25) on a phone and with several players
 - [ ] The other 9 arena ponds, and the water with several players or on a phone
 - [ ] Kick, ban, unban, and the weekly reset
 - [ ] First rebirth timed with a real player
@@ -114,11 +115,12 @@ All of these are guesses for now.
 - [x] Import the reshaped open slides (`DUEL_OPEN_SLIDES.glb`), swap them in and ride-test them
 - [x] Lower stand aisles: last steps stop at the slide exits
 - [ ] Land on the arena island by jetpack in the live game (solid ground, pool floor are live since v422)
-- [ ] Arena water on a phone and with several players
+- [ ] Arena water on a phone and with several players (wider ring and 8 fountains since 2026-12-25, frame rate too)
 - [ ] Launch off both new arena pads, and look at the arena's map pin
 - [ ] Play a practice duel by hand from the debug panel, and tune its length (about 2 minutes against the dummy with level 1 creatures)
 - [ ] Test the island on a phone and with several players
 - [ ] Publish (needs the user's OK)
+- [ ] Duels by stage: matchmaking from hatching on, power by stage 1 to 3 (docs/DUEL_PLAN.md section 6). Waiting for the user to upload the stage models and mutation rules
 
 ## Growth stages and 10 mutations (2026-12-25)
 - [ ] Stage models, as `<modelName>_Stage1` to `_Stage3` in `ServerStorage.Creatures`
@@ -126,9 +128,16 @@ All of these are guesses for now.
 - [ ] Hatch a mutated egg by hand; stages with two players and on a phone
 - [ ] Foods for the mutations that have none
 - [ ] Publish (needs the user's OK; shut down old servers, they can't load the new saves)
+- [ ] Look at the 36 power effects and 29 auras (built from code, never seen playing); DU7 has to play them. Replace with the user's own where wanted
 
 ## Trophies (2026-12-25)
 - [ ] Time how many trophies a real hour of play gives, then set `Config.Trophies` (120 for the first rebirth is a guess)
 - [ ] Trophies for winning real duels: `TrophyService.award(player, "DuelWin")`, once matchmaking exists
 - [ ] See trophies come in from a real delivery, hatch and order; the rebirth window on a phone
 - [ ] Mutation battle boosts (health, attack, speed, cooldown): numbers from the user, built with the Duels session
+
+## UI styles and God Mode (2026-12-26)
+- Rejoin with a real save and see the chosen UI style come back; try the styles on a real phone.
+- Labels in the world (creature names, XP bars) keep the Classic look in every style.
+- God Mode numbers (`Config.Hype`) are placeholders; try the collect bonus in play.
+- Not in the game, only in the previews: egg smash, brain feed, and each draft's own HUD placement.

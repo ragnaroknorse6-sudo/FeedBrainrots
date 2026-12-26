@@ -27,6 +27,7 @@ local HUD = Config.Hud
 local PILL = HUD.Cash
 local COLORS = HUD.Colors
 local MONEY = Config.HudPanels.Money
+local HYPE = Config.Hype
 
 local CashController = {}
 
@@ -152,6 +153,25 @@ local function onCash()
 	end
 end
 
+-- God Mode (Config.Hype): the cash number turns rainbow while it runs.
+local function watchGodMode()
+	local player = Players.LocalPlayer
+	local rainbow = Instance.new("UIGradient")
+	rainbow.Color = HYPE.Hud.Rainbow
+	rainbow.Enabled = false
+	rainbow.Parent = amountLabel
+	local function update()
+		local ends = player:GetAttribute(HYPE.UntilAttribute)
+		local left = if typeof(ends) == "number" then ends - Workspace:GetServerTimeNow() else 0
+		rainbow.Enabled = left > 0
+		if left > 0 then
+			task.delay(left, update)
+		end
+	end
+	player:GetAttributeChangedSignal(HYPE.UntilAttribute):Connect(update)
+	update()
+end
+
 local function onRate()
 	local rate = Players.LocalPlayer:GetAttribute("CashPerSec")
 	if typeof(rate) == "number" then
@@ -262,6 +282,7 @@ function CashController.start()
 	local player = Players.LocalPlayer
 	buildCounter()
 	loadSound()
+	watchGodMode()
 	player:GetAttributeChangedSignal("Cash"):Connect(onCash)
 	player:GetAttributeChangedSignal("CashPerSec"):Connect(onRate)
 	onCash()

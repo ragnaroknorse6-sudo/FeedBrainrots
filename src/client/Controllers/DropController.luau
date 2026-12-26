@@ -230,6 +230,8 @@ local function fly(player: Player, character: Model, pad: Model?)
 		input = controls
 		controls:setEnabled(true)
 		humanoid.PlatformStand = true
+		-- No jumping in the air, and it hides Roblox's touch jump button.
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 		restoreCamera = widenCamera(humanoid)
 		table.insert(
 			connections,
@@ -278,6 +280,7 @@ local function fly(player: Player, character: Model, pad: Model?)
 				restoreCamera()
 			end
 			humanoid.PlatformStand = false
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
 			if character.Parent then
 				Net.send("Flight", "land")

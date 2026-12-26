@@ -105,8 +105,9 @@ function Flow.fall(place: Vector3): Vector3?
 	return nil
 end
 
--- Slides: the nearest piece of chute under a place. Gives the way the water runs, its speed, and the way back to the middle.
-type Piece = { from: Vector3, along: Vector3, length: number, speed: number }
+-- Slides: the nearest piece of chute under a place. Gives the way the water runs, its speed, and the
+-- place a rider heads for: past this piece, so they are steered through the bends.
+type Piece = { from: Vector3, along: Vector3, length: number, speed: number, aim: Vector3 }
 local pieces: { Piece } = {}
 local slideLow, slideHigh = Vector3.one * math.huge, -Vector3.one * math.huge
 for _, path in Config.Slides do
@@ -121,6 +122,7 @@ for _, path in Config.Slides do
 				math.sqrt(Config.SlideStart ^ 2 + 2 * Config.SlidePull * drop),
 				Config.SlideTop
 			),
+			aim = path[math.min(i + 2, #path)] + gap.Unit + Vector3.yAxis * Config.SlideSeat,
 		})
 		slideLow, slideHigh = slideLow:Min(path[i]), slideHigh:Max(path[i])
 	end
@@ -132,7 +134,7 @@ function Flow.slide(place: Vector3): (Vector3?, number, Vector3)
 	if off:Max(slideLow) ~= off or off:Min(slideHigh) ~= off then
 		return nil, 0, Vector3.zero
 	end
-	local best, found, side = Config.SlideReach ^ 2, nil :: Piece?, Vector3.zero
+	local best, found = Config.SlideReach ^ 2, nil :: Piece?
 	for _, piece in pieces do
 		local gap = off - piece.from
 		local t = math.clamp(gap:Dot(piece.along), 0, piece.length)
@@ -140,14 +142,14 @@ function Flow.slide(place: Vector3): (Vector3?, number, Vector3)
 		if away.Y > -1 and away.Y < Config.SlideHead then
 			local flat = away.X * away.X + away.Z * away.Z
 			if flat < best then
-				best, found, side = flat, piece, Vector3.new(-away.X, 0, -away.Z)
+				best, found = flat, piece
 			end
 		end
 	end
 	if not found then
 		return nil, 0, Vector3.zero
 	end
-	return found.along, found.speed, side
+	return found.along, found.speed, ORIGIN + found.aim
 end
 
 -- Studs per second at a place. It dies out before the island's edge, so nobody drifts off by standing still.

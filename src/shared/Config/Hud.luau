@@ -293,6 +293,7 @@ return {
 		Columns = 6,
 		Rows = 3,
 		SwitchWidth = 262,
+		StyleHeight = 46, -- the UI style button above the switches
 		SwitchRow = 37,
 		PhoneSwitchRow = 58, -- big enough to tap; the list scrolls
 		SwitchGap = 8,

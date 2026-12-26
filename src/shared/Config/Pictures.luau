@@ -6,6 +6,8 @@ return {
 	-- By icon name or item id (UI/Icon). An icon with no picture uses the sheets.
 	Items = {
 		pin = 112131617591962,
+		chute = 85004414838281,
+		glide = 120385843243279,
 		blaster = 93677738562040,
 		bow = 132951912137271,
 		jet = 80899673769736,

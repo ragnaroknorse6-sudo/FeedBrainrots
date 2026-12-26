@@ -85,9 +85,42 @@ return function(t: any)
 			fighter.hp = 1
 			expect.equal(battle.sides.B.active, i)
 			expect.truthy(battle:act("A", BASIC, START + i))
+			battle:step(START + i + 0.5)
 		end
 		expect.equal(battle:step(START + 4), "A")
 		expect.falsy(battle:act("A", BASIC, START + 5))
+	end)
+
+	t.test("a power lands when its animation strikes", function()
+		local battle = new()
+		local target = battle.sides.B.fighters[1]
+		local lands = START + Duel.hitSeconds(Config.Powers.FlameBurst)
+		expect.truthy(battle:act("A", FIRST, START))
+		battle:step(lands - 0.01)
+		expect.equal(target.hp, target.maxHp)
+		battle:step(lands)
+		expect.truthy(target.hp < target.maxHp)
+	end)
+
+	t.test("a creature that faints first loses its hit", function()
+		local battle = new()
+		local target = battle.sides.B.fighters[1]
+		battle.sides.A.fighters[1].hp = 1
+		expect.truthy(battle:act("B", BASIC, START))
+		expect.truthy(battle:act("A", FIRST, START + 0.01))
+		battle:step(START + 1)
+		expect.equal(target.hp, target.maxHp)
+		expect.equal(battle.sides.A.active, 2)
+	end)
+
+	t.test("a hit lands on whoever is in by then", function()
+		local battle = new()
+		local side = battle.sides.B
+		expect.truthy(battle:act("A", FIRST, START))
+		expect.truthy(battle:act("B", swap(2), START + 0.1))
+		battle:step(START + 1)
+		expect.equal(side.fighters[1].hp, side.fighters[1].maxHp)
+		expect.truthy(side.fighters[2].hp < side.fighters[2].maxHp)
 	end)
 
 	t.test("time up: more HP wins, equal is a draw", function()

@@ -1,0 +1,20 @@
+/* Draft 5. On top of draft 4: hype meter, god mode, beams, egg smash, brain feed. */
+#jack .c{--z:104px}#goal{top:172px}#jack .rays{width:820px;height:820px;margin-left:-410px;top:-340px}
+.gt{filter:drop-shadow(0 .05em 0 #7a3500) drop-shadow(0 .05em 0 #000) drop-shadow(0 0 .28em rgba(255,178,0,.9))}
+.hg .ic{--s:112px!important}.col8.r .ic{--s:128px!important}.col8.l{grid-template-columns:112px 112px;gap:8px}
+#hype{position:relative;width:560px;height:46px;border-radius:23px;border:4px solid var(--o);background:#1c0531;box-shadow:0 0 0 4px #ff4fd8,0 0 30px rgba(255,79,216,.75);overflow:hidden}#hype i{position:absolute;inset:0;transform-origin:0 0;transform:scaleX(var(--h));transition:transform .3s var(--ease);background:linear-gradient(90deg,#8b2bff,#ff2fb0 45%,#ff9d00 80%,#fff27a)}#hype .gt{position:absolute;left:18px;top:7px;--z:25px}#hype .gt+.gt{left:auto;right:18px}
+@keyframes flow{to{background-position:200% 0}}
+.god #hype{box-shadow:0 0 0 4px #fff27a,0 0 60px rgba(255,214,64,1)}.god #hype i{background:linear-gradient(90deg,#ffd23a,#ff5ac8,#6fe0ff,#7dff5c,#ffd23a) 0 0/200% 100%;animation:flow 6s linear infinite}
+#aura{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;box-shadow:inset 0 0 0 10px #ffd23a,inset 0 0 170px 30px rgba(255,190,0,.75);background:radial-gradient(transparent 45%,rgba(255,170,0,.28))}.god #aura{opacity:1}
+.god #jack .c:after,.god #bar{background-image:linear-gradient(100deg,#fff27a,#ff8a00 22%,#ff5ac8 42%,#7be4ff 62%,#8dff74 80%,#fff27a);background-size:300% 100%;animation:flow 9s linear infinite}
+.beam{position:absolute;left:50%;bottom:0;width:150px;height:520px;margin-left:-75px;background:linear-gradient(to top,var(--b),transparent);-webkit-mask:linear-gradient(90deg,transparent,#000 35% 65%,transparent);mask:linear-gradient(90deg,transparent,#000 35% 65%,transparent);opacity:.75;animation:beam 4s ease-in-out infinite;pointer-events:none}@keyframes beam{50%{opacity:.5;transform:scaleX(.82)}}
+#feed{position:absolute;right:20px;top:216px;width:262px;height:158px;border-radius:22px;border:4px solid #ffd23a;box-shadow:0 0 0 4px var(--o),0 0 26px rgba(255,190,0,.7);cursor:pointer}
+#egg{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);display:grid;justify-items:center;z-index:4}#egg .rays{width:900px;height:900px;left:50%;top:50%;margin:-450px}#egg svg{position:relative;filter:drop-shadow(0 0 40px rgba(255,214,64,.95));transition:transform .2s var(--ease)}#egg.hit svg{animation:wob .45s var(--ease)}@keyframes wob{25%{transform:rotate(-9deg)}65%{transform:rotate(7deg)}}
+#win .ws{display:flex}#win.on .ws .gt{animation:slam .42s var(--ease) both}#win .pal{height:330px;width:330px;filter:drop-shadow(0 0 40px rgba(255,214,64,1));margin-bottom:-24px}#win.on .pal{animation:slam .5s .1s var(--ease) both}#win .v{--z:150px}#win .v.long{--z:84px}
+@keyframes thud{20%{transform:translate(-7px,5px)}45%{transform:translate(5px,-4px)}70%{transform:translate(-3px,2px)}}#win.on.th>*{animation-delay:0s}
+.calm #aura{transition:none}
+
+.phone #jack .c{--z:48px}.phone #goal{top:76px}.phone .hg .ic{--s:58px!important}.phone .col8.l{grid-template-columns:repeat(3,62px)}
+.phone #hype{width:290px;height:26px;border-width:3px;box-shadow:0 0 0 3px #ff4fd8,0 0 14px rgba(255,79,216,.7)}.phone #hype .gt{--z:14px;top:3px}.phone #feed{display:none}.phone .beam{width:80px;height:240px;margin-left:-40px}.phone #egg .rays{width:520px;height:520px;margin:-260px}.phone #win .pal{width:150px;height:150px;margin-bottom:-12px}.phone #win .v{--z:70px}.phone #win .v.long{--z:44px}.phone #aura{box-shadow:inset 0 0 0 5px #ffd23a,inset 0 0 80px 10px rgba(255,190,0,.7)}
+#low{z-index:2}#egg~*{z-index:auto}.phone #ban{top:74px}.s-Carry.phone #goal,.s-Carry.phone #hype,.s-Hatch #goal,.isopen #hype{display:none}.s-Hatch #egg{top:50%}
+.s-Hatch #hype,.s-Hatch .two{visibility:hidden}.phone .say .bub>.gt:first-child{--z:12px!important}.phone.s-Base #goal{height:38px}

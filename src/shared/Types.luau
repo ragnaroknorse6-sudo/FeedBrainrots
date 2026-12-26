@@ -277,6 +277,7 @@ export type ElementId =
 	| "Cosmic"
 
 export type DuelStat = "atk" | "def"
+export type DuelClip = "Free" | "Melee" | "Ranged" | "AoE" -- the Ability_ animations
 export type DuelEffect = "Burn" | "Stun" | "Shield" | "Boost" | "Heal"
 
 -- One row of Config.Powers.
@@ -287,6 +288,7 @@ export type PowerDef = {
 	cooldown: number, -- seconds; 0 = no timer
 	effect: DuelEffect?,
 	stat: DuelStat?, -- Boost only
+	clip: DuelClip,
 }
 
 -- What a player's save remembers of duels (DU2).
@@ -517,6 +519,7 @@ export type Settings = {
 	-- Hatched creatures to sell at once on a full base (Config.Collection.AutoSell).
 	autoSellCommon: boolean,
 	autoSellUncommon: boolean,
+	uiStyle: string, -- Config.UiStyles.List id
 }
 
 -- A stashed creature sent away (Config.Expeditions).

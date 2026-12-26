@@ -42,7 +42,7 @@ Worked out from rarity order (Common 1 to Secret 7) and level (1 to 10), never s
 - `scale = (1 + 0.08 x (order - 1)) x (1 + 0.05 x (level - 1))`
 - HP = 600 x scale, attack = 100 x scale, defence = 100 x scale
 - `damage = power x attack / (attack + enemy defence) x element x weather`
-- Mutations give no battle bonus: they already give income.
+- Mutations give no battle bonus in the code today. That is due to change: see "Combat variants" in section 6.
 
 ### Elements
 15 elements, one per current creature. Each beats two and loses to two, so none is best overall. Beating is 1.25x, being beaten is 0.8x, anything else (including the same element) is 1x.
@@ -98,11 +98,13 @@ Each creature has the basic attack (power 30), its element's first power, and th
 
 | Effect | Rule |
 |---|---|
-| Burn | 2% max HP a second for 4 s, no stacking |
-| Stun | 1.5 s, then 6 s immune |
-| Shield | absorbs 15% max HP, 5 s |
-| Boost | +25% to one stat, 6 s |
-| Heal | 20% max HP, at most twice per creature per battle, all sources together |
+| Burn | 1.5% max HP a second for 4 s, no stacking |
+| Stun | 2 s, then 6 s immune |
+| Shield | absorbs 8% max HP, 5 s |
+| Boost | 2.5x one stat, 6 s (about +43% damage dealt or -43% taken between equals) |
+| Heal | 12% max HP, at most twice per creature per battle, all sources together |
+
+A power lands when its animation strikes, not when the button is pressed: frame 7 (Free), 8 (Melee), 10 (Ranged) or 11 (AoE) at 30 FPS, in `Config.Duel.Clips`. It is lost if its creature faints first, and hits whoever is in by then.
 
 The meal is fixed at the start of the match, so it cannot run out halfway.
 
@@ -150,7 +152,7 @@ Every element is helped by one event and hurt by one.
 | `EventService.current` | Weather |
 | `JetpackService`, launch pads, dash, weapons | Refused for fighters; nobody can fly into the locked zone |
 | `LeaderboardService` | Ranked board |
-| `PlayerSchema` | Version 16 since DU2, live since v409 (2026-12-24). DU10 needs version 17 |
+| `PlayerSchema` | Version 18 since trophies (2026-12-25, not published); 17 was the creature stages, 16 was DU2. DU10 takes the next free version, now 19: check `PlayerSchema.VERSION` first |
 
 New files:
 
@@ -183,7 +185,7 @@ One step at a time. [CC] is Claude Code; [FG] is yours.
 | DU3 (done 2026-12-24, on the real island) | [CC] | Grey-box floor, two podiums and stands on a new island, with tagged markers | You can walk to it and all markers are found |
 | DU4 (done 2026-12-24) | [CC] | `Battle`: 1v1 with 3 creatures, basic attack, powers, swap, timer. Started from the debug panel, with a dummy opponent | Win, loss, draw and timeout work; spamming the remote beats no cooldown |
 | DU5 | [CC] | `DuelZoneService`: lock, eject, keep fighters on podiums | Walking, pads, parachute and jetpack all fail to get in; stands stay open |
-| DU6 | [CC] | Quick match, challenge, 30 s selection, locking creatures, return and cleanup | Two players finish a match; leaving at any moment leaves nothing locked |
+| DU6 | [CC] | Quick match, challenge, 30 s selection, locking creatures, return and cleanup | Two players finish a match; leaving at any moment leaves nothing locked; a win pays trophies once (section 6), practice never does |
 | DUa | [CC] + [FG] | The real arena island from the picture, **in the main world** with the other islands, tall and bright enough to be seen from afar: split floor, pool, slides, stands, screen, cannons. You approve the look | It replaces the grey box, keeps the markers, and its outline shows from the hub and every base island, on low graphics too |
 | DU7 | [CC] | Battle HUD and selection screen for phone and PC, element icons and strong/weak arrows, simple effects and sounds | Buttons fit on a small phone |
 | DU8 | [CC] | Weather, meals, battle XP, rest time, results screen | Numbers match section 2 |
@@ -213,8 +215,29 @@ DUa comes right after matchmaking (DU6), as asked on 2026-12-24. Casual matches 
 - **Button mashing:** without movement, skill comes from timing, swaps and elements. If DU4 feels flat, a timed Dodge button is the first thing to try. It is not planned.
 - **Player cap:** the new map has 48 bases, but `docs/PLAN.md` still says 24 and that the place is set to 60. Check it before publishing.
 
-## 6. Still open
-- Floor radius is 80 and the slides, floor pads and cannons are gone (2026-12-24, `TrimArena.luau`); older lines about them no longer apply.
+## 6. Stages in duels: WAITING, do not build yet
+
+Asked for by the user on 2026-12-25, passed on by the creature session. Build it only once the user has uploaded everything (stage models and mutation rules). The stages themselves are in docs/STAGES_DESIGN.md; this is its step ST5.
+
+- **Who can fight:** a creature can enter casual matchmaking as soon as its egg has finished incubating and hatched. No minimum level or stage. An egg still incubating cannot enter. Resting creatures still wait (section 2).
+- **Power by stage:** `Duel.scale` is multiplied by `Config.Stages[stage].powerMult`, with the stage from `Stage.of(level)`. The server works it out when the match starts; nothing is saved.
+- **No numbers yet:** `powerMult` is 1 for every stage until the user picks. Level already raises power by 5% a level, so a stage bonus comes on top.
+- **Second power:** already opens at level 5, which is where stage 2 starts.
+- **Model:** the arena shows the creature's own stage model (`Duel/Stage.luau`, which is the arena's show stage and not a growth stage).
+- **Combat variants (replaces "mutations are looks only"):** reported by the creature session on 2026-12-25 as the user's locked spec. The 10 mutations (Overgrown, Gilded, Toxic, Frozen, Ancient, Mecha, Voidtouched, Cosmic, Prismatic, Celestial) give arena buffs to HP, Attack, Speed and CooldownReduction, an automatic idle aura, and no cash multiplier. Not built. Before building:
+  - the user confirms the numbers (the creature session is proposing a `VariantsConfig` table);
+  - Speed needs a meaning, since duels have no Speed stat. Suggestion: a shorter wait between moves (now 0.8 s, which is also the length of the combat clips);
+  - buffs stack on level, rarity and stage power, so test fights must be run again;
+  - decide whether ranked counts them;
+  - removing the cash multipliers is a change to the main game's economy, not to duels.
+  - Where it fits: one Config row per mutation with four multipliers, 1 when there is no mutation. `Duel.newFighter` reads `record.mutation` once at match start. HP and Attack multiply `maxHp`, `hp` and `atk` there. CooldownReduction becomes a value on the fighter, used where `Battle.act` sets `readyAt`. Speed becomes the fighter's own move time, used for `lockUntil`, with `Duel.hitSeconds` and the clip's playback scaled by the same amount, so the hit still lands on the strike. The client needs that move time in `DuelFighterView`. Practice dummies copy the record, so they get the same buffs.
+- **Trophies for a win (from the mechanics session, 2026-12-25; build with DU6):** when a real match ends in a win, the match's one `finish` calls `TrophyService.award(player, "DuelWin")` once, on the server. Never for practice, a draw or a loss. The pay is `Config.Trophies.Pay.DuelWin`. Against farming with a friend: at most **3 paid wins a day against the same player** (decided by the user, 2026-12-25; goes in `Config.Duel`). A cap kept only in server memory resets when both rejoin, so it has to be saved (a schema change). Not confirmed by the user: a win by the other player leaving also pays and counts towards the 3 (the suggested default).
+- **Needs first:** ST1 (`Config.Stages`, `Math/Stage`), ST3 (stage models), and DU6 (matchmaking). ST1 and the base part of ST3 are committed (2026-12-25): use `Stage.def(level).powerMult`, and `CreatureVisuals.findModel(folder, creatureId, level)` with `scaleFor(model, level)`, as `PlotService.buildCreatureModel` does.
+- **Done when:** a freshly hatched creature can queue, an egg cannot, and specs show the same creature's power changing at levels 5 and 9 by exactly `powerMult`.
+- **For the user to decide:** the power of each stage; whether matching should pair similar strength, since a new Baby could meet an Apex; whether ranked keeps its rule of 3 creatures at level 5+.
+
+## 7. Still open
+- Floor radius is 80 and the slides, floor pads and cannons are gone (2026-12-24, `TrimArena.luau`); older lines about them no longer apply. On 2026-12-25 everything around the floor was moved out by 1.2 (`SpreadArena.luau`) and 8 fountains went into the water ring (`BuildArenaWater.luau`).
 - Where the island goes: settled. `Workspace.DuelArena`, floor centre (-692, 45, 728), placed 2026-12-24 (first in version 414; solid ground and wider slides from saved version 420). Its markers are in `DuelArena.Markers` for DU3.
 - Ranked matches run in separate servers, so players in the main world will not see them.
 - Tanishk's OK on the two changed required rules.

@@ -78,6 +78,12 @@ return {
 		SwapCooldown = 5,
 		MoveSeconds = 0.8, -- a move plays this long before the next one
 	},
+	-- The frame of each Ability_ animation where it strikes (its TriggerVFX
+	-- marker). The server takes the HP then, not when the button is pressed.
+	Clips = {
+		FramesPerSecond = 30,
+		HitFrame = { Free = 7, Melee = 8, Ranged = 10, AoE = 11 } :: { [Types.DuelClip]: number },
+	},
 	StepSeconds = 0.1, -- between looks at burns, fainting and the clock
 	SyncSeconds = 0.5, -- the longest a client goes without news
 	Command = { Rate = 8, Burst = 8, MaxIndex = 8 }, -- DuelCommand, per player
@@ -118,11 +124,11 @@ return {
 	MealPowers = MealPowers,
 
 	Effects = {
-		Burn = { PerSecond = 0.02, Seconds = 4 }, -- of max HP
-		Stun = { Seconds = 1.5, ImmuneSeconds = 6 }, -- immune from the stun's end
-		Shield = { Share = 0.15, Seconds = 5 }, -- of max HP
-		Boost = { Mult = 1.25, Seconds = 6 },
-		Heal = { Share = 0.2, MaxUses = 2 }, -- of max HP; uses per creature per battle
+		Burn = { PerSecond = 0.015, Seconds = 4 }, -- of max HP
+		Stun = { Seconds = 2, ImmuneSeconds = 6 }, -- immune from the stun's end
+		Shield = { Share = 0.08, Seconds = 5 }, -- of max HP
+		Boost = { Mult = 2.5, Seconds = 6 },
+		Heal = { Share = 0.12, MaxUses = 2 }, -- of max HP; uses per creature per battle
 	},
 
 	XpMatchesPerDay = 10, -- later matches that UTC day give no XP, against farming

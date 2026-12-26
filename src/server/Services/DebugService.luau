@@ -32,6 +32,7 @@
 --   EarnSpin    {}                   an hour of play time towards a free spin
 --   NextGift    {}                   play time jumps to the next playtime gift
 --   FinishChapter {}                 finishes the open chapter of rebirth jobs
+--   FillHype    {}                   fills the hype bar: God Mode starts
 --   FinishQuests {}                  fills every quest's bar
 --   SkipQuests  { days: 1 | 7 }      as if the quests were rolled that many days earlier
 --   FindAll     {}                   every creature is found in the Index
@@ -56,6 +57,7 @@ local EventService = require(ServerScriptService.Server.Services.EventService)
 local FeedService = require(ServerScriptService.Server.Services.FeedService)
 local GiftService = require(ServerScriptService.Server.Services.GiftService)
 local GrowthService = require(ServerScriptService.Server.Services.GrowthService)
+local HypeService = require(ServerScriptService.Server.Services.HypeService)
 local HatchService = require(ServerScriptService.Server.Services.HatchService)
 local LoginService = require(ServerScriptService.Server.Services.LoginService)
 local MerchantService = require(ServerScriptService.Server.Services.MerchantService)
@@ -196,6 +198,9 @@ local ARG_CHECKS: { [string]: (args: { any }) -> boolean } = {
 	FinishChapter = function(args)
 		return next(args) == nil
 	end,
+	FillHype = function(args)
+		return next(args) == nil
+	end,
 	FinishQuests = function(args)
 		return next(args) == nil
 	end,
@@ -279,6 +284,9 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 	elseif cmd == "FinishChapter" then
 		RebirthService.debugFinishChapter(player)
 		print(`[DebugService] {player.Name} finished a rebirth chapter`)
+	elseif cmd == "FillHype" then
+		HypeService.debugFill(player)
+		print(`[DebugService] {player.Name} filled the hype bar`)
 	elseif cmd == "FinishQuests" then
 		QuestService.debugFinish(player)
 		print(`[DebugService] {player.Name} finished all quests`)

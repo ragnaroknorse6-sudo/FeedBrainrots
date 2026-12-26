@@ -203,6 +203,11 @@ function Duel.applyEffect(
 	return true
 end
 
+-- Seconds from the button to the moment the power lands.
+function Duel.hitSeconds(power: PowerDef): number
+	return DUEL.Clips.HitFrame[power.clip] / DUEL.Clips.FramesPerSecond
+end
+
 -- Uses a power: the hit, then its effect. Returns the HP the target lost.
 function Duel.usePower(
 	power: PowerDef,

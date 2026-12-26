@@ -199,6 +199,30 @@ local function buildSwitch(list: Instance, order: number, def: typeof(LOOK.Switc
 	return row
 end
 
+-- Opens the UI style window (UiStyleController), above the switches.
+local function buildStyleButton(column: Frame)
+	local look = Config.UiStyles.Window
+	local button = Kit.button(
+		column,
+		UDim2.new(1, -20, 0, LOOK.StyleHeight),
+		Accent.of(look.MenuColor),
+		LOOK.TileCorner
+	)
+	button.Name = "UiStyle"
+	button.Position = UDim2.fromOffset(10, 10)
+	Skin.border(button, nil, SKIN.ButtonThickness)
+	Skin.shade(button)
+	ButtonFx.raise(button)
+	local picture = Icon.new(look.MenuIcon, UDim2.fromOffset(34, 34), button)
+	picture.AnchorPoint = Vector2.new(0, 0.5)
+	picture.Position = UDim2.new(0, 10, 0.5, 0)
+	local label = Kit.label(button, UDim2.new(0, 54, 0.5, -13), UDim2.new(1, -64, 0, 26), 22)
+	label.Text = look.MenuText
+	button.Activated:Connect(function()
+		choose(Config.UiStyles.Menu)
+	end)
+end
+
 local function buildSwitches(top: number)
 	local pad = LOOK.Padding
 	local column = Kit.frame(
@@ -211,16 +235,24 @@ local function buildSwitches(top: number)
 	column.AnchorPoint = Vector2.new(1, 0)
 	column.Position = UDim2.new(1, -pad, 0, top)
 	Skin.border(column, COLORS.Dark, SKIN.ButtonThickness)
-	local title =
-		Kit.label(column, UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, 22), 17, nil, HUD.TitleFont)
+	buildStyleButton(column)
+	local under = LOOK.StyleHeight + 14
+	local title = Kit.label(
+		column,
+		UDim2.fromOffset(8, under + 6),
+		UDim2.new(1, -16, 0, 22),
+		17,
+		nil,
+		HUD.TitleFont
+	)
 	title.TextXAlignment = Enum.TextXAlignment.Center
 	title.Text = LOOK.SwitchTitle
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "Switches"
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
-	list.Position = UDim2.fromOffset(10, 36)
-	list.Size = UDim2.new(1, -20, 1, -44)
+	list.Position = UDim2.fromOffset(10, under + 32)
+	list.Size = UDim2.new(1, -20, 1, -under - 40)
 	list.CanvasSize = UDim2.new()
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.ScrollingDirection = Enum.ScrollingDirection.Y

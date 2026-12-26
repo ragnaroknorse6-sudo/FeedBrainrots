@@ -218,6 +218,7 @@ local DEFAULTS: PlayerData = deepFreeze({
 		hudMap = true,
 		autoSellCommon = false,
 		autoSellUncommon = false,
+		uiStyle = Config.UiStyles.Default, -- older saves get it from Reconcile
 	},
 	redeemedCodes = {},
 	processedPurchases = {},

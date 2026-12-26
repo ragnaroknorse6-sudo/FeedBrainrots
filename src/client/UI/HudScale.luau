@@ -19,6 +19,7 @@ local observers: { Observer } = {}
 local compact = false
 local scale = 1
 local started = false
+local styleFactor = 1
 local sizeChanged: RBXScriptConnection? = nil
 
 local function refresh()
@@ -30,6 +31,7 @@ local function refresh()
 	local nowCompact = height <= Config.CompactHud.MaxHeight
 	local reference = if nowCompact then SCALE.PhoneReference else SCALE.Reference
 	local nowScale = math.clamp(height / reference, SCALE.Min, SCALE.Max)
+		* (if nowCompact then 1 else styleFactor)
 	if nowCompact == compact and nowScale == scale then
 		return
 	end
@@ -63,6 +65,12 @@ function HudScale.observe(observer: Observer)
 	end
 	table.insert(observers, observer)
 	observer(compact, scale)
+end
+
+-- A bigger or smaller HUD for a UI style (UI/UiStyle). Phones have no room for it.
+function HudScale.setStyle(factor: number)
+	styleFactor = factor
+	refresh()
 end
 
 function HudScale.attach(object: GuiObject, phoneFactor: number?)

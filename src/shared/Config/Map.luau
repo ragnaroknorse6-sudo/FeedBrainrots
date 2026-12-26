@@ -89,7 +89,7 @@ return {
 		{
 			id = "DuelArena",
 			name = "Duel arena",
-			text = "Slides, stands and a pool",
+			text = "A big floor, stands and fountains",
 			icon = "trophy",
 			position = Vector2.new(-692, 728),
 		},
@@ -134,7 +134,7 @@ return {
 		{ position = Vector2.new(540, 1000), radius = 280, height = 93 },
 		{ position = Vector2.new(531, -300), radius = 260, height = 177 },
 		{ position = Vector2.new(0, 652), radius = 330, height = 44 },
-		{ position = Vector2.new(-692, 728), radius = 200, height = 45 },
+		{ position = Vector2.new(-692, 728), radius = 240, height = 45 },
 	},
 
 	-- The big map's compass; the minimap has only the N. North is always up.

@@ -156,18 +156,13 @@ return {
 
 	Input = {
 		Priority = 2000, -- above the default movement controls
-		ButtonScale = 0.2, -- of the screen height
-		ButtonPad = 0.12, -- of the button, each side of its label
-		ButtonColor = Color3.fromRGB(84, 52, 139),
-		LeftPosition = UDim2.fromScale(0.1, 0.78),
-		RightPosition = UDim2.fromScale(0.24, 0.78),
-		GlidePosition = UDim2.fromScale(0.9, 0.78),
-		ChutePosition = UDim2.fromScale(0.9, 0.54),
-		-- Touch: a finger that starts here and slides down glides, like S.
-		SlidePosition = UDim2.fromScale(0, 0.25),
-		SlideSize = UDim2.fromScale(0.45, 0.75),
-		SlideTravel = 0.12, -- of the screen height, for a full glide
-		SlideDeadzone = 0.15, -- of the travel, so a resting thumb does nothing
+		-- Touch: the thumbstick steers. Chute sits where the jump button was.
+		StickDeadzone = 0.12, -- so a resting thumb does nothing
+		ChuteScale = 0.17, -- of the screen height
+		GlideScale = 0.13,
+		ButtonMax = 84, -- pixels, for tablets
+		ChutePosition = UDim2.new(1, -72, 1, -72),
+		GlidePosition = UDim2.new(1, -164, 1, -56),
 		-- Buttons of no use in the air, hidden for the flight (ScreenGui names).
 		HiddenHud = { "Sprint", "Jetpack" },
 	},
