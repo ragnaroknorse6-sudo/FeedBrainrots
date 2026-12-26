@@ -36,7 +36,7 @@ local function loop(seconds: number, back: boolean?): TweenInfo
 	)
 end
 
-local function awning(under: GuiObject, color: Color3)
+local function awning(under: GuiObject, color: Color3): { Instance }
 	local strip = fixed(Kit.frame(nil, UDim2.new(1, 0, 0, LOOK.AwningHeight)))
 	strip.Position = UDim2.new(0, 0, 1, -1)
 	strip.ClipsDescendants = true
@@ -51,13 +51,28 @@ local function awning(under: GuiObject, color: Color3)
 		piece.Position = UDim2.new(index / count, 0, 0, -LOOK.AwningHeight)
 	end
 	strip.Parent = under
-	return strip
+
+	-- Squares the lower corners of `under`, so no gap shows above the stripes.
+	local lower = fixed(Kit.frame(nil, UDim2.fromScale(1, 0.5)))
+	lower.Position = UDim2.fromScale(0, 0.5)
+	lower.ClipsDescendants = true
+	lower.ZIndex = 0
+	local fill = Kit.frame(lower, UDim2.fromScale(1, 2), color, UDim.new())
+	fill.Position = UDim2.fromScale(0, -1)
+	local shade = under:FindFirstChildOfClass("UIGradient")
+	if shade then
+		shade:Clone().Parent = fill
+	end
+	lower.Parent = under
+	return { strip, lower }
 end
 
 local function stall(window: GuiObject, look: any, made: { Instance })
 	local header = window:FindFirstChild("Header")
 	if header and header:IsA("Frame") then
-		table.insert(made, awning(header, header.BackgroundColor3))
+		for _, piece in awning(header, header.BackgroundColor3) do
+			table.insert(made, piece)
+		end
 	elseif window:FindFirstChild("Tiles") then
 		local corner = window:FindFirstChildOfClass("UICorner")
 		local strip = fixed(
@@ -87,9 +102,8 @@ local function phone(window: GuiObject, look: any, made: { Instance })
 		table.insert(made, ear)
 	end
 	local bar = fixed(Kit.frame(nil, LOOK.HomeBar, look.ink))
-	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Position = UDim2.new(0.5, 0, 1, -3)
-	bar.ZIndex = 0
+	bar.AnchorPoint = MIDDLE
+	bar.Position = UDim2.new(0.5, 0, 1, border / 2) -- on the phone's rim, off the content
 	bar.Parent = window
 	table.insert(made, bar)
 end

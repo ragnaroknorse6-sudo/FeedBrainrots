@@ -138,6 +138,7 @@ All of these are guesses for now.
 
 ## UI styles and God Mode (2026-12-26)
 - Rejoin with a real save and see the chosen UI style come back; try the styles on a real phone.
+- Swipe between the UI STYLE pages on a real phone (Studio cannot send a swipe; the buttons are tested).
 - Labels in the world (creature names, XP bars) keep the Classic look in every style.
 - God Mode numbers (`Config.Hype`) are placeholders; try the collect bonus in play.
 - Not in the game, only in the previews: egg smash, brain feed, and each draft's own HUD placement.

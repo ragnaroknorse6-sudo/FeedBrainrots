@@ -55,7 +55,10 @@ export type Style = {
 	id: string,
 	name: string,
 	blurb: string,
-	scene: Color3, -- behind its preview card
+	scene: Color3, -- shows until its picture has loaded
+	-- Real screenshots of the main menu in this style (assets/ui/styles). Take
+	-- new ones when the menu or the style changes.
+	shots: { laptop: number, phone: number },
 	look: Look?, -- nil: as built
 }
 
@@ -140,6 +143,7 @@ local STYLES: { Style } = {
 		name = "God Mode",
 		blurb = "Rainbow gold. Everything huge.",
 		scene = rgb(0x8A2BE0),
+		shots = { laptop = 139495890628536, phone = 127207185141676 },
 		look = GOD,
 	},
 	{
@@ -147,6 +151,7 @@ local STYLES: { Style } = {
 		name = "Obliterated",
 		blurb = "Solid gold, glow and giant icons.",
 		scene = rgb(0x4A1378),
+		shots = { laptop = 116340006374342, phone = 102287097042935 },
 		look = OBLITERATED,
 	},
 	{
@@ -154,6 +159,7 @@ local STYLES: { Style } = {
 		name = "Brainrot Phone",
 		blurb = "Every window is an app on a toy phone.",
 		scene = rgb(0xFFD34D),
+		shots = { laptop = 125495811874594, phone = 79408875919083 },
 		look = {
 			deep = rgb(0xD9DFE9),
 			panel = rgb(0xFFFFFF),
@@ -197,6 +203,7 @@ local STYLES: { Style } = {
 		name = "Market Stall",
 		blurb = "Striped awnings over a studded board.",
 		scene = rgb(0x6EC2E8),
+		shots = { laptop = 121960324413107, phone = 119491882448533 },
 		look = {
 			deep = rgb(0x10202F),
 			panel = rgb(0x20466B),
@@ -239,6 +246,7 @@ local STYLES: { Style } = {
 		name = "Lunch Tray",
 		blurb = "Calm cream trays and food colours.",
 		scene = rgb(0x9BC4B0),
+		shots = { laptop = 105488061377467, phone = 73722070131052 },
 		look = {
 			deep = rgb(0xDDD1BB),
 			panel = rgb(0xFBF6EC),
@@ -281,6 +289,7 @@ local STYLES: { Style } = {
 		name = "Classic",
 		blurb = "The violet look you know.",
 		scene = rgb(0x5C5CE2),
+		shots = { laptop = 109902566014311, phone = 102247016979732 },
 	},
 }
 
@@ -344,7 +353,7 @@ return {
 		AwningPieces = 18,
 		AwningHeight = 14, -- px under the header
 		AwningWhite = rgb(0xFFFFFF),
-		MenuHeader = 58, -- px: the main menu has no header of its own
+		MenuHeader = 44, -- px: the main menu has no header of its own; the stripes end above its tiles
 		EarSize = UDim2.fromOffset(62, 44),
 		EarTurn = 14, -- degrees
 		HomeBar = UDim2.fromOffset(120, 5),
@@ -362,12 +371,26 @@ return {
 
 	Window = {
 		Title = "UI STYLE",
-		Size = UDim2.fromScale(0.66, 0.78),
-		Columns = 3,
-		Gap = 12,
-		CardCorner = UDim.new(0, 16),
-		UseText = "USE",
-		OnText = "ON",
+		Size = UDim2.fromScale(0.76, 0.8),
+		MaxSize = Vector2.new(1100, 740), -- px
+		LaptopShape = 1920 / 1075, -- width / height of the screenshots
+		PhoneShape = 1845 / 853,
+		Gap = 10, -- px, round the picture
+		Arrow = 40, -- px
+		PhoneArrow = 36,
+		Footer = 76, -- px
+		PhoneFooter = 50,
+		Corner = UDim.new(0, 12),
+		Ring = 3, -- px round the picture; green for the style in use
+		RingColor = Color3.fromRGB(24, 18, 40),
+		Dot = 10, -- px
+		DotGap = 7,
+		DotFade = 0.65, -- transparency of the other pages' dots
+		SlideSeconds = 0.28,
+		PanDistance = 40, -- px of two-finger trackpad swipe that turns a page
+		PanRest = 0.2, -- seconds without movement before the next swipe counts
+		UseText = "USE THIS",
+		OnText = "IN USE",
 		MenuText = "UI STYLE",
 		MenuIcon = "skin",
 		MenuColor = "Pink",
