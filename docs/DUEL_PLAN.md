@@ -4,6 +4,8 @@ Written 2026-12-24 from Tanishk's `arena_system_spec.md`, the arena picture and 
 
 The code calls this **Duel**, because `Arena1` to `Arena3` are already the base islands. Every number is a starting value and lives in `Config.Duel` or `Config.Powers`.
 
+**ON HOLD since 2026-12-26 (user, passed on by the mechanics session):** nothing new here, including DU5 and later, stage power and mutation buffs, until the user says their friend has provided the food tiers and abilities. Practice duels stay as they are.
+
 ## 1. Decisions
 
 | Topic | Decision | Tanishk's spec |
