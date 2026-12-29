@@ -3,7 +3,7 @@
 Legendary, Cosmic. A star dragon: a clumsy hatchling that grows into the Astral Star Guardian. This one file replaces every earlier 001 file.
 Your four sheets in Downloads (`001_Lunar_Drakino_...`) are the master design.
 
-**Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 All 15 mutations at all 4 stages, 10 Build notes.
+**Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 All 15 mutations at all 4 stages, 10 Build notes, 11 Built VFX.
 
 ## 1. Skeleton
 **Creature: `Master_Quadruped` with wings.** The same 18 bones are used by Baby, Grown and Apex, so one set of animations fits all three.
@@ -527,3 +527,205 @@ The creature gets the mutation from its first serving of the food (the first ten
 - **Mutations in game:** new surface texture, replacement horns, wings and tail pieces, floating parts, then effects. See-through bodies (Toxic, Frozen, Genesis) need their own body mesh.
 - **Effect size:** Egg shows the core only, Baby one funny accident, Grown one floor or wing effect, Apex everything. Lower the particles on phones.
 - **Timing:** about half a second of wind-up, brightest in the first quarter, quick fade. The largest flash belongs to evolution, gaining a mutation and the ultimate.
+
+## 11. Built VFX for every interaction
+These effects exist: 117 for this creature, plus 60 for its 15 mutations. They are in `assets/vfx/creatures/CreatureVfx.rbxm`, and a picture of each is in `assets/vfx/creatures/preview/LunarDrakino.jpg` (mutations: `Mutations.jpg`).
+To change one, edit its line in `Recipes.luau` and run `lune run BuildCreatureVfx`. Names with * use a recipe shared by all creatures, in this creature's colours and shapes.
+Not done yet: the game does not play them (a separate step), and the pictures in `sprites/` need uploading, with their ids in `Sprites.luau`.
+
+**Egg**
+
+| Effect | What the player sees |
+|---|---|
+| EggAura | a constellation glows, small stars circle the gem |
+| EggWobble | star light leaks out of the cracks |
+| EggTouch * | a soft ring and a few stars answer the hand |
+| EggHatch | the cracks draw a dragon constellation, the shell flies off as shooting stars |
+
+**Everyday**
+
+| Effect | What the player sees |
+|---|---|
+| Idle | tiny stars drift out of the wings |
+| Walk | a glowing star paw print under each step |
+| Run | a comet tail streams behind it |
+| Jump * | a ring stays where it left the ground |
+| Land * | dust ring and a small bounce of stars |
+| Happy | a ring of gold stars bursts and rains back |
+| Bored | it sneezes a puff of stardust |
+| EatBite | each bite pops two stars out |
+
+**Growing**
+
+| Effect | What the player sees |
+|---|---|
+| GainXp * | a few stars fly into its chest |
+| LevelUp | a star rises through it and opens over its head |
+| EvolveBaby | it rolls out in a shower of shooting stars |
+| EvolveGrown | it chases its tail into a comet ring; blue dust blasts out, gold armour clicks on |
+| EvolveApex | one star falls, it leaps into the flash, a constellation circle fills the floor |
+| ApexAura | a slow star compass turns under it, two comets circle |
+| LearnPower | stars join into a line and sink into its forehead |
+| GainMutation | all its stars go out, then come back in the new colour |
+| EmpoweredGlow * | a bright outline of light and slow gold sparks that stay on |
+| FavouriteFood * | hearts burst out with its stars |
+| RefuseFood * | a grey puff; the food bounces off |
+
+**Player and base**
+
+| Effect | What the player sees |
+|---|---|
+| Petted * | hearts float up |
+| Placed * | its sign lights up on the floor under it |
+| PickedUp * | a short trail of stars from the floor |
+| GiveMoney * | coins jump out of it |
+| Stolen * | a red alarm ring and sweat drops |
+| Saved * | a shield flashes, then hearts |
+| Sold * | it turns into light and coins |
+| Fused * | light is drawn in, a pause, then a huge flash |
+
+**Swallowing a food**
+
+| Effect | What the player sees |
+|---|---|
+| FoodBreadCrumb | crumbs become stars that it snaps at |
+| FoodTaco | a star shell closes round it and opens |
+| FoodBanana | a yellow skid under it, stars round the head |
+| FoodNoodles | one noodle becomes a golden spiral galaxy |
+| FoodIceCream | brain freeze: frost on the nose, one cold star |
+| FoodHotSauce | blue star fire shoots from the mouth |
+| FoodSushi | two silver tail cuts cross in the air |
+| FoodPizza | cheese stretches out and becomes an orbit ring |
+| FoodEnergySoda | lightning runs over the wings, then it blurs |
+| FoodDragonFruit | a burp of pink fire in the shape of a star |
+| FoodLuckyTaco | clovers turn like small green stars |
+| FoodGoldenBurger | gold light climbs the belly plates to a crown of rays |
+| FoodStarCandy | it holds the light in, holds it, and pops |
+| FoodMoonCheese | the light dims; a crescent slides over it |
+| FoodNebulaSmoothie | violet mist from the nostrils fills with new stars |
+| FoodBlackHoleDonut | its cheeks and all the stars are sucked in, then pop out |
+
+**Finding a combo**
+
+| Effect | What the player sees |
+|---|---|
+| ComboMix * | the foods circle its head and are crushed together |
+| ComboStreetFeast | a night market drawn in stars, plates land round it |
+| ComboSweetSlip | it skids on a frozen banana down a star slide |
+| ComboSnackBox | a gift box drawn in light bursts open |
+| ComboSpicyTaco | a burning taco circles it like a comet |
+| ComboFireRoll | it curls into a wheel of blue and red star fire |
+| ComboPartyNight | a mirror ball of stars, coloured beams, notes |
+| ComboTropicalInferno | a palm of fire grows and drops shooting stars |
+| ComboCosmicDiner | a flying diner beams dinner down on the dragon |
+| ComboStarfall | it catches a falling star in its mouth |
+| ComboBigBang | five lights fall into its chest, white, then new stars everywhere |
+
+**Own battle powers**
+
+| Effect | What the player sees |
+|---|---|
+| PowerBasic | headbutt: a small star pops off the foe |
+| PowerFirst | Star Drop: the sky opens, one great star falls and leaves a glowing crater |
+| PowerSecond | Gravity Up: stones and stars rise, three rings sink into its chest |
+| UltimateCharge | its halo opens like a camera, every star nearby bends in |
+| UltimateStrike | a constellation beam as wide as the dragon; the foe is written into the sky |
+
+**Food powers in battle**
+
+| Effect | What the player sees |
+|---|---|
+| PowerCrumbToss * | golden crumbs hop at the foe like hail |
+| PowerShellUp * | a giant taco shell closes over it and rings |
+| PowerSlipKick * | a yellow kick arc; the foe slips on a peel |
+| PowerSlurp * | noodles spin in from all sides and turn into health |
+| PowerFrostJab * | a cold punch; ice snaps shut round the fist mark |
+| PowerPepperBurst * | a red hot stream, then fire that stays |
+| PowerBladeRoll * | it rolls through; three clean white cuts appear late |
+| PowerCheeseWall * | melted cheese rises, stretches and sets into a wall |
+| PowerSugarRush * | fizz, lightning and speed lines all over it |
+| PowerDragonBreath * | a pink fire cone with seeds in it |
+| PowerGoldenAge * | a golden sunrise behind it, everything heals |
+| PowerSupernovaBurst * | it all goes dark and small, then the biggest ring |
+| PowerEclipseStrike * | a black sun covers the foe, one diamond flash strikes |
+| PowerNebulaVeil * | silk and violet cloud wrap round it, flames go out |
+| PowerEventHorizon * | a black hole opens on the foe, pulls, and snaps shut |
+
+**Combo powers in battle**
+
+| Effect | What the player sees |
+|---|---|
+| PowerSnackToss * | mixed snacks rain on the foe |
+| PowerLunchSlam * | a giant burger-sized hit mark |
+| PowerStreetFeast * | a table of light lands; plates burst in a ring |
+| PowerSweetSlip * | a frozen banana slide sweeps the foe off its feet |
+| PowerSnackBox * | a gift box of light opens, snacks heal it |
+| PowerSpicyTaco * | a burning taco spins like a blade, comes back |
+| PowerFireRoll * | a black and red wheel of fire leaves a burning line |
+| PowerPartyNight * | coloured spots, notes and confetti on the beat |
+| PowerTropicalInferno * | a volcano of fruit and fire opens under the foe |
+| PowerCosmicDiner * | a neon beam, and a car-sized burger lands |
+| PowerStarfall * | stars fall in lines into a dark ring and shoot back up |
+| PowerBigBang * | five lights fall together, silence, then a new universe |
+
+**Battle moments**
+
+| Effect | What the player sees |
+|---|---|
+| Enter | it lands inside a ring of comets, wings open |
+| Windup * | light gathers in its chest: the cue to dodge |
+| Charging * | rising rings and sparks while it charges |
+| DashIn * | speed lines and a ring behind it |
+| DashAway * | a puff and a line of stars where it was |
+| DodgeStep * | a quick side streak |
+| PerfectDodge * | time seems to stop: a bright ring and a clear flash |
+| Counter | it catches the blow on a wing and throws it back as stars |
+| Hurt * | a hit star and flying bits |
+| StrongHit * | a big gold hit star, cracks in the floor, flying stars |
+| WeakHit * | a small dull puff |
+| Blocked * | a shield plate lights where it was hit |
+| Clash * | two lights push against each other, sparks everywhere |
+| SwapOut * | it turns into light and shoots up |
+| SwapIn * | light falls down and it stands in it |
+| KnockedOut | its stars fall off one by one, the last one winks |
+| Win | it draws its own constellation in the sky |
+| Lose * | a small grey rain cloud |
+
+**Status effects**
+
+| Effect | What the player sees |
+|---|---|
+| StatusBurn * | flames sit on its back, smoke above |
+| StatusStun | three gold stars circle its horns |
+| StatusShield | its wings fold into a dome of star sky |
+| ShieldBreak | the dome cracks along star lines and falls |
+| StatusHeal * | plus signs rise in a ring of light |
+| StatusBoost * | arrows climb round it and its core burns |
+| Cleanse | it shakes like a wet dog, flames fly off as sparks |
+
+**Weather in battle**
+
+| Effect | What the player sees |
+|---|---|
+| WeatherHelps * | the weather flows into it, arrow up |
+| WeatherHurts * | the weather presses it down, colour drains |
+
+**Mutations.** A mutation recolours every effect above and swaps its shapes, and adds four of its own.
+
+| Mutation | Gain | Aura | Step | Signature |
+|---|---|---|---|---|
+| Overgrown | vines spiral up and a flower bursts open | leaves fall, fireflies float | a flower opens and wilts | a grove grows for one second and bows |
+| Gilded | a sheet of gold sweeps over it, coins ring | gold glints wink on and off | a gold print melts away | a tidal wave of coins |
+| Toxic | it swells, then bursts in green goo | bubbles rise, purple gas leaks | a sticky splat that smokes | three sacs blow, one, two, three |
+| Ancient | a ring of signs stamps the floor, stones close and turn | signs circle slowly, sand falls | a glowing sign and dust | everything falls apart and rebuilds round a flame |
+| Frozen | frost closes it in a block, which shatters and hangs | snow falls round it, mist pours down | a patch of ice that cracks | spears fire out in a star; green northern lights |
+| Mecha | sparks and arms weld plates on, lights switch on | a scan line runs up it, steam puffs | a square mark, sparks and steam | it comes apart and slams back together |
+| Voidtouched | a black hand closes over it and opens with eyes in it | ink runs upward; eyes open and close | its shadow moves before it does | every eye opens at once and colour drains |
+| Cosmic | stars rush in to a dot, then a small big bang | planets circle, star dust drifts | a ring opens in space | a planet crosses the sun; light returns with a flare |
+| Prismatic | a white beam goes in, six colours come out | glints in every colour | each step stamps a colour and rings | colours slam back one per beat |
+| Celestial | a soft beam lifts it, wings of light fold and open | feathers sink, a warm halo glows | a small step of light | dusk, one bell, then light rolls out in rings |
+| Genesis | one drop divides again and again into new life | cells and small leaves of light swim round it | grass and coral sprout and fade | life runs out in rings: water, grass, flowers |
+| Supernova | it goes black and small, then a flat ring of fire | fire arcs and embers | the floor glows and cools | half a second of black, then the biggest flash |
+| Eclipse | a black disc covers it; one diamond flash | crescents circle; only its edge shines | a round moon shadow slides ahead | all dark, the shadows tick, the diamond strikes |
+| Nebula | a cocoon of silk with stars in it is pulled away | cloud and silk drift, stars light up | a puff of violet cloud | it becomes a cloud over the arena, stars switch on in it |
+| Singularity | everything slides in to a dot, then a thin ring snaps out | sparks fall inward, a thin disc turns | the floor dips like a sheet | sound stops, all is dragged in, a ring of light blasts out |

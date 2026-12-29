@@ -4,7 +4,7 @@ Common, Ice. A small crab-turtle whose claws grow until it can catch a comet in 
 Egg: Frostshell. Baby: Frostnip. Grown: Shardback. Apex: Cometclaw.
 The master design is your crystal crab-turtle reference (it is not in the project folder, so the looks here come from docs/DESIGN_BOOK.md; if your picture differs, the picture wins).
 
-**Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 Its 10 mutations at all 4 stages, 10 Build notes.
+**Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 Its 10 mutations at all 4 stages, 10 Build notes, 11 Built VFX.
 
 ## 1. Skeleton
 **Creature: `Master_Quadruped`, the same locked 18 bones as 001 Lunar Drakino. No new bones.** The front legs are the claws; it walks on its back legs and knuckles, like a gorilla with pincers.
@@ -507,3 +507,184 @@ The creature gets the mutation from its first serving of the food, or from a luc
 - **Effect size:** Egg shows the core only, Baby one funny accident, Grown one floor or claw effect, Apex everything. Lower the particles on phones.
 - **Timing:** about half a second of wind-up, brightest in the first quarter, quick fade. The largest flash belongs to evolution, gaining a mutation and the ultimate.
 - **Not tested yet:** no image, model or animation has been made from this file.
+
+## 11. Built VFX for every interaction
+These effects exist: 101 for this creature, plus 40 for its 10 mutations. They are in `assets/vfx/creatures/CreatureVfx.rbxm`, and a picture of each is in `assets/vfx/creatures/preview/Cometclaw.jpg` (mutations: `Mutations.jpg`).
+To change one, edit its line in `Recipes.luau` and run `lune run BuildCreatureVfx`. Names with * use a recipe shared by all creatures, in this creature's colours and shapes.
+Not done yet: the game does not play them (a separate step), and the pictures in `sprites/` need uploading, with their ids in `Sprites.luau`.
+
+**Egg**
+
+| Effect | What the player sees |
+|---|---|
+| EggAura | a small comet runs round the band, frost breathes off it |
+| EggWobble | knock, knock: snow falls off the top |
+| EggTouch * | a soft ring and a few snowflakes answer the hand |
+| EggHatch | frost climbs to the top, the shell shatters and hangs in the air like glass |
+
+**Everyday**
+
+| Effect | What the player sees |
+|---|---|
+| Idle | cold breath and a slow snowflake |
+| Walk | a frost claw print that cracks and melts |
+| Run | two trails of ice dust from the claws |
+| Jump * | a ring stays where it left the ground |
+| Land * | dust ring and a small bounce of snowflakes |
+| Happy | a big clap: snowflakes jump out in a ring |
+| Bored | it breathes on its claw and polishes it to a shine |
+| EatBite | chips of ice at each crunch |
+
+**Growing**
+
+| Effect | What the player sees |
+|---|---|
+| GainXp * | a few snowflakes fly into its chest |
+| LevelUp | ice crystals shoot up round it like a crown |
+| EvolveBaby | it slides out right across the floor on a sheet of ice |
+| EvolveGrown | it spins in a ring of snow; three crystals grow in with three clicks |
+| EvolveApex | it catches a falling comet in its claws, holds it, and crushes it |
+| ApexAura | a snow sign turns under it, ice shards circle, mist pours down |
+| LearnPower | frost writes on its shell, then it clicks |
+| GainMutation | it hides in its shell; the shell shakes, cracks and bursts out new |
+| EmpoweredGlow * | a bright outline of light and slow gold sparks that stay on |
+| FavouriteFood * | hearts burst out with its snowflakes |
+| RefuseFood * | a grey puff; the food bounces off |
+
+**Player and base**
+
+| Effect | What the player sees |
+|---|---|
+| Petted * | hearts float up |
+| Placed * | its sign lights up on the floor under it |
+| PickedUp * | a short trail of snowflakes from the floor |
+| GiveMoney * | coins jump out of it |
+| Stolen * | a red alarm ring and sweat drops |
+| Saved * | a shield flashes, then hearts |
+| Sold * | it turns into light and coins |
+| Fused * | light is drawn in, a pause, then a huge flash |
+
+**Swallowing a food**
+
+| Effect | What the player sees |
+|---|---|
+| FoodBreadCrumb | crumbs bounce in the shell like popcorn and shoot out |
+| FoodTaco | its shell flashes gold in the shape of a taco and rings |
+| FoodBanana | it spins on its shell and leaves yellow circles |
+| FoodNoodles | claws snip: noodles fly in equal pieces, one is a scarf |
+| FoodIceCream | no brain freeze at all: it breathes out a snowstorm |
+| FoodHotSauce | its shell melts, steam explodes, it freezes solid again |
+| FoodSushi | one crossed cut; a snowflake falls in four pieces |
+| FoodPizza | cheese runs down the shell and sets into a golden wall |
+| FoodEnergySoda | claws clap faster and faster until they glow |
+| FoodDragonFruit | pink fire and blue ice twist together into a rainbow cloud |
+| FoodLuckyTaco | a clover freezes in a snowflake and shatters to glitter |
+
+**Finding a combo**
+
+| Effect | What the player sees |
+|---|---|
+| ComboMix * | the foods circle its head and are crushed together |
+| ComboStreetFeast | a street stall folds open on its back, steam and lamps |
+| ComboSweetSlip | a yellow ice track curls into a loop |
+| ComboSnackBox | its shell opens like a lunch box, snacks hop out in a line |
+| ComboSpicyTaco | it throws the burning taco like a discus round itself |
+| ComboFireRoll | a black and red wheel; ice melts to steam under it |
+| ComboPartyNight | breakdance on its shell, crystals throw colour |
+| ComboTropicalInferno | a volcano breaks through the ice and throws fruit |
+
+**Own battle powers**
+
+| Effect | What the player sees |
+|---|---|
+| PowerBasic | a short claw punch, a puff of snow |
+| PowerFirst | Icicle Toss: a spear of ice flies like a comet, sticks, cracks and bursts |
+| PowerSecond | Deep Freeze: a crack of blue light runs to the foe and ice spikes close round it |
+| UltimateCharge | it jumps out of sight; a light grows in the sky and its shadow in the snow |
+| UltimateStrike | it lands as a comet, claws first: crater, a wall of snow, silence |
+
+**Food powers in battle**
+
+| Effect | What the player sees |
+|---|---|
+| PowerCrumbToss * | golden crumbs hop at the foe like hail |
+| PowerShellUp * | a giant taco shell closes over it and rings |
+| PowerSlipKick * | a yellow kick arc; the foe slips on a peel |
+| PowerSlurp * | noodles spin in from all sides and turn into health |
+| PowerFrostJab * | a cold punch; ice snaps shut round the fist mark |
+| PowerPepperBurst * | a red hot stream, then fire that stays |
+| PowerBladeRoll * | it rolls through; three clean white cuts appear late |
+| PowerCheeseWall * | melted cheese rises, stretches and sets into a wall |
+| PowerSugarRush * | fizz, lightning and speed lines all over it |
+| PowerDragonBreath * | a pink fire cone with seeds in it |
+
+**Combo powers in battle**
+
+| Effect | What the player sees |
+|---|---|
+| PowerSnackToss * | mixed snacks rain on the foe |
+| PowerLunchSlam * | a giant burger-sized hit mark |
+| PowerStreetFeast * | a table of light lands; plates burst in a ring |
+| PowerSweetSlip * | a frozen banana slide sweeps the foe off its feet |
+| PowerSnackBox * | a gift box of light opens, snacks heal it |
+| PowerSpicyTaco * | a burning taco spins like a blade, comes back |
+| PowerFireRoll * | a black and red wheel of fire leaves a burning line |
+| PowerPartyNight * | coloured spots, notes and confetti on the beat |
+| PowerTropicalInferno * | a volcano of fruit and fire opens under the foe |
+
+**Battle moments**
+
+| Effect | What the player sees |
+|---|---|
+| Enter | it drops in, shell first, and the floor freezes |
+| Windup * | light gathers in its chest: the cue to dodge |
+| Charging * | rising rings and sparks while it charges |
+| DashIn * | speed lines and a ring behind it |
+| DashAway * | a puff and a line of snowflakes where it was |
+| DodgeStep * | a quick side streak |
+| PerfectDodge * | time seems to stop: a bright ring and a clear flash |
+| Counter | the claws shut on the blow and hurl it back as splinters |
+| Hurt * | a hit star and flying bits |
+| StrongHit * | a big gold hit star, cracks in the floor, flying snowflakes |
+| WeakHit * | a small dull puff |
+| Blocked * | a shield plate lights where it was hit |
+| Clash * | two lights push against each other, sparks everywhere |
+| SwapOut * | it turns into light and shoots up |
+| SwapIn * | light falls down and it stands in it |
+| KnockedOut | it goes into its shell; snow covers it |
+| Win | two huge claps and fireworks of ice |
+| Lose * | a small grey rain cloud |
+
+**Status effects**
+
+| Effect | What the player sees |
+|---|---|
+| StatusBurn * | flames sit on its back, smoke above |
+| StatusStun | three ice cubes circle its shell and clink |
+| StatusShield | an ice wall of six sides turns round it |
+| ShieldBreak | the ice wall cracks and falls in slabs |
+| StatusHeal * | plus signs rise in a ring of light |
+| StatusBoost * | arrows climb round it and its core burns |
+| Cleanse | a clean ring of snow sweeps out, flames go out |
+
+**Weather in battle**
+
+| Effect | What the player sees |
+|---|---|
+| WeatherHelps * | the weather flows into it, arrow up |
+| WeatherHurts * | the weather presses it down, colour drains |
+
+**Mutations.** A mutation recolours every effect above and swaps its shapes, and adds four of its own.
+
+| Mutation | Gain | Aura | Step | Signature |
+|---|---|---|---|---|
+| Overgrown | vines spiral up and a flower bursts open | leaves fall, fireflies float | a flower opens and wilts | a grove grows for one second and bows |
+| Gilded | a sheet of gold sweeps over it, coins ring | gold glints wink on and off | a gold print melts away | a tidal wave of coins |
+| Toxic | it swells, then bursts in green goo | bubbles rise, purple gas leaks | a sticky splat that smokes | three sacs blow, one, two, three |
+| Ancient | a ring of signs stamps the floor, stones close and turn | signs circle slowly, sand falls | a glowing sign and dust | everything falls apart and rebuilds round a flame |
+| Frozen | frost closes it in a block, which shatters and hangs | snow falls round it, mist pours down | a patch of ice that cracks | spears fire out in a star; green northern lights |
+| Mecha | sparks and arms weld plates on, lights switch on | a scan line runs up it, steam puffs | a square mark, sparks and steam | it comes apart and slams back together |
+| Voidtouched | a black hand closes over it and opens with eyes in it | ink runs upward; eyes open and close | its shadow moves before it does | every eye opens at once and colour drains |
+| Cosmic | stars rush in to a dot, then a small big bang | planets circle, star dust drifts | a ring opens in space | a planet crosses the sun; light returns with a flare |
+| Prismatic | a white beam goes in, six colours come out | glints in every colour | each step stamps a colour and rings | colours slam back one per beat |
+| Celestial | a soft beam lifts it, wings of light fold and open | feathers sink, a warm halo glows | a small step of light | dusk, one bell, then light rolls out in rings |

@@ -21,3 +21,6 @@ Thumbs.db
 # Blender backups and Python caches
 *.blend[0-9]
 __pycache__/
+
+# Creature effects: written by BuildCreatureVfx, read by preview.py
+assets/vfx/creatures/preview/effects.json

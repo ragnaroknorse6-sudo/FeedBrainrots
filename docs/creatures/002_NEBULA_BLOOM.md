@@ -4,7 +4,7 @@ Common, Water. A jellyfish that is really a flower: a bubble with a face that gr
 Egg: Tide Pearl. Baby: Glimmerbell. Grown: Lumibell. Apex: Nebula Bloom.
 The master design is your jellyfish reference (it is not in the project folder, so the looks here come from docs/DESIGN_BOOK.md; if your picture differs, the picture wins).
 
-**Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 All 15 mutations at all 4 stages, 10 Build notes.
+**Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 All 15 mutations at all 4 stages, 10 Build notes, 11 Built VFX.
 
 ## 1. Skeleton
 **Creature: `Master_Flyer`, 18 bones. Names approved by you on 2026-12-29 and now locked:** never rename or add bones. 010 Constellation Oracle and 011 Eventide Sovereign will use it too. It has the same number of bones as the dragon's rig and shares ten bone names with it.
@@ -689,3 +689,184 @@ The creature gets the mutation from its first serving of the food (the first ten
 - **Effect size:** Egg shows the core only, Baby one funny accident, Grown one floor or frill effect, Apex everything. Lower the particles on phones.
 - **Timing:** about half a second of wind-up, brightest in the first quarter, quick fade. The largest flash belongs to evolution, gaining a mutation and the ultimate.
 - **Not tested yet:** no image, model or animation has been made from this file.
+
+## 11. Built VFX for every interaction
+These effects exist: 101 for this creature, plus 40 for its 10 mutations. They are in `assets/vfx/creatures/CreatureVfx.rbxm`, and a picture of each is in `assets/vfx/creatures/preview/NebulaBloom.jpg` (mutations: `Mutations.jpg`).
+To change one, edit its line in `Recipes.luau` and run `lune run BuildCreatureVfx`. Names with * use a recipe shared by all creatures, in this creature's colours and shapes.
+Not done yet: the game does not play them (a separate step), and the pictures in `sprites/` need uploading, with their ids in `Sprites.luau`.
+
+**Egg**
+
+| Effect | What the player sees |
+|---|---|
+| EggAura | bubbles rise from the bud, water light runs over it |
+| EggWobble | a bubble grows out of the bud and pops |
+| EggTouch * | a soft ring and a few petals answer the hand |
+| EggHatch | the shell swells like a bubble and pops into hanging drops, then rain |
+
+**Everyday**
+
+| Effect | What the player sees |
+|---|---|
+| Idle | one bubble floats up now and then, a petal falls |
+| Walk | a water ring opens on the floor under each pulse |
+| Run | a jet of bubbles and one long blue streak |
+| Jump * | a ring stays where it left the ground |
+| Land * | dust ring and a small bounce of petals |
+| Happy | bubbles fly out and each one pops into a petal |
+| Bored | it blows one perfect bubble and pokes it |
+| EatBite | drops and a petal at each bite |
+
+**Growing**
+
+| Effect | What the player sees |
+|---|---|
+| GainXp * | a few petals fly into its chest |
+| LevelUp | a lotus opens under it, petals lift it |
+| EvolveBaby | it springs out of a crown of water |
+| EvolveGrown | a waterspout closes round it, then the frill snaps open and petals ride the wave |
+| EvolveApex | a pillar of water freezes in the air; the petals open with three booms on a lotus of light |
+| ApexAura | a lotus of light turns under it, petals and bubbles float round |
+| LearnPower | a drop falls, rings spread, the idea blooms on its head |
+| GainMutation | it closes into a bud; it opens and every petal is new |
+| EmpoweredGlow * | a bright outline of light and slow gold sparks that stay on |
+| FavouriteFood * | hearts burst out with its petals |
+| RefuseFood * | a grey puff; the food bounces off |
+
+**Player and base**
+
+| Effect | What the player sees |
+|---|---|
+| Petted * | hearts float up |
+| Placed * | its sign lights up on the floor under it |
+| PickedUp * | a short trail of petals from the floor |
+| GiveMoney * | coins jump out of it |
+| Stolen * | a red alarm ring and sweat drops |
+| Saved * | a shield flashes, then hearts |
+| Sold * | it turns into light and coins |
+| Fused * | light is drawn in, a pause, then a huge flash |
+
+**Swallowing a food**
+
+| Effect | What the player sees |
+|---|---|
+| FoodBreadCrumb | crumbs float up inside the bell and leave as golden bubbles |
+| FoodTaco | a seashell of light in taco colours snaps shut round it |
+| FoodBanana | it slides through the air, three wobbly yellow rings behind |
+| FoodNoodles | a noodle spiral winds round it and lets go |
+| FoodIceCream | brain freeze: a bubble freezes and cracks over its head |
+| FoodHotSauce | it boils: bubbles race up and steam whistles from the frill |
+| FoodSushi | two water-thin cuts, a petal falls in half |
+| FoodPizza | melted cheese hangs off the frill like a curtain |
+| FoodEnergySoda | fizz races round inside it and it shakes into blurs |
+| FoodDragonFruit | a pink flame flies once round it like a tiny dragon |
+| FoodLuckyTaco | clovers spin out of the bell, one sticks to it |
+
+**Finding a combo**
+
+| Effect | What the player sees |
+|---|---|
+| ComboMix * | the foods circle its head and are crushed together |
+| ComboStreetFeast | lanterns float up on the water, plates land in a ring |
+| ComboSweetSlip | a curved ice slide ends in a splash of sprinkles |
+| ComboSnackBox | a clam opens and throws snacks like pearls |
+| ComboSpicyTaco | it wears the burning shell, steam everywhere |
+| ComboFireRoll | a ring of fire turns over a ring of water |
+| ComboPartyNight | the bell is a mirror ball full of coloured bubbles |
+| ComboTropicalInferno | a burning flower island rises with palms of petals |
+
+**Own battle powers**
+
+| Effect | What the player sees |
+|---|---|
+| PowerBasic | a rubbery bonk: round splash, one petal |
+| PowerFirst | Splash Shot: a spinning water ball with a comet tail bursts in a crown |
+| PowerSecond | Tidal Rest: water rises round it, a lotus opens and light climbs to its heart |
+| UltimateCharge | the arena turns blue and still; it closes to a glowing bud |
+| UltimateStrike | all petals burst open and a giant wave in the shape of a flower rolls out |
+
+**Food powers in battle**
+
+| Effect | What the player sees |
+|---|---|
+| PowerCrumbToss * | golden crumbs hop at the foe like hail |
+| PowerShellUp * | a giant taco shell closes over it and rings |
+| PowerSlipKick * | a yellow kick arc; the foe slips on a peel |
+| PowerSlurp * | noodles spin in from all sides and turn into health |
+| PowerFrostJab * | a cold punch; ice snaps shut round the fist mark |
+| PowerPepperBurst * | a red hot stream, then fire that stays |
+| PowerBladeRoll * | it rolls through; three clean white cuts appear late |
+| PowerCheeseWall * | melted cheese rises, stretches and sets into a wall |
+| PowerSugarRush * | fizz, lightning and speed lines all over it |
+| PowerDragonBreath * | a pink fire cone with seeds in it |
+
+**Combo powers in battle**
+
+| Effect | What the player sees |
+|---|---|
+| PowerSnackToss * | mixed snacks rain on the foe |
+| PowerLunchSlam * | a giant burger-sized hit mark |
+| PowerStreetFeast * | a table of light lands; plates burst in a ring |
+| PowerSweetSlip * | a frozen banana slide sweeps the foe off its feet |
+| PowerSnackBox * | a gift box of light opens, snacks heal it |
+| PowerSpicyTaco * | a burning taco spins like a blade, comes back |
+| PowerFireRoll * | a black and red wheel of fire leaves a burning line |
+| PowerPartyNight * | coloured spots, notes and confetti on the beat |
+| PowerTropicalInferno * | a volcano of fruit and fire opens under the foe |
+
+**Battle moments**
+
+| Effect | What the player sees |
+|---|---|
+| Enter | a big drop falls from the sky and it unfolds out of the splash |
+| Windup * | light gathers in its chest: the cue to dodge |
+| Charging * | rising rings and sparks while it charges |
+| DashIn * | speed lines and a ring behind it |
+| DashAway * | a puff and a line of petals where it was |
+| DodgeStep * | a quick side streak |
+| PerfectDodge * | time seems to stop: a bright ring and a clear flash |
+| Counter | the bell dips in, stretches and flings the blow back |
+| Hurt * | a hit star and flying bits |
+| StrongHit * | a big gold hit star, cracks in the floor, flying petals |
+| WeakHit * | a small dull puff |
+| Blocked * | a shield plate lights where it was hit |
+| Clash * | two lights push against each other, sparks everywhere |
+| SwapOut * | it turns into light and shoots up |
+| SwapIn * | light falls down and it stands in it |
+| KnockedOut | it pops, shrinks and a single bubble floats away |
+| Win | a fountain, a rainbow of bubbles and raining petals |
+| Lose * | a small grey rain cloud |
+
+**Status effects**
+
+| Effect | What the player sees |
+|---|---|
+| StatusBurn * | flames sit on its back, smoke above |
+| StatusStun | three bubbles circle the bud, a star in each |
+| StatusShield | it closes like a tulip inside a pearl of water |
+| ShieldBreak | the pearl bursts like a soap bubble |
+| StatusHeal * | plus signs rise in a ring of light |
+| StatusBoost * | arrows climb round it and its core burns |
+| Cleanse | a ring of clean water flies off and the flames hiss out |
+
+**Weather in battle**
+
+| Effect | What the player sees |
+|---|---|
+| WeatherHelps * | the weather flows into it, arrow up |
+| WeatherHurts * | the weather presses it down, colour drains |
+
+**Mutations.** A mutation recolours every effect above and swaps its shapes, and adds four of its own.
+
+| Mutation | Gain | Aura | Step | Signature |
+|---|---|---|---|---|
+| Overgrown | vines spiral up and a flower bursts open | leaves fall, fireflies float | a flower opens and wilts | a grove grows for one second and bows |
+| Gilded | a sheet of gold sweeps over it, coins ring | gold glints wink on and off | a gold print melts away | a tidal wave of coins |
+| Toxic | it swells, then bursts in green goo | bubbles rise, purple gas leaks | a sticky splat that smokes | three sacs blow, one, two, three |
+| Ancient | a ring of signs stamps the floor, stones close and turn | signs circle slowly, sand falls | a glowing sign and dust | everything falls apart and rebuilds round a flame |
+| Frozen | frost closes it in a block, which shatters and hangs | snow falls round it, mist pours down | a patch of ice that cracks | spears fire out in a star; green northern lights |
+| Mecha | sparks and arms weld plates on, lights switch on | a scan line runs up it, steam puffs | a square mark, sparks and steam | it comes apart and slams back together |
+| Voidtouched | a black hand closes over it and opens with eyes in it | ink runs upward; eyes open and close | its shadow moves before it does | every eye opens at once and colour drains |
+| Cosmic | stars rush in to a dot, then a small big bang | planets circle, star dust drifts | a ring opens in space | a planet crosses the sun; light returns with a flare |
+| Prismatic | a white beam goes in, six colours come out | glints in every colour | each step stamps a colour and rings | colours slam back one per beat |
+| Celestial | a soft beam lifts it, wings of light fold and open | feathers sink, a warm halo glows | a small step of light | dusk, one bell, then light rolls out in rings |
