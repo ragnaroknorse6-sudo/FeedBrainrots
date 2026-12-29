@@ -49,7 +49,8 @@ Tier rules: Common has 1 simple feature and at most 2 small glow spots. Rare has
 - **Quadruped bones:** RootBone, HipBone, SpineBone, HeadBone, JawBone, TailBone, LeftFrontLeg, LeftFrontFoot, RightFrontLeg, RightFrontFoot, LeftBackLeg, LeftBackFoot, RightBackLeg, RightBackFoot, plus the four wing bones.
 - **Flyer bones (approved 2026-12-29):** RootBone, HipBone, SpineBone, HeadBone, JawBone, TailBone, LeftWing1, LeftWing2, RightWing1, RightWing2, LeftArm, LeftHand, RightArm, RightHand, LeftLeg, LeftFoot, RightLeg, RightFoot. Parents are in docs/creatures/002_NEBULA_BLOOM/002_NEBULA_BLOOM.md.
 - **Biped bones (approved 2026-12-29), 22:** RootBone, HipBone, SpineBone, HeadBone, JawBone, TailBone, LeftWing1, LeftWing2, RightWing1, RightWing2, LeftArm, LeftForearm, LeftHand, RightArm, RightForearm, RightHand, LeftLeg, LeftShin, LeftFoot, RightLeg, RightShin, RightFoot. Parents are in docs/creatures/004_ORRERY_FORGEMASTER/004_ORRERY_FORGEMASTER.md.
-- **Other two rigs (Hopper, Serpent):** bone names are not decided yet. The Claude prompt must propose them the first time each rig is needed, get my approval, then reuse them.
+- **Serpent bones (PROPOSED 2026-12-29, waiting for my approval), 15:** RootBone, SpineBone, NeckBone, HeadBone, JawBone, LeftWing1, LeftWing2, RightWing1, RightWing2, Body1, Body2, Body3, Body4, Body5, TailBone.
+- **Last rig (Hopper):** bone names are not decided yet. The Claude prompt must propose them the first time each rig is needed, get my approval, then reuse them.
 
 ## Model rules
 - Triangles: egg under 1,500, each creature under 4,500, including mutation pieces.
