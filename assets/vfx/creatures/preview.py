@@ -283,6 +283,7 @@ BIG = ["EggHatch", "EvolveBaby", "EvolveGrown", "EvolveApex", "ApexAura", "Happy
 
 def reel(out, names):
     with ProcessPoolExecutor() as pool:
+        list(pool.map(abs, range(64)))  # start the workers first, or they hold the video's pipe open
         video = open_video(out / "Reel.mp4")
         for name in names:
             jobs = {j[0]: j for j in jobs_for(name)}
