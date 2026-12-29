@@ -9,6 +9,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix
+from mathutils.kdtree import KDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -165,6 +166,15 @@ for key, (d, to_px, fill, depth) in views.items():
     spare += colour * w2
     spare_w += w2
 rgb = np.where(weight > 0.02, total / np.maximum(weight, 1e-6), spare / spare_w)
+# texels no view can see take the colour of the nearest texel that one can
+good = np.nonzero(weight[:, 0] > 0.15)[0]
+tree = KDTree(len(good[::4]))
+for k, i in enumerate(good[::4]):
+    tree.insert(P[i], k)
+tree.balance()
+source = rgb[good[::4]]
+for i in np.nonzero(weight[:, 0] <= 0.02)[0]:
+    rgb[i] = source[tree.find(P[i])[1]]
 
 atlas = np.zeros((SIZE, SIZE, 3))
 atlas[used] = rgb
@@ -179,6 +189,16 @@ r, g, b = atlas[..., 0], atlas[..., 1], atlas[..., 2]
 ice = np.clip((b - 0.82) * 8, 0, 1) * np.clip((g - 0.62) * 6, 0, 1) * ((b - r > 0.06) | (np.minimum(r, g) > 0.93))
 tex = lib.image(NAME + "_Color", atlas, FOLDER)
 emi = lib.image(NAME + "_Emissive", np.repeat(ice[..., None], 3, 2), FOLDER)
+# open the wings out to the sheet's span: only what sits above the legs and beyond the body moves
+co = np.array([v.co for v in me.vertices])
+half, root = np.abs(co[:, 0]).max(), 0.17 * H
+if half < W / 2 - 0.05:
+    k = np.clip((co[:, 2] / H - 0.30) / 0.12, 0, 1)
+    out = np.maximum(np.abs(co[:, 0]) - root, 0)
+    co[:, 0] += np.sign(co[:, 0]) * out * k * ((W / 2 - root) / (half - root) - 1)
+    me.vertices.foreach_set("co", co.ravel())
+    me.update()
+print("span", round(ob.dimensions[0], 2))
 me.materials.clear()
 me.materials.append(lib.material("LD_" + LABEL, tex, emi))
 
