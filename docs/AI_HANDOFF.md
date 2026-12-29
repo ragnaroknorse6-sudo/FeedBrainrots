@@ -48,7 +48,7 @@ Tier rules: Common has 1 simple feature and at most 2 small glow spots. Rare has
 - **Combinations:** Biped, Quadruped and Serpent carry the wing bones LeftWing1, LeftWing2, RightWing1, RightWing2 from the start. Wingless creatures leave them unused.
 - **Quadruped bones:** RootBone, HipBone, SpineBone, HeadBone, JawBone, TailBone, LeftFrontLeg, LeftFrontFoot, RightFrontLeg, RightFrontFoot, LeftBackLeg, LeftBackFoot, RightBackLeg, RightBackFoot, plus the four wing bones.
 - **Flyer bones (approved 2026-12-29):** RootBone, HipBone, SpineBone, HeadBone, JawBone, TailBone, LeftWing1, LeftWing2, RightWing1, RightWing2, LeftArm, LeftHand, RightArm, RightHand, LeftLeg, LeftFoot, RightLeg, RightFoot. Parents are in docs/creatures/002_NEBULA_BLOOM/002_NEBULA_BLOOM.md.
-- **Biped bones (proposed 2026-12-29, waiting for my approval):** the 18 Flyer names plus LeftForearm, RightForearm, LeftShin, RightShin. Parents are in docs/creatures/004_ORRERY_FORGEMASTER/004_ORRERY_FORGEMASTER.md.
+- **Biped bones (approved 2026-12-29), 22:** RootBone, HipBone, SpineBone, HeadBone, JawBone, TailBone, LeftWing1, LeftWing2, RightWing1, RightWing2, LeftArm, LeftForearm, LeftHand, RightArm, RightForearm, RightHand, LeftLeg, LeftShin, LeftFoot, RightLeg, RightShin, RightFoot. Parents are in docs/creatures/004_ORRERY_FORGEMASTER/004_ORRERY_FORGEMASTER.md.
 - **Other two rigs (Hopper, Serpent):** bone names are not decided yet. The Claude prompt must propose them the first time each rig is needed, get my approval, then reuse them.
 
 ## Model rules

@@ -7,7 +7,7 @@ The master design is your gold golem reference (it is not in the project folder,
 **Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 Its 10 mutations at all 4 stages, 10 Build notes, 11 Built VFX. The names of all its pictures, models and clips are in [RESOURCES.md](RESOURCES.md).
 
 ## 1. Skeleton
-**Creature: `Master_Biped`, 22 bones. THESE NAMES ARE A PROPOSAL AND NEED YOUR YES.** After that they are locked for every two-legged creature: 004, 007, 008, 019, 023, 025, 029 and 030.
+**Creature: `Master_Biped`, 22 bones. Names approved by you on 2026-12-29 and now locked:** never rename or add bones. Every two-legged creature uses it: 004, 007, 008, 019, 023, 025, 029 and 030.
 
 ```
 RootBone                 whole body: jumps, landings, spins
@@ -24,7 +24,7 @@ RootBone                 whole body: jumps, landings, spins
   └ RightLeg      └ RightShin     └ RightFoot
 ```
 
-**Why 22 and not 18:** the 18 names you approved for the Flyer are all here. The four new ones (LeftForearm, RightForearm, LeftShin, RightShin) are the elbows and knees. Without them a hammer swing and a walk are stiff, and they cannot be added later, because the rig is locked. If you want it simpler, 18 also works for this golem, but the dragons and the Frost Empress will look like they have broomstick arms.
+**Why 22 and not 18:** the 18 names you approved for the Flyer are all here. The four new ones (LeftForearm, RightForearm, LeftShin, RightShin) are the elbows and knees. Without them a hammer swing and a walk are stiff, and they cannot be added later, because the rig is locked.
 **The tick, its signature move:** it never moves smoothly. Every part goes, stops for 2 frames, and goes again, like the second hand of a clock. The bigger the stage, the slower and heavier the tick.
 **Rings and gears:** they are not bones. The back rings, small planets and the egg's gear band are separate small meshes turned by script, so they never stop, even when the body does.
 **Egg: `Master_Egg`:** RootBone (three ball feet, floor) and ShellBone (shell, key on top). At the hatch the shell is swapped for two half shells, moved by script, so they can unscrew.
@@ -505,7 +505,7 @@ The creature gets the mutation from its first serving of the food, or from a luc
 - **Hard parts:** give each plate, forearm and boot to one bone only (weight 1), so metal never bends. Elbows, knees and neck are balls that sit half inside the plates, so no gap opens when they turn.
 - **Gears and rings:** real teeth only where the outline shows them (egg band, one side gear, the outer ring). Paint the rest. The three Apex rings are one mesh each and turned by script.
 - **Hammer:** a separate mesh joined to RightHand, so a mutation can swap it. Test that it does not cut the floor in Ability_AoE.
-- **Rig:** `Master_Biped` does not exist yet. It is made once, after your yes to section 1, and then reused by 007, 008, 019, 023, 025, 029 and 030.
+- **Rig:** `Master_Biped` does not exist yet. It is made once, with the approved names in section 1, and then reused by 007, 008, 019, 023, 025, 029 and 030.
 - **Effect size:** Egg shows the core only, Baby one funny accident, Grown one floor or tool effect, Apex everything. Lower the particles on phones.
 - **Timing:** about half a second of wind-up, brightest in the first quarter, quick fade. The largest flash belongs to evolution, gaining a mutation and the ultimate.
 - **Not tested yet:** no image, model or animation has been made from this file. Only the effects in section 11 are built.
