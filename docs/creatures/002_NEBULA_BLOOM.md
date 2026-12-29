@@ -7,7 +7,7 @@ The master design is your jellyfish reference (it is not in the project folder, 
 **Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 All 15 mutations at all 4 stages, 10 Build notes.
 
 ## 1. Skeleton
-**Creature: `Master_Flyer`, 18 bones. These bone names are my proposal and need your OK**, because the flyer rig is locked once it is made. 010 Constellation Oracle and 011 Eventide Sovereign will use it too. It has the same number of bones as the dragon's rig and shares ten bone names with it.
+**Creature: `Master_Flyer`, 18 bones. Names approved by you on 2026-12-29 and now locked:** never rename or add bones. 010 Constellation Oracle and 011 Eventide Sovereign will use it too. It has the same number of bones as the dragon's rig and shares ten bone names with it.
 
 ```
 RootBone                 whole body: hovering, dives, spins
@@ -680,7 +680,7 @@ The creature gets the mutation from its first serving of the food (the first ten
 
 
 ## 10. Build notes
-- **Decide first:** the 18 flyer bone names in section 1, and whether Common creatures should ever get mutations 11 to 15.
+- **Still to decide:** whether Common creatures should ever get mutations 11 to 15.
 - **Order:** normal Egg, Baby, Grown, Apex first, then mutations.
 - **Model:** 3D shape from your CLEAN image, cleaned in Blender to the triangle limits in section 2, painted texture plus a glow map for the pearl, bud, cracks and petal light. Mutation pieces count toward the limit.
 - **Jelly look:** paint the see-through look on a solid body (light rim, dark middle, glow map). Several real see-through layers over each other can draw in the wrong order in Roblox, so use one at most, and test it in Studio.
