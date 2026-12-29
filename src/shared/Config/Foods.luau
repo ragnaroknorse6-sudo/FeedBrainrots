@@ -1,44 +1,177 @@
 --!strict
--- Every food (design doc 2.6, step 2.6b). Costs are cash for one at the shop;
--- 0 = not sold for cash. The Golden Burger also comes from Robux and events.
---
--- meal is the timed passive a creature gets (docs/FEEDING_DESIGN.md). Prices
--- follow its strength. An income meal pays for itself when the creature earns
--- more than cost / (income x seconds) a second: a Taco from about $7 (late
--- Common), a Golden Burger from about $111K (Legendary). The burger also
--- finishes a secret combo, so it must stay expensive.
--- Side effects other than XP (mutation rolls, Taco speed) are applied by the
--- steps that own them (2.11a, 2.6c).
+-- Every food (build spec section 3). Costs are cash for one; 0 = never sold.
+-- A creature's first serving of a food gives its power and mutation for
+-- certain (empowered if the food's weather is on); later servings give XP and
+-- the timed meal where there is one (Math/Feed, Math/Meal). Tier "Legendary"
+-- feeds only Config.Feed.LegendaryRarities.
 
 local Types = require(script.Parent.Parent.Types)
 
 local Foods: { [Types.FoodId]: Types.FoodDef } = {
-	BreadCrumb = { displayName = "Bread Crumb", cost = 0, xp = 1, mutationChance = 0 },
+	BreadCrumb = {
+		displayName = "Bread Crumb",
+		tier = "Common",
+		cost = 0,
+		xp = 1,
+		mutationChance = 0,
+		mutation = "Overgrown",
+		power = "CrumbToss",
+		weather = "GoldenHour",
+	},
 	Taco = {
 		displayName = "Taco",
+		tier = "Common",
 		cost = 500,
 		xp = 10,
 		mutationChance = 0,
+		mutation = "Gilded",
+		power = "ShellUp",
+		weather = "Rainstorm",
 		speedBoost = 1.15,
 		meal = { name = "Hustle", text = "+25% cash", seconds = 300, income = 0.25 },
 	},
+	Banana = {
+		displayName = "Banana",
+		tier = "Common",
+		cost = 1_000,
+		xp = 20,
+		mutationChance = 0,
+		mutation = "Toxic",
+		power = "SlipKick",
+		weather = "Heatwave",
+	},
+	Noodles = {
+		displayName = "Noodles",
+		tier = "Common",
+		cost = 2_500,
+		xp = 35,
+		mutationChance = 0,
+		mutation = "Ancient",
+		power = "Slurp",
+		weather = "RainbowNight",
+	},
 	IceCream = {
 		displayName = "Ice Cream",
+		tier = "Common",
 		cost = 5_000,
 		xp = 60,
-		mutationChance = 0.02,
+		mutationChance = 0,
 		mutation = "Frozen",
+		power = "FrostJab",
+		weather = "Snowstorm",
 		meal = { name = "Chill", text = "thieves 30% slower", seconds = 600, steal = 0.3 },
 	},
 	HotSauce = {
 		displayName = "Hot Sauce",
+		tier = "Rare",
 		cost = 50_000,
 		xp = 400,
-		mutationChance = 0.02,
+		mutationChance = 0,
 		mutation = "Mecha",
+		power = "PepperBurst",
+		weather = "Heatwave",
 		meal = { name = "Fired Up", text = "+50% XP from feeds", seconds = 600, xp = 0.5 },
 	},
-	-- From the Lucky Food pack (5.2).
+	Sushi = {
+		displayName = "Sushi",
+		tier = "Rare",
+		cost = 100_000,
+		xp = 600,
+		mutationChance = 0,
+		mutation = "Voidtouched",
+		power = "BladeRoll",
+		weather = "Snowstorm",
+	},
+	Pizza = {
+		displayName = "Pizza",
+		tier = "Rare",
+		cost = 200_000,
+		xp = 900,
+		mutationChance = 0,
+		mutation = "Cosmic",
+		power = "CheeseWall",
+		weather = "Rainstorm",
+	},
+	EnergySoda = {
+		displayName = "Energy Soda",
+		tier = "Rare",
+		cost = 350_000,
+		xp = 1_200,
+		mutationChance = 0,
+		mutation = "Prismatic",
+		power = "SugarRush",
+		weather = "RainbowNight",
+	},
+	DragonFruit = {
+		displayName = "Dragon Fruit",
+		tier = "Rare",
+		cost = 500_000,
+		xp = 1_500,
+		mutationChance = 0,
+		mutation = "Celestial",
+		power = "DragonBreath",
+		weather = "GoldenHour",
+	},
+	GoldenBurger = {
+		displayName = "Golden Burger",
+		tier = "Legendary",
+		cost = 5_000_000,
+		xp = 2_500,
+		mutationChance = 0,
+		mutation = "Genesis",
+		power = "GoldenAge",
+		weather = "GoldenHour",
+		meal = {
+			name = "Feast",
+			text = "+50% cash and XP, slow thieves, 3x luck",
+			seconds = 1800,
+			income = 0.5,
+			steal = 0.3,
+			xp = 0.5,
+			luck = 2,
+		},
+	},
+	StarCandy = {
+		displayName = "Star Candy",
+		tier = "Legendary",
+		cost = 8_000_000,
+		xp = 3_000,
+		mutationChance = 0,
+		mutation = "Supernova",
+		power = "SupernovaBurst",
+		weather = "Heatwave",
+	},
+	MoonCheese = {
+		displayName = "Moon Cheese",
+		tier = "Legendary",
+		cost = 12_000_000,
+		xp = 3_800,
+		mutationChance = 0,
+		mutation = "Eclipse",
+		power = "EclipseStrike",
+		weather = "Snowstorm",
+	},
+	NebulaSmoothie = {
+		displayName = "Nebula Smoothie",
+		tier = "Legendary",
+		cost = 18_000_000,
+		xp = 4_600,
+		mutationChance = 0,
+		mutation = "Nebula",
+		power = "NebulaVeil",
+		weather = "RainbowNight",
+	},
+	BlackHoleDonut = {
+		displayName = "Black Hole Donut",
+		tier = "Legendary",
+		cost = 25_000_000,
+		xp = 5_500,
+		mutationChance = 0,
+		mutation = "Singularity",
+		power = "EventHorizon",
+		weather = "Rainstorm",
+	},
+	-- From the Lucky Food pack. No power.
 	LuckyTaco = {
 		displayName = "Lucky Taco",
 		cost = 0,
@@ -46,22 +179,6 @@ local Foods: { [Types.FoodId]: Types.FoodDef } = {
 		mutationChance = 0,
 		mutationMult = 3,
 		meal = { name = "Lucky", text = "3x mutation chance", seconds = 600, luck = 2 },
-	},
-	GoldenBurger = {
-		displayName = "Golden Burger",
-		cost = 100_000_000,
-		xp = 2_500,
-		mutationChance = 0.05,
-		mutation = "Gilded",
-		meal = {
-			name = "Feast",
-			text = "+50% cash and XP, slow thieves, 3x luck",
-			seconds = 1_800,
-			income = 0.5,
-			steal = 0.3,
-			xp = 0.5,
-			luck = 2,
-		},
 	},
 }
 

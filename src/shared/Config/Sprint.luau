@@ -10,6 +10,28 @@ return {
 
 	Attribute = "Sprinting", -- on the player: true while the server has sprint on
 
+	-- Stamina is a share of a full bar, 0 to 1. The server drains and refills it.
+	Stamina = {
+		Attribute = "Stamina", -- on the player
+		DrainSeconds = 8, -- of running from full to empty
+		RegenSeconds = 6, -- from empty to full
+		RegenDelay = 1, -- after sprinting, before it refills
+		MinToStart = 0.2, -- needed to start a sprint
+		MovingSpeed = 2, -- studs per second; standing still drains nothing
+		TickSeconds = 0.1,
+	},
+
+	Bar = {
+		Size = UDim2.fromOffset(180, 12),
+		Above = 36, -- px over the item bar and the hype bar
+		Back = Color3.fromRGB(47, 82, 108),
+		Fill = Color3.fromRGB(110, 230, 140),
+		Low = Color3.fromRGB(255, 176, 0),
+		Edge = Color3.fromRGB(31, 23, 72),
+		Corner = UDim.new(0, 6),
+		FillSeconds = 0.1,
+	},
+
 	Rate = 8, -- Sprint intents per second
 	Burst = 8,
 	SendGap = 0.2, -- the client sends at most one change per this many seconds

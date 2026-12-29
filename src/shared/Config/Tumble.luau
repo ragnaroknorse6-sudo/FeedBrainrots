@@ -4,9 +4,9 @@
 
 return {
 	-- Studs per second. Everything the game does on purpose is slower: a jump
-	-- about 50, a jetpack 50, a knockback 70 sideways, a dash 70, the top walk
-	-- speed. Launch pad flights are not limited, and nor is falling.
-	MaxUpSpeed = 90,
-	MaxFlatSpeed = 200,
-	MaxSpin = 40, -- radians per second
+	-- about 50, a water climb 66, a jetpack 50, a knockback 70 sideways, the top
+	-- walk speed 48 (67 sprinting). Launch pad flights are not limited, and nor is falling.
+	MaxUpSpeed = 72,
+	MaxFlatSpeed = 90,
+	MaxSpin = 12, -- radians per second
 }

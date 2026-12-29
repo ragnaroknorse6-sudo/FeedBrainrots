@@ -74,7 +74,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		buyable = true,
 		priceRange = { min = 300_000_000, max = 2_000_000_000 },
 		incomeRange = { min = 1_000_000, max = 5_000_000 },
-		feedXpMult = 0.004, -- rarer creatures earn more, so food grows them slower
+		feedXpMult = 0.012, -- test value, also speeds up income growth
 	},
 	Secret = {
 		order = 7,
@@ -84,7 +84,7 @@ local Rarities: { [Types.RarityId]: Types.RarityDef } = {
 		glow = "Rainbow",
 		buyable = false, -- "Not sold"; mainly unlocked by food combos (2.12)
 		incomeRange = { min = 20_000_000, max = 100_000_000 },
-		feedXpMult = 0.001, -- rarer creatures earn more, so food grows them slower
+		feedXpMult = 0.006, -- test value, also speeds up income growth
 	},
 }
 

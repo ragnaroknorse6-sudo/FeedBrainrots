@@ -295,4 +295,66 @@ return {
 	CaveVolume = 0.4,
 	CaveRange = 32,
 	BirdVolume = 0.12,
+
+	-- Added at run time (FixtureService): the island's ladders and benches are
+	-- only pictures with flat colliders, and tree trunks had none.
+	Ladders = { -- centre and height of an unseen climbable truss
+		{ Vector3.new(-104.8, 59.6, 796.9), 20 }, -- snacks shop
+		{ Vector3.new(-4.6, 41.5, 577), 10 }, -- fishing dock
+		{ Vector3.new(64.3, 40, 647.1), 10 }, -- round trampoline
+		{ Vector3.new(95.2, 40.2, 639.6), 10 }, -- eight-sided trampoline
+		{ Vector3.new(-11.1, 68.4, 779.6), 18 }, -- diving platform, to the high board
+	},
+	Benches = { -- the middle of the seats' tops; `yaw` turns the bench, degrees
+		{
+			at = Vector3.new(-140, 52.4, 748.4),
+			yaw = 0,
+			seats = { { -2.6, 0, 0 }, { 0, 0, 0 }, { 2.6, 0, 0 } },
+		},
+		-- picnic tables: {along, across, which way the sitter is turned}
+		{
+			at = Vector3.new(-94, 52.1, 756),
+			yaw = 12,
+			seats = { { -2.6, -4.5, 180 }, { 2.6, -4.5, 180 }, { -2.6, 4.5, 0 }, { 2.6, 4.5, 0 } },
+		},
+		{
+			at = Vector3.new(-121, 52.1, 759),
+			yaw = -14,
+			seats = { { -2.6, -4.5, 180 }, { 2.6, -4.5, 180 }, { -2.6, 4.5, 0 }, { 2.6, 4.5, 0 } },
+		},
+	},
+	SeatSize = Vector3.new(2, 0.4, 1.6),
+	SitText = "Sit",
+	SitDistance = 7,
+	SolidFolder = "WaterparkTrees", -- parts in folders of this name
+	SolidName = "^Trunk", -- with names like this collide
+
+	-- Diving boards (DiveController): the parts of each are BoardNames .. "_BOARD..."
+	Dive = {
+		BoardNames = { "WATERPARK_DIVING_PLATFORM_V01", "WATERPARK_DIVING_HIGH_BOARD_V01" },
+		PivotFromMiddle = 5.5, -- studs from a board's middle to where it bends
+		Stiffness = 130,
+		Damping = 4,
+		StandDip = 3, -- degrees with someone at the tip
+		LandKick = 55, -- degrees per second on landing
+		BounceBoost = 7, -- extra studs per second for each jump in a row
+		MaxBoosts = 3, -- jumps that still add height (a jump plus this stays under Tumble's limit)
+		RestSeconds = 3, -- standing this long on a board starts the count again
+		MinDrop = 10, -- studs of air under the feet needed to dive
+		MinSeconds = 0.45, -- the quickest a trick is done
+		-- By the number of jumps, the last for that many and more. `degrees`
+		-- turned before the water, positive forwards; 180 is head first.
+		Tricks = {
+			{ degrees = 175, tuck = false }, -- swan dive
+			{ degrees = 535, tuck = true }, -- front flip
+			{ degrees = -545, tuck = true }, -- back flip
+			{ degrees = 895, tuck = true }, -- double front flip
+		},
+		TuckIn = 0.18, -- shares of the fall: curling up takes this
+		OpenBy = 0.82, -- and the body is straight again by this
+		TuckArm = 55, -- degrees, curled up
+		TuckHip = 105,
+		TuckKnee = 125,
+		ArmDegrees = 172, -- arms over the head
+	},
 }

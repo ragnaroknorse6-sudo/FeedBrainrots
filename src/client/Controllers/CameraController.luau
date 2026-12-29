@@ -1,8 +1,10 @@
 --!strict
--- Keeps the camera above the island floors. Roblox's camera passes through
--- invisible parts, and the floors are invisible (the grass on top is only a
--- picture), so without this a player looking up drags the camera underground.
+-- Keeps the camera above whatever floor is under the player. Roblox's camera
+-- passes through invisible and see-through parts, and many floors are such
+-- (the grass on top is only a picture), so without this a player looking up
+-- drags the camera underground.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -13,7 +15,8 @@ local WORLD = Config.World
 local BINDING = "CameraFloor"
 
 local params = RaycastParams.new()
-params.FilterType = Enum.RaycastFilterType.Include
+params.FilterType = Enum.RaycastFilterType.Exclude
+params.RespectCanCollide = true -- anything solid can be a floor
 
 local lift = Vector3.yAxis * WORLD.CameraFloorMargin
 
@@ -26,7 +29,8 @@ local function keepAboveFloor()
 	local focus = camera.Focus.Position
 	local eye = camera.CFrame.Position
 	local hit = Workspace:Raycast(focus, eye - lift - focus, params)
-	if hit == nil then
+	-- Only a surface facing up is a floor; walls are Roblox's camera's job.
+	if hit == nil or hit.Normal.Y < WORLD.CameraFloorNormal then
 		return
 	end
 	local floorY = hit.Position.Y + WORLD.CameraFloorMargin
@@ -46,21 +50,31 @@ end
 
 local CameraController = {}
 
-local floors: { Instance } = {}
+local characters: { Instance } = {}
 
-local function addFloor(instance: Instance)
-	if instance.Name == WORLD.FloorModelName and instance:IsA("Model") then
-		table.insert(floors, instance)
-		params.FilterDescendantsInstances = floors
+-- Bodies are not floors.
+local function refreshCharacters()
+	table.clear(characters)
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(characters, player.Character)
+		end
 	end
+	params.FilterDescendantsInstances = characters
+end
+
+local function watch(player: Player)
+	player.CharacterAdded:Connect(refreshCharacters)
+	refreshCharacters()
 end
 
 function CameraController.start()
-	-- The floors can arrive after this runs, so watch for them.
-	local world = Workspace:WaitForChild("World")
-	world.DescendantAdded:Connect(addFloor)
-	for _, instance in world:GetDescendants() do
-		addFloor(instance)
+	Players.PlayerAdded:Connect(watch)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(refreshCharacters)
+	end)
+	for _, player in Players:GetPlayers() do
+		watch(player)
 	end
 	RunService:BindToRenderStep(BINDING, Enum.RenderPriority.Camera.Value + 1, keepAboveFloor)
 end

@@ -1,49 +1,36 @@
 --!strict
--- Food combo matching (step 2.12a). Pure: recipes, clock and limits are passed in.
+-- Food combos (build spec 5.2 and 7.2). Pure. A creature unlocks a combo once
+-- it has eaten every food in the recipe; order and timing don't matter. It is
+-- empowered if every one of them was first eaten in its own weather.
 
-export type Bite = { food: string, at: number }
--- rarity: only a creature of this rarity can become `creatureId`.
-export type Recipe = { foods: { string }, creatureId: string, rarity: string }
+export type Recipe = { id: string, foods: { string } } -- id: a Config.Powers key
+export type Unlock = { id: string, empowered: boolean }
 
 local Combo = {}
 
--- Adds a bite, keeping only the newest `keep`.
-function Combo.push(history: { Bite }, food: string, now: number, keep: number)
-	table.insert(history, { food = food, at = now })
-	while #history > keep do
-		table.remove(history, 1)
-	end
-end
-
--- The recipe the latest bites complete, or nil. Its foods must be the last
--- ones eaten, in order, all within `window` seconds, by a creature of its rarity.
-function Combo.match(
-	history: { Bite },
+-- The combos `eaten` completes that `have` doesn't hold yet. In `eaten`,
+-- true = first eaten in its weather; in `have`, false is a plain combo.
+function Combo.unlocked(
+	eaten: { [string]: boolean },
 	recipes: { Recipe },
-	now: number,
-	window: number,
-	rarity: string
-): Recipe?
+	have: { [string]: boolean }
+): { Unlock }
+	local found: { Unlock } = {}
 	for _, recipe in recipes do
-		if recipe.rarity ~= rarity then
+		if have[recipe.id] ~= nil or #recipe.foods == 0 then
 			continue
 		end
-		local start = #history - #recipe.foods
-		if #recipe.foods == 0 or start < 0 or now - history[start + 1].at > window then
-			continue
+		local complete, empowered = true, true
+		for _, food in recipe.foods do
+			local glow = eaten[food]
+			complete = complete and glow ~= nil
+			empowered = empowered and glow == true
 		end
-		local same = true
-		for index, food in recipe.foods do
-			if history[start + index].food ~= food then
-				same = false
-				break
-			end
-		end
-		if same then
-			return recipe
+		if complete then
+			table.insert(found, { id = recipe.id, empowered = empowered })
 		end
 	end
-	return nil
+	return found
 end
 
 return Combo

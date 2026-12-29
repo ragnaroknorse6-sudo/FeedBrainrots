@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local StaminaBar = require(script.Parent.Parent.UI.StaminaBar)
 
 local SPRINT = Config.Sprint
 local HUD = SPRINT.Hud
@@ -21,6 +22,12 @@ local sent = false
 local waiting = false -- a send went out less than SendGap ago
 local button: TextButton
 local icon: ImageLabel
+local bar: StaminaBar.StaminaBar
+
+local function stamina(): number
+	local value = player:GetAttribute(SPRINT.Stamina.Attribute)
+	return if typeof(value) == "number" then value else 1
+end
 
 -- Sends the newest state, spaced out so the rate limit never drops the last one.
 local function sync()
@@ -37,6 +44,7 @@ local function sync()
 end
 
 local function set(on: boolean)
+	on = on and stamina() >= SPRINT.Stamina.MinToStart
 	wanted = on
 	icon.ImageTransparency = if on then 0 else HUD.OffTransparency
 	sync()
@@ -91,6 +99,19 @@ function SprintController.start()
 	button.Activated:Connect(function()
 		set(not wanted)
 	end)
+	bar = StaminaBar.new(gui)
+	local function refreshBar()
+		local left = stamina()
+		if left <= 0 and wanted then
+			-- Run out: it takes a new press once there is stamina again.
+			wanted, sent = false, false
+			icon.ImageTransparency = HUD.OffTransparency
+		end
+		bar:set(left, player:GetAttribute(SPRINT.Attribute) == true)
+	end
+	player:GetAttributeChangedSignal(SPRINT.Stamina.Attribute):Connect(refreshBar)
+	player:GetAttributeChangedSignal(SPRINT.Attribute):Connect(refreshBar)
+	refreshBar()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(onInputChanged)
 	onInputChanged()
 end

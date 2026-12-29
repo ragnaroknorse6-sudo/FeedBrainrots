@@ -44,7 +44,7 @@ return function(t: any)
 			expect.truthy(Config.MutationFx.Looks[id])
 			expect.truthy((Config.Collection.MutationColors :: any)[id])
 		end
-		expect.equal(#Config.Index.MutationOrder, 10)
+		expect.equal(#Config.Index.MutationOrder, 15)
 		for _, id in Config.Index.MutationOrder do
 			expect.truthy(Config.Mutations[id])
 		end

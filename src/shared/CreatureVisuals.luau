@@ -127,7 +127,8 @@ end
 
 -- Server: records a creature model's mutation (nil = none). Clients draw the
 -- look from the tag and attribute (MutationController).
-function CreatureVisuals.setMutation(model: Model, mutation: string?)
+function CreatureVisuals.setMutation(model: Model, mutation: string?, glow: boolean?)
+	model:SetAttribute(Config.MutationFx.GlowAttribute, glow or nil)
 	model:SetAttribute(Config.MutationFx.Attribute, mutation)
 	if mutation then
 		CollectionService:AddTag(model, Config.MutationFx.Tag)

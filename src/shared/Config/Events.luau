@@ -23,18 +23,16 @@ export type EventDef = {
 	weight: number, -- 0 = never picked (still forceable)
 	modifiers: Modifiers,
 	visual: string?, -- EventController effect key
-	tacoRain: boolean?,
 	duration: number?, -- seconds; Duration if missing
 	extra: boolean?, -- comes on top of the timetable: the next event is not put off
 }
 
 local Events: { [string]: EventDef } = {
-	TacoRain = {
-		displayName = "Taco Rain",
+	Rainstorm = {
+		displayName = "Rainstorm",
 		weight = 20,
 		modifiers = {},
-		visual = "TacoRain",
-		tacoRain = true,
+		visual = "Rainstorm",
 	},
 	GoldenHour = {
 		displayName = "Golden Hour",
@@ -56,7 +54,7 @@ local Events: { [string]: EventDef } = {
 	},
 	RainbowNight = {
 		displayName = "Rainbow Night",
-		weight = 5, -- rare: 5 of 100
+		weight = 15,
 		modifiers = { mutation = { Prismatic = 20 } },
 		visual = "RainbowNight",
 	},
@@ -114,18 +112,7 @@ return {
 	AdminRate = 1,
 	AdminBurst = 3,
 
-	-- Taco Rain: tacos drop near every player; touching one gives a Taco.
-	TacoRain = {
-		FoodId = "Taco",
-		PerPlayerEvery = 4, -- seconds between drops near each player
-		Radius = 30, -- studs around the player
-		DropHeight = 60, -- studs above the player
-		LifeSeconds = 12,
-		MaxLive = 60, -- server-wide
-		Scale = 1.5, -- times the taco in a hand
-		PickupRange = 5, -- studs from the root, checked by the server
-		CheckSeconds = 0.25,
-	},
+	CheckSeconds = 0.25, -- between looks at the clock
 
 	-- Client visuals (3.4c). Lighting changes are local and undone after.
 	Visuals = {
@@ -140,6 +127,15 @@ return {
 		SnowSpeed = NumberRange.new(10, 16),
 		SnowLifetime = NumberRange.new(4, 5),
 		SnowTint = Color3.fromRGB(215, 230, 255),
+		RainRate = 500, -- drops per second
+		RainColor = Color3.fromRGB(190, 215, 240),
+		RainSpeed = NumberRange.new(75, 90),
+		RainLifetime = NumberRange.new(0.8, 1),
+		RainSize = 0.22,
+		RainSquash = 5, -- drops are long and thin
+		RainTint = Color3.fromRGB(195, 210, 230),
+		RainBrightness = -0.05,
+		RainHaze = 2.2,
 		RainbowClockTime = 0, -- midnight
 		RainbowCycleSeconds = 8, -- one trip around the hue wheel
 		RainbowSaturation = 0.25, -- of the tint colour
@@ -158,6 +154,25 @@ return {
 			Color3.fromRGB(90, 160, 255),
 		},
 		SnowParticleSize = 0.3,
+	},
+
+	-- The corner badge on a food picture: its weather, lit while it is on.
+	FoodBadge = {
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.fromOffset(36, 14),
+		TextSize = 9,
+		Corner = 4,
+		Color = Color3.fromRGB(45, 45, 55),
+		TextColor = Color3.fromRGB(210, 210, 220),
+		LitColor = Color3.fromRGB(255, 205, 60),
+		LitTextColor = Color3.fromRGB(60, 40, 0),
+		Text = {
+			Rainstorm = "RAIN",
+			GoldenHour = "GOLD",
+			Snowstorm = "SNOW",
+			Heatwave = "HEAT",
+			RainbowNight = "NIGHT",
+		} :: { [string]: string },
 	},
 
 	-- Countdown label (the full banner and HUD come with 4.2e).

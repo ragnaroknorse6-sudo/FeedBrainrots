@@ -23,12 +23,14 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
+local EventModifiers = require(ReplicatedStorage.Shared.Math.EventModifiers)
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local FoodModels = require(ReplicatedStorage.Shared.FoodModels)
 local GrowthMath = require(ReplicatedStorage.Shared.Math.Growth)
 local Mastery = require(ReplicatedStorage.Shared.Math.Mastery)
 local Meal = require(ReplicatedStorage.Shared.Math.Meal)
+local MutationMath = require(ReplicatedStorage.Shared.Math.Mutation)
 local Net = require(ReplicatedStorage.Shared.Net)
 local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -43,7 +45,6 @@ local StateService = require(ServerScriptService.Server.Services.StateService)
 local FEED = Config.Feed
 local CARD = Config.CreatureCard
 local ROAM = Config.Plot.Roam
-local CREATURE_BODY_HEIGHT = 2 -- studs above the ground point at level 1, for hit tests
 
 type Flight = {
 	owner: Player,
@@ -207,26 +208,77 @@ local function creaturePosition(model: Model, scale: number): Vector3?
 		return nil
 	end
 	local x, z = RoamPath.sample(CreatureRoam.params, seed, Workspace:GetServerTimeNow())
-	return (origin * CFrame.new(x, CREATURE_BODY_HEIGHT * scale, z)).Position
+	return (origin * CFrame.new(x, FEED.BodyHeight * scale, z)).Position
 end
 
--- XP one food gives a creature, with the bonus of the meal it already has.
+-- Serving (build spec section 2) ------------------------------------------------
+
+-- XP one serving gives: rarity, favourite, a running XP meal and Feed mastery.
 local function feedXp(
 	owner: Player,
 	record: Types.CreatureRecord,
 	def: Types.CreatureDef,
 	foodId: Types.FoodId
 ): number
+	local favourite = def.favouriteFood == foodId
+	local rarityMult = Config.Rarities[def.rarity].feedXpMult
+	local xp = FeedMath.xpFor(Config.Foods[foodId].xp, rarityMult, favourite, FEED.FavouriteMult)
 	local data = DataService.getData(owner)
 	local skill = if data then Mastery.bonus(data.mastery, "Feed") else 0
-	return FeedMath.xpFor(
-		Config.Foods[foodId].xp,
-		Config.Rarities[def.rarity].feedXpMult,
-		def.favouriteFood == foodId,
-		FEED.FavouriteMult
-	) * (1 + Meal.bonus(record, "xp")) * (1 + skill)
+	return xp * (1 + Meal.bonus(record, "xp")) * (1 + skill)
 end
 
+local function allowed(def: Types.CreatureDef, foodId: string): boolean
+	local tier = Config.Foods[foodId :: Types.FoodId].tier
+	return FeedMath.allowed(tier, def.rarity, FEED.LegendaryRarities)
+end
+
+local function isFirst(record: Types.CreatureRecord, foodId: string): boolean
+	return FeedMath.isFirst(Config.Foods[foodId :: Types.FoodId].power, foodId, record.eaten)
+end
+
+-- Why this creature can't take this food, or nil if it can.
+local function refusalFor(
+	record: Types.CreatureRecord,
+	def: Types.CreatureDef,
+	foodId: string
+): string?
+	if not allowed(def, foodId) then
+		return FEED.LegendaryToast
+	elseif not isFirst(record, foodId) and not Meal.helps(record, foodId) then
+		return FEED.Meal.UselessToast
+	end
+	return nil
+end
+
+-- A first serving: the food's power and mutation for certain, empowered if its
+-- weather is on, then any combo it completes. Later servings do nothing here.
+local function learn(
+	owner: Player,
+	record: Types.CreatureRecord,
+	model: Model,
+	foodId: Types.FoodId,
+	position: Vector3
+)
+	local food = Config.Foods[foodId]
+	local glow = EventModifiers.current() == food.weather
+	if not DataService.learnFood(owner, record.uid, foodId, glow) then
+		return
+	end
+	local glows = MutationMath.glows(record, Config.Foods :: any)
+	CreatureVisuals.setMutation(model, record.mutation, glows)
+	StateService.markDirty(owner, "creatures")
+	local text = string.format(
+		if glow then FEED.GlowToast else FEED.LearnToast,
+		Config.Creatures[record.id].displayName,
+		Config.Powers[food.power :: string].name,
+		food.mutation or ""
+	)
+	Net.fire(owner, "Toast", { text = text })
+	ComboService.check(owner, record, position)
+end
+
+-- The food has left the player's hands. A creature it can't help hands it back.
 local function applyFeed(
 	owner: Player,
 	record: Types.CreatureRecord,
@@ -238,13 +290,10 @@ local function applyFeed(
 	if def == nil then
 		return
 	end
-	if not Meal.helps(record, foodId) then
-		-- Thrown at a fully grown creature it can't help: hand it back, unless
-		-- it finishes a combo.
-		if not ComboService.fed(owner, record, foodId, position) then
-			FeedService.giveFood(owner, foodId, 1)
-			Net.fire(owner, "Toast", { text = FEED.Meal.UselessToast })
-		end
+	local refusal = refusalFor(record, def, foodId)
+	if refusal then
+		FeedService.giveFood(owner, foodId, 1)
+		Net.fire(owner, "Toast", { text = refusal })
 		return
 	end
 	local xp = feedXp(owner, record, def, foodId)
@@ -257,10 +306,8 @@ local function applyFeed(
 	model:SetAttribute(Config.XpBar.XpAttribute, total)
 	model:SetAttribute(FEED.EatAttribute, Workspace:GetServerTimeNow())
 	Net.fire(owner, "Fx", { kind = FEED.EatEffect, uid = record.uid, foodId = foodId, xp = xp })
-	-- A finished combo replaces the creature, so there is nothing left to grow.
-	if not ComboService.fed(owner, record, foodId, position) then
-		GrowthService.check(owner, record, model, foodId)
-	end
+	learn(owner, record, model, foodId, position)
+	GrowthService.check(owner, record, model, foodId)
 end
 
 -- The thrower's creature this segment hits, if any.
@@ -400,8 +447,8 @@ function FeedService.eat(player: Player, foodId: Types.FoodId): boolean
 	return FeedService.canUse(player, foodId) and useFood(player, foodId, true)
 end
 
--- Feeds one of the player's base creatures by hand (4.5b): the food they
--- picked, or the best they hold.
+-- Feeds one of the player's base creatures by hand (the card's Feed button):
+-- the food they picked, or the best they hold.
 function FeedService.feedByHand(player: Player, uid: string, picked: string?): boolean
 	local data = DataService.getData(player)
 	local index = if data then Collection.find(data.creatures, uid) else nil
@@ -425,19 +472,17 @@ function FeedService.feedByHand(player: Player, uid: string, picked: string?): b
 		return false
 	end
 	local function usable(id: string): boolean
-		return (data.foods[id] or 0) >= 1 and Meal.helps(record, id) -- never waste food
+		return (data.foods[id] or 0) >= 1 -- never waste food
+			and refusalFor(record, def, id) == nil
 	end
 	local food = picked
-	if food == nil then
-		food =
-			FeedMath.best(data.foods, Config.Foods, def.favouriteFood, FEED.FavouriteMult, usable)
-	end
+		or FeedMath.best(data.foods, Config.Foods, def.favouriteFood, FEED.FavouriteMult, usable)
 	if food == nil or not usable(food) then
-		Net.fire(
-			player,
-			"Toast",
-			{ text = if picked then CARD.CantFeedToast else CARD.NoFoodToast }
-		)
+		local text = if picked == nil
+			then CARD.NoFoodToast
+			elseif not allowed(def, picked) then FEED.LegendaryToast
+			else CARD.CantFeedToast
+		Net.fire(player, "Toast", { text = text })
 		return false
 	end
 	local foodId = food :: Types.FoodId
@@ -448,8 +493,8 @@ function FeedService.feedByHand(player: Player, uid: string, picked: string?): b
 	return true
 end
 
--- The Auto Feeder pass (5.3d): `feeds` free `foodId` for every creature on the
--- base. Quiet: no eat message, quest progress, combo or meal.
+-- The Auto Feeder pass: `feeds` free `foodId` for every creature on the base.
+-- XP only: no first-serving unlock, meal, combo, quest progress or message.
 function FeedService.autoFeed(player: Player, foodId: Types.FoodId, feeds: number)
 	local data = DataService.getData(player)
 	if data == nil or feeds <= 0 then
@@ -459,16 +504,17 @@ function FeedService.autoFeed(player: Player, foodId: Types.FoodId, feeds: numbe
 	for _, record in data.creatures do
 		local model = PlotService.getCreatureModel(player, record.uid)
 		local def = Config.Creatures[record.id]
-		if
-			model == nil
-			or def == nil
-			or record.level >= #Config.Growth
-			or PlotService.isLocked(record.uid)
-		then
+		if model == nil or def == nil or PlotService.isLocked(record.uid) then
 			continue
 		end
-		local xp = feedXp(player, record, def, foodId) * feeds
-		local total = DataService.addCreatureXp(player, record.uid, xp)
+		if record.level >= #Config.Growth then
+			continue
+		end
+		local total = DataService.addCreatureXp(
+			player,
+			record.uid,
+			feedXp(player, record, def, foodId) * feeds
+		)
 		if total then
 			model:SetAttribute(Config.XpBar.XpAttribute, total)
 			model:SetAttribute(FEED.EatAttribute, now)

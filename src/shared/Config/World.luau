@@ -110,6 +110,7 @@ return {
 	-- The camera is kept this many studs above the island floors, which it would
 	-- otherwise pass through (they are invisible). Client only.
 	CameraFloorMargin = 0.6,
+	CameraFloorNormal = 0.7, -- a surface this level (its normal's Y) is a floor
 	CameraMinFlatDistance = 0.5, -- studs; closer than this the lifted camera can't aim
 	FloorModelName = "Ground", -- built by assets/world/scenery_setup.luau
 

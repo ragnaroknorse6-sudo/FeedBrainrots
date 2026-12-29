@@ -23,6 +23,7 @@ local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Duel = require(ReplicatedStorage.Shared.Math.Duel)
 local Index = require(ReplicatedStorage.Shared.Math.Index)
+local MutationMath = require(ReplicatedStorage.Shared.Math.Mutation)
 local Mastery = require(ReplicatedStorage.Shared.Math.Mastery)
 local Orders = require(ReplicatedStorage.Shared.Math.Orders)
 local OrdersConfig = require(ReplicatedStorage.Shared.Config.Orders)
@@ -904,17 +905,43 @@ function DataService.setCreatureLevel(player: Player, uid: string, level: number
 	return true
 end
 
--- Sets a base creature's mutation (step 2.11a). The caller decides whether it
--- is better than the old one. False if not loaded, unknown or not in a slot.
-function DataService.setCreatureMutation(player: Player, uid: string, mutation: string): boolean
+-- A mutation won by luck (step 2.11a): kept, and shown if it earns more than
+-- anything the creature has. Returns whether it is now shown. False too if not
+-- loaded, unknown, not in a slot or already won.
+function DataService.addCreatureMutation(player: Player, uid: string, mutation: string): boolean
 	local data = DataService.getData(player)
 	local index = if data then Collection.find(data.creatures, uid) else nil
-	if data == nil or index == nil or Config.Mutations[mutation] == nil then
+	local row = Config.Mutations[mutation]
+	if data == nil or index == nil or row == nil then
 		return false
 	end
-	data.creatures[index].mutation = mutation
-	discover(player, data, data.creatures[index])
-	return true
+	local record = data.creatures[index]
+	local owned = MutationMath.owned(record, Config.Foods :: any)
+	if owned[mutation] then
+		return false
+	end
+	local before = MutationMath.mult(
+		record,
+		Config.Mutations,
+		Config.Foods :: any,
+		Config.Feed.FoodMutationCap
+	)
+	local rolled: { [string]: boolean } = record.rolled or {}
+	for id, lucky in owned do
+		if lucky then
+			rolled[id] = true
+		end
+	end
+	rolled[mutation] = true
+	record.rolled = rolled
+	local shown = row.incomeMult > before
+	if shown then
+		record.mutation = mutation
+	end
+	if Index.discover(data.discovered, record.id, mutation) then
+		DataService.Discovered:Fire(player)
+	end
+	return shown
 end
 
 -- Fuses Config.Collection.FuseCount unmutated creatures of one kind, from the
@@ -943,20 +970,104 @@ function DataService.fuseCreatures(
 	return kept, used
 end
 
--- Turns a base creature into another (a food combo, step 2.12a). It keeps its
--- uid, slot and mutation, and starts growing again from level 1.
-function DataService.transformCreature(player: Player, uid: string, creatureId: string): boolean
+-- Food and powers ------------------------------------------------------------
+
+local function baseCreature(player: Player, uid: string): (PlayerData?, Types.CreatureRecord?)
 	local data = DataService.getData(player)
 	local index = if data then Collection.find(data.creatures, uid) else nil
-	if data == nil or index == nil or Config.Creatures[creatureId] == nil then
+	if data == nil or index == nil then
+		return nil, nil
+	end
+	return data, data.creatures[index]
+end
+
+-- Marks every mutation the creature has that no food explains as won by luck,
+-- so a food giving the same one later doesn't cap it.
+local function keepLucky(record: Types.CreatureRecord)
+	local rolled = record.rolled or {}
+	for id, lucky in MutationMath.owned(record, Config.Foods :: any) do
+		if lucky then
+			rolled[id] = true
+		end
+	end
+	record.rolled = rolled
+end
+
+-- A first serving: remembers the food (`glow` = eaten in its weather) and shows
+-- its mutation if that earns more than what the creature has. False if it has
+-- eaten this food before.
+function DataService.learnFood(player: Player, uid: string, foodId: string, glow: boolean): boolean
+	local data, record = baseCreature(player, uid)
+	local food = Config.Foods[foodId :: Types.FoodId]
+	if data == nil or record == nil or food == nil then
 		return false
 	end
-	local record = data.creatures[index]
-	record.id = creatureId
-	record.level = 1
-	record.xp = 0
-	record.acquiredAt = os.time() -- a new Secret is safe from thieves for a while
-	discover(player, data, record)
+	local eaten = record.eaten or {}
+	if eaten[foodId] ~= nil then
+		return false
+	end
+	keepLucky(record)
+	local cap = Config.Feed.FoodMutationCap
+	local before = MutationMath.mult(record, Config.Mutations, Config.Foods :: any, cap)
+	eaten[foodId] = glow
+	record.eaten = eaten
+	local mutation = food.mutation
+	if mutation then
+		local mult = math.min(Config.Mutations[mutation].incomeMult, cap)
+		if record.mutation == nil or mult > before then
+			record.mutation = mutation
+		end
+		if Index.discover(data.discovered, record.id, mutation) then
+			DataService.Discovered:Fire(player)
+		end
+	end
+	return true
+end
+
+-- False if it already has the combo, empowered or plain.
+function DataService.addCreatureCombo(
+	player: Player,
+	uid: string,
+	id: string,
+	empowered: boolean
+): boolean
+	local _, record = baseCreature(player, uid)
+	if record == nil or (record.combos and record.combos[id] ~= nil) then
+		return false
+	end
+	local combos = record.combos or {}
+	combos[id] = empowered
+	record.combos = combos
+	return true
+end
+
+-- Picks which owned mutation shows. Income doesn't change.
+function DataService.showMutation(player: Player, uid: string, mutation: string): boolean
+	local _, record = baseCreature(player, uid)
+	if record == nil or record.mutation == mutation then
+		return false
+	end
+	local owned = MutationMath.owned(record, Config.Foods :: any)
+	if owned[mutation] == nil then
+		return false
+	end
+	record.rolled = record.rolled or {}
+	for id, lucky in owned do
+		if lucky then
+			(record.rolled :: any)[id] = true
+		end
+	end
+	record.mutation = mutation
+	return true
+end
+
+-- Saves the powers picked for battle. The caller checks them.
+function DataService.setEquipped(player: Player, uid: string, powers: { string }): boolean
+	local _, record = baseCreature(player, uid)
+	if record == nil then
+		return false
+	end
+	record.equipped = powers
 	return true
 end
 
@@ -1199,6 +1310,24 @@ end
 function DataService.claimDuelXp(player: Player): boolean
 	local data = DataService.getData(player)
 	return data ~= nil and Duel.claimXpMatch(data.duel, Login.dayOf(os.time()))
+end
+
+-- Saves a ranked result.
+function DataService.recordRanked(player: Player, rating: number, won: boolean)
+	local data = DataService.getData(player)
+	if data and isValidAmount(rating) then
+		data.ranked.rating = rating
+		data.ranked.matches += 1
+		data.ranked.wins += if won then 1 else 0
+	end
+end
+
+-- Closes ranked for a player until `untilTime` (unix seconds). Never shortens.
+function DataService.banRanked(player: Player, untilTime: number)
+	local data = DataService.getData(player)
+	if data then
+		data.ranked.banUntil = math.max(data.ranked.banUntil, untilTime)
+	end
 end
 
 -- Capsules and eggs -----------------------------------------------------------

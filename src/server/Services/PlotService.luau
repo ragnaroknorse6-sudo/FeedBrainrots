@@ -32,6 +32,7 @@ local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local Income = require(ReplicatedStorage.Shared.Math.Income)
+local MutationMath = require(ReplicatedStorage.Shared.Math.Mutation)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlotAllocator = require(ReplicatedStorage.Shared.Math.PlotAllocator)
 local Rebirth = require(ReplicatedStorage.Shared.Math.Rebirth)
@@ -60,6 +61,8 @@ local WORTH_TABLES: Income.Tables = { -- to compare a player's own creatures
 	creatures = Config.Creatures,
 	growth = Config.Growth,
 	mutations = Config.Mutations,
+	foods = Config.Foods :: any,
+	foodCap = Config.Feed.FoodMutationCap,
 	rebirths = Config.Rebirths,
 	passMult = 1,
 }
@@ -157,7 +160,11 @@ local function buildCreatureModel(record: CreatureRecord, ownerId: number): Mode
 	model:SetAttribute("CreatureId", record.id)
 	model:SetAttribute("Level", record.level)
 	model:SetAttribute(Config.XpBar.XpAttribute, record.xp)
-	CreatureVisuals.setMutation(model, record.mutation)
+	CreatureVisuals.setMutation(
+		model,
+		record.mutation,
+		MutationMath.glows(record, Config.Foods :: any)
+	)
 	CreatureVisuals.setMeal(model, record.meal)
 	model:SetAttribute("OwnerUserId", ownerId)
 	return model
@@ -573,22 +580,6 @@ function PlotService.showNewStage(player: Player, record: CreatureRecord, oldLev
 	if model then
 		model:SetAttribute(STAGE.TimeAttribute, Workspace:GetServerTimeNow())
 	end
-end
-
--- Turns a base creature into another where it stands (a food combo, 2.12a).
-function PlotService.transformCreature(player: Player, uid: string, creatureId: string): boolean
-	local state = plots[player]
-	local data = DataService.getData(player)
-	if state == nil or data == nil or locked[uid] then
-		return false
-	end
-	local index = Collection.find(data.creatures, uid)
-	if index == nil or not DataService.transformCreature(player, uid, creatureId) then
-		return false
-	end
-	rebuildCreature(state, player.UserId, data.creatures[index])
-	creaturesChanged(player)
-	return true
 end
 
 -- Whether one of the player's creatures is being carried off right now.

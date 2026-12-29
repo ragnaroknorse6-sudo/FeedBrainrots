@@ -19,7 +19,54 @@ type PlayerData = Types.PlayerData
 
 local PlayerSchema = {}
 
-PlayerSchema.VERSION = 18
+PlayerSchema.VERSION = 21
+
+-- v20: the mutation each food gave before the food and power wipe. Written out
+-- so later changes to Config.Foods can't change an old save.
+local FOOD_MUTATIONS_V20: { [string]: string } = {
+	BreadCrumb = "Overgrown",
+	Taco = "Gilded",
+	Banana = "Toxic",
+	Noodles = "Ancient",
+	IceCream = "Frozen",
+	HotSauce = "Mecha",
+	Sushi = "Voidtouched",
+	Pizza = "Cosmic",
+	EnergySoda = "Prismatic",
+	DragonFruit = "Celestial",
+	GoldenBurger = "Genesis",
+	StarCandy = "Supernova",
+	MoonCheese = "Eclipse",
+	NebulaSmoothie = "Nebula",
+	BlackHoleDonut = "Singularity",
+}
+
+-- Takes a creature's food progress away. The shown mutation is settled first:
+-- with `eaten` gone, a food mutation would look lucky and earn uncapped.
+local function wipeFoodProgress(record: any)
+	local rolled = record.rolled or {}
+	local shown = record.mutation
+	local fromFood = false
+	for foodId in record.eaten or {} do
+		fromFood = fromFood or (shown ~= nil and FOOD_MUTATIONS_V20[foodId] == shown)
+	end
+	if fromFood and not rolled[shown] then
+		local best: string? = nil
+		local bestMult = 0
+		for id in rolled do
+			local row = Config.Mutations[id]
+			local mult = if row then row.incomeMult else 0
+			if mult > bestMult or (mult == bestMult and best ~= nil and id < best) then
+				best, bestMult = id, mult
+			end
+		end
+		record.mutation = best
+	end
+	record.eaten = nil
+	record.combos = nil
+	record.equipped = nil
+	record.meal = nil
+end
 
 -- v17: what each old mutation became. Each earns the same as before.
 local MUTATIONS_V17 = { Golden = "Gilded", Blazing = "Mecha", Rainbow = "Prismatic" }
@@ -30,6 +77,22 @@ end
 
 -- MIGRATIONS[v] upgrades a profile from version v to v + 1.
 PlayerSchema.MIGRATIONS = {
+	-- v19 -> v20: the food and power wipe (build spec section 9).
+	[19] = function(data: any)
+		for _, record in data.creatures or {} do
+			wipeFoodProgress(record)
+		end
+		for _, record in data.stash or {} do
+			wipeFoodProgress(record)
+		end
+		for _, trip in data.expeditions or {} do
+			if trip.creature then
+				wipeFoodProgress(trip.creature)
+			end
+		end
+		data.foods = table.clone(Config.Gameplay.StartingFoods)
+		return data
+	end,
 	-- v1 -> v2 (E1): the Gems balance.
 	[1] = function(data: any)
 		data.gems = data.gems or 0
@@ -38,6 +101,10 @@ PlayerSchema.MIGRATIONS = {
 	-- v2 -> v3 (E1): total play time, for the free-Gems curve.
 	[2] = function(data: any)
 		data.playtime.totalSeconds = data.playtime.totalSeconds or 0
+		return data
+	end,
+	-- v18 -> v19: food powers and mutations on creatures. All optional.
+	[18] = function(data: any)
 		return data
 	end,
 	-- v17 -> v18: trophies.
@@ -63,6 +130,11 @@ PlayerSchema.MIGRATIONS = {
 				end
 			end
 		end
+		return data
+	end,
+	-- v20 -> v21: the ranked record. Only adds.
+	[20] = function(data: any)
+		data.ranked = data.ranked or { rating = 1000, matches = 0, wins = 0, banUntil = 0 }
 		return data
 	end,
 	-- v15 -> v16 (DU2): duel XP matches today. Creatures also get restUntil,
@@ -231,6 +303,7 @@ local DEFAULTS: PlayerData = deepFreeze({
 	},
 	perks = { starterBought = false, vipDay = 0, premiumDay = 0, weeklyPaid = 0 },
 	duel = { xpDay = 0, xpMatches = 0 },
+	ranked = { rating = 1000, matches = 0, wins = 0, banUntil = 0 },
 	firstJoin = 0,
 })
 

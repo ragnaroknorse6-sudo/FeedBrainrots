@@ -31,6 +31,8 @@ local TABLES: Income.Tables = {
 	creatures = Config.Creatures :: any,
 	growth = Config.Growth :: any,
 	mutations = Config.Mutations :: any,
+	foods = Config.Foods :: any,
+	foodCap = Config.Feed.FoodMutationCap,
 	rebirths = Config.Rebirths :: any,
 	passMult = 1, -- passes are applied to the total, in baseRate
 }

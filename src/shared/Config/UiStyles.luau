@@ -307,6 +307,8 @@ return {
 		"Burst",
 		"Pointer",
 		"Crosshair",
+		"DrawHud",
+		"ChargeHud",
 		"HypeGlow",
 		"HypeSplash",
 		"PopReveal",

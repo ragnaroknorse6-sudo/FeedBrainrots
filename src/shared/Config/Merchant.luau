@@ -67,7 +67,7 @@ return {
 			note = "Half price",
 			icon = "burger",
 			currency = "Cash",
-			price = 50_000_000,
+			price = 2_500_000,
 			foodId = "GoldenBurger",
 			count = 1,
 		},

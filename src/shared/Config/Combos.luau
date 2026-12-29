@@ -1,14 +1,11 @@
 --!strict
--- Food combos (step 2.12a): the numbers and the transform effect. Client-
--- readable, so the recipes are NOT here: they are in server/Data/ComboRecipes.
+-- Food combos: the effect when a creature finds one. Client-readable, so the
+-- recipes are NOT here: they are in server/Data/ComboRecipes.
 
 return {
-	History = 4, -- foods remembered per creature; no recipe may be longer
-	WindowSeconds = 30, -- from a recipe's first food to its last
-
-	-- The transform effect, seen by everyone (client ComboController).
+	-- The effect, seen by everyone (client ComboController).
 	FxKind = "Transform",
-	Text = "SECRET!",
+	Text = "COMBO!",
 	WaveSize = 40, -- studs, the expanding ball
 	WaveSeconds = 0.8,
 	TextSeconds = 2.5,

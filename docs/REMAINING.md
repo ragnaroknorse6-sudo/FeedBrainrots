@@ -142,3 +142,41 @@ All of these are guesses for now.
 - Labels in the world (creature names, XP bars) keep the Classic look in every style.
 - God Mode numbers (`Config.Hype`) are placeholders; try the collect bonus in play.
 - Not in the game, only in the previews: egg smash, brain feed, and each draft's own HUD placement.
+
+## Playtest fixes (2026-12-27)
+
+Tested in Studio (desktop): diving ladder, board bounce and dive, bench sit, stamina drain, bow meter, ammo dots, unit tests (334 pass).
+Not yet tried: sprint pull-back under real lag, Android JET button, phone wall fling, camera under floors, arrow aim by eye, other four ladders, tree trunk collision.
+
+- [ ] Collect pad: swap in the user's model (waiting for the file)
+- [ ] Overhead text and pet level bar (need a screenshot of the problem)
+- [ ] Publish the place, then check the phone items on a phone
+- Food, powers and mutations: screens, food model import and duel tuning; see docs/FOOD_POWERS_PLAN.md.
+
+## Food and powers spec (built 2026-12-27, tested in Studio)
+
+- [x] 337 tests pass; feeding, combo, throw warning, practice duel and weather badges checked in a playtest (2026-12-27)
+- [x] Old scripts are in ServerStorage.Backup_FoodPower
+- [ ] Several food pictures in the food dock were blank in that playtest
+- [ ] Set DataMockInStudio back to false after checking, then publish (the v20 wipe cannot be undone)
+- [ ] No duel hit effects exist yet, so element colours tint only the power buttons
+
+## Creature lines (2026-12-27)
+- [ ] docs/DESIGN_BOOK.md and docs/ANIM_VFX_BOOK.md: waiting for the user's changes (lines 012-034 are drafts)
+- [ ] Line 001 built (assets/models/creatures/001): not imported into Studio; combat, evolution and egg clips and all VFX not made
+- [ ] Lines 002-034: models not built
+
+## Arena 1v1 (docs/COMBAT_DECISIONS.md)
+
+- [x] Built 2026-12-28, not committed or published: queue, pick screen, countdown, fight, ultimate and clash bars, ranks. Tested in Studio against the bot on a laptop size and an iPhone 14 size; 355 tests pass
+- [ ] A match between two real players (Studio: Test > 2 players), casual and ranked, with rating changes
+- [ ] A real phone, a gamepad, and real lag
+- [ ] Look by eye at the damage numbers and the closing ring (the capture tool can't show them)
+- [ ] Tune the numbers in Config.Arena: match length, bonuses, ultimate charge
+- [ ] Owner decides: 3v3, season pass items, attack cue look, the five powers without an effect (Stone Skin, Tailwind, Gravity Up, Sugar Rush, Party Night)
+- [ ] Owner decides: single-food powers have no place in a fight now (2 element powers and 2 combo powers)
+- [ ] Real ability effects and an ultimate per creature line; placeholders now
+- [ ] Creatures without a model show as a block
+- [ ] Matching is within one server only; no seasons, leaderboard, cosmetics or reports
+- [ ] Trophies for duel wins (see Trophies)
+- Decided 2026-12-27: no cash or gem reward yet; some island jobs count arena fights

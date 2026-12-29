@@ -88,6 +88,7 @@ local function onHeartbeat(dt: number)
 		and not grounded
 		and not flying
 		and fuelOf() > 0
+		and (active or fuelOf() >= JETPACK.MinFuelToStart)
 
 	if canBurn and not active then
 		setActive(true)
@@ -166,6 +167,17 @@ local function build()
 	thrust.Pressed:Connect(function()
 		held = true
 		refused = false
+		-- A phone has no spare finger for the jump button first: JET takes off.
+		local humanoid = localHumanoid()
+		if
+			humanoid
+			and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			and tierOf() > 0
+			and fuelOf() >= JETPACK.MinFuelToStart
+			and humanoid.FloorMaterial ~= Enum.Material.Air
+		then
+			humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
 	end)
 	thrust.Released:Connect(function()
 		held = false

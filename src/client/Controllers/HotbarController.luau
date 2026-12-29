@@ -1,6 +1,6 @@
 --!strict
--- The item bar at the bottom: your weapons, hammer and food, with counts. It
--- replaces Roblox's own bar. Tap a slot, press its number, or use L1 and R1.
+-- The item bar at the bottom: your weapons and hammer, then one Food button
+-- (UI/FoodDock). It replaces Roblox's own bar. Tap a slot, press its number, or use L1 and R1.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ButtonFx = require(script.Parent.Parent.UI.ButtonFx)
+local FoodDock = require(script.Parent.Parent.UI.FoodDock)
 local Hotbar = require(script.Parent.Parent.UI.Hotbar)
 local HudScale = require(script.Parent.Parent.UI.HudScale)
 local Icon = require(script.Parent.Parent.UI.Icon)
@@ -44,6 +45,8 @@ type Slot = {
 	color: Color3,
 }
 
+local FOOD_ORDER = 100 -- after every other slot
+
 local HotbarController = {}
 
 local player = Players.LocalPlayer
@@ -61,21 +64,16 @@ local function idOf(tool: Tool): string
 	if typeof(weapon) == "string" then
 		return weapon
 	end
-	local food = tool:GetAttribute(FEED.ToolFoodAttribute)
-	if typeof(food) == "string" then
-		return food
-	end
 	local hammer = Config.Defence.Hammer.ToolAttribute
 	return if tool:GetAttribute(hammer) ~= nil then hammer else tool.Name
 end
 
--- Weapons first, then other tools, then food from the plainest up.
+-- Weapons first, then other tools.
 local function rank(tool: Tool): number
 	if tool:GetAttribute(Config.Weapons.IdAttribute) ~= nil then
 		return 0
 	end
-	local food = Config.Foods[tool:GetAttribute(FEED.ToolFoodAttribute) :: any]
-	return if food then 2 + food.xp else 1
+	return 1
 end
 
 local function humanoidOf(): Humanoid?
@@ -152,9 +150,21 @@ end
 local function refresh()
 	queued = false
 	local found: { Tool } = {}
+	local foods: { [string]: Tool } = {}
+	counts:Clean()
 	for _, place in { player:FindFirstChildOfClass("Backpack"), player.Character } :: { any } do
 		for _, child in place:GetChildren() do
-			if child:IsA("Tool") then
+			if not child:IsA("Tool") then
+				continue
+			end
+			local food = child:GetAttribute(FEED.ToolFoodAttribute)
+			if typeof(food) == "string" then
+				foods[food] = child
+				counts:Connect(
+					child:GetAttributeChangedSignal(FEED.ToolCountAttribute),
+					FoodDock.refresh
+				)
+			else
 				table.insert(found, child)
 			end
 		end
@@ -168,7 +178,6 @@ local function refresh()
 	end)
 	tools = found
 	local most = if compact then LOOK.PhoneMaxSlots else LOOK.MaxSlots
-	counts:Clean()
 	for index = 1, math.min(#found, most) do
 		local slot = slots[index]
 		if slot == nil then
@@ -178,10 +187,7 @@ local function refresh()
 		local tool = found[index]
 		Icon.set(slot.icon, Icon.forItem(idOf(tool)))
 		local kind = rank(tool)
-		slot.color = if kind == 0
-			then LOOK.WeaponColor
-			elseif kind == 1 then LOOK.ToolColor
-			else LOOK.FoodColor
+		slot.color = if kind == 0 then LOOK.WeaponColor else LOOK.ToolColor
 		slot.button.BackgroundColor3 = slot.color
 		paint(slot, tool.Parent == player.Character)
 		counts:Connect(tool:GetAttributeChangedSignal(FEED.ToolCountAttribute), refreshCounts)
@@ -189,7 +195,8 @@ local function refresh()
 	for index, slot in slots do
 		(slot.button.Parent :: Frame).Visible = index <= math.min(#found, most)
 	end
-	bar.Visible = #found > 0
+	FoodDock.set(foods)
+	bar.Visible = true
 	refreshCounts()
 end
 
@@ -228,6 +235,7 @@ local function bindKeys()
 			end
 		end)
 	end
+	Keys.bind(context, "Food", { Enum.KeyCode.G }, FoodDock.toggle)
 	Keys.bind(context, "Previous", { Enum.KeyCode.ButtonL1 }, function()
 		cycle(-1)
 	end)
@@ -284,6 +292,7 @@ function HotbarController.start()
 		gui.Enabled = not covered
 	end)
 	gui.Parent = player:WaitForChild("PlayerGui")
+	FoodDock.build(bar, FOOD_ORDER)
 	Hotbar.setBar(bar)
 	bindKeys()
 	player.CharacterAdded:Connect(onCharacter)

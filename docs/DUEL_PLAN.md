@@ -117,7 +117,7 @@ The server event running at match start counts for the whole match. No event, or
 |---|---|---|
 | Heatwave | Fire, Magma, Light | Water, Ice, Nature |
 | Snowstorm | Ice, Water, Wind | Fire, Magma, Electric |
-| Taco Rain | Nature, Earth, Poison | Light, Metal, Cosmic |
+| Rainstorm | Nature, Earth, Poison | Light, Metal, Cosmic |
 | Golden Hour | Metal, Electric, Sound | Shadow, Poison, Mind |
 | Rainbow Night | Cosmic, Shadow, Mind | Wind, Sound, Earth |
 

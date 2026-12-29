@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
-local DuelTest = require(script.Parent.Parent.UI.DuelTest)
 
 type RarityId = Types.RarityId
 
@@ -352,7 +351,6 @@ local function build()
 		Net.send("DebugCommand", { cmd = "StopDuel", args = {} })
 		setStatus("Sent duel stop")
 	end)
-	DuelTest.build(gui)
 
 	local popColor = Color3.fromRGB(255, 190, 230)
 	makeButton(frame, nextOrder(), "Pop nearest bubble", popColor, function()

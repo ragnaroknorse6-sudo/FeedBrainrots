@@ -36,4 +36,19 @@ return function(t: any)
 		expect.truthy(weapons.Blaster.Range + weapons.Blaster.HitPadding < gap)
 		expect.truthy(weapons.Bow.Range + weapons.Bow.HitPadding < gap)
 	end)
+
+	t.test("aim sends the arrow through the target, up, level or down", function()
+		for _, target in { Vector3.new(80, 0, 0), Vector3.new(60, 40, 0), Vector3.new(50, -30, 0) } do
+			local direction = ArrowPath.aim(Vector3.zero, target, 150, 40, 250)
+			local time = target.X / (direction.X * 150)
+			local at = ArrowPath.position(Vector3.zero, direction * 150, 40, time)
+			t.expect.truthy((at - target).Magnitude < 0.01)
+		end
+	end)
+
+	t.test("aim at the far sky stays near the line of sight", function()
+		local sight = Vector3.new(1, 1, 0).Unit
+		local direction = ArrowPath.aim(Vector3.zero, sight * 5000, 220, 40, 250)
+		t.expect.truthy(direction:Dot(sight) > math.cos(math.rad(10)))
+	end)
 end

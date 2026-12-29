@@ -32,6 +32,11 @@ return {
 		"Cosmic",
 		"Prismatic",
 		"Celestial",
+		"Genesis",
+		"Supernova",
+		"Eclipse",
+		"Nebula",
+		"Singularity",
 	},
 	Rate = 2, -- ClaimIndexReward messages per second per player
 	Burst = 7,

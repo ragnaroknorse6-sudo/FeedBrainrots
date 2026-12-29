@@ -13,7 +13,7 @@ return {
 	DataKeyPrefix = "Player_",
 	AutosaveSeconds = 180,
 	-- true: Studio playtests load and save a throwaway copy, never live data.
-	DataMockInStudio = false,
+	DataMockInStudio = true,
 	-- Studio only: print each profile once it loads.
 	DataDebugPrintInStudio = true,
 	-- Warn if a profile is still loading after this long (another session

@@ -29,6 +29,7 @@ local Menu = require(script.Parent.Menu)
 local Motion = require(script.Parent.Motion)
 local Panel = require(script.Parent.Components.Panel)
 local Skin = require(script.Parent.Skin)
+local WeatherBadge = require(script.Parent.WeatherBadge)
 local UiSound = require(script.Parent.UiSound)
 
 local SHOP = Config.Shop
@@ -57,6 +58,7 @@ export type Entry = {
 	tag: string, -- under the name in the detail card
 	icon: string,
 	tint: Color3?,
+	weatherFood: string?, -- a food id: its weather badge on the picture
 	text: string,
 	effects: { string },
 	chip: string?, -- a few words on its card
@@ -614,6 +616,9 @@ function ShopWindow.new(props: Props): ShopWindow
 		local picture = Icon.new(item.icon, UDim2.fromScale(0.96, 0.96), tile)
 		picture.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		picture.AnchorPoint, picture.Position = MIDDLE, CENTRE
+		if item.weatherFood then
+			WeatherBadge.make(tile, item.weatherFood)
+		end
 
 		if item.chip and look.Texts then
 			local chip = centred(card, UDim2.new(0, 10, 1, -64), UDim2.new(1, -20, 0, 22), 17)

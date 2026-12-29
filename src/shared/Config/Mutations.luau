@@ -1,5 +1,5 @@
 --!strict
--- The 10 mutations: the chance of each per roll (a pop, and each level gained;
+-- The mutations: the chance of each per roll (a pop, and each level gained;
 -- at most one) and its income. The chances add up to 2%. Rules in
 -- docs/STAGES_DESIGN.md section 3; looks in Config.MutationFx.
 -- Renaming or removing one needs a save migration (PlayerSchema).
@@ -17,6 +17,12 @@ local Mutations: { [string]: Types.MutationDef } = {
 	Cosmic = { chance = 0.0007, incomeMult = 6 },
 	Prismatic = { chance = 0.0005, incomeMult = 8 }, -- 1 in 2,000
 	Celestial = { chance = 0.0003, incomeMult = 10 },
+	-- From legendary foods only: never rolled.
+	Genesis = { chance = 0, incomeMult = 3 },
+	Supernova = { chance = 0, incomeMult = 3 },
+	Eclipse = { chance = 0, incomeMult = 3 },
+	Nebula = { chance = 0, incomeMult = 3 },
+	Singularity = { chance = 0, incomeMult = 3 },
 }
 
 return Mutations

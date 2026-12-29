@@ -21,8 +21,7 @@ return {
 		Burst = 2, -- shots that may arrive together after network jitter
 		Range = 300, -- studs; no bubble comes nearer than ~360 to a base, so none pops from there
 		MaxCharge = 10, -- shots in a full tank
-		ReloadWindow = 10, -- seconds from the first shot to a free refill
-		RechargeTime = 4, -- seconds an emptied tank takes to fill
+		RefillTime = 4, -- seconds for each spent shot to come back, one at a time
 		ChargeSlack = 0.1, -- the server takes a shot this many seconds early
 		Forgiveness = 0.15, -- seconds a bubble's past position still counts
 		HitPadding = 0.5, -- studs added to a bubble's radius
@@ -80,29 +79,39 @@ return {
 		},
 	},
 
-	-- Draw meter, above the hotbar.
+	-- The bow's crosshair: a frame round the middle, and two arrows that slide
+	-- in as the bow is drawn and lock when it is full. Pictures in assets/ui.
 	DrawHud = {
-		Above = 36, -- px over the item bar and the hype bar
-		Size = UDim2.fromOffset(180, 10),
-		Back = Color3.fromRGB(47, 82, 108),
-		Fill = Color3.fromRGB(143, 208, 238),
-		Corner = UDim.new(0, 8),
+		Frame = "rbxassetid://125562737133200",
+		Arrow = "rbxassetid://120183277485159", -- points right
+		FrameSize = Vector2.new(36, 32),
+		ArrowSize = Vector2.new(5, 8),
+		ArrowAt = 16, -- px from the middle to each arrow once locked
+		Travel = 10, -- px further out they start
+		Color = Color3.fromRGB(255, 255, 255),
+		LockColor = Color3.fromRGB(255, 30, 110),
+		-- The lock: the arrows bite inwards and spring back, the frame squeezes
+		-- and settles, and a copy of it bursts outwards and fades.
+		Bite = 3, -- px past their resting place
+		Squeeze = 0.78,
+		ArrowPop = 1.7,
+		SnapSeconds = 0.35,
+		BurstScale = 1.8,
+		BurstSeconds = 0.3,
 	},
 
-	-- Shot dots in an arc under the crosshair.
+	-- The gun's crosshair: its two thick bars are a tank of shots that drains
+	-- from both ends and fills again. The picture is in assets/ui. It is drawn
+	-- as wide as the bow's.
 	ChargeHud = {
 		PhoneScale = 0.68,
-		Radius = 25, -- px from the middle of the screen
-		HalfAngle = 105, -- degrees each side of straight down
-		DotSize = 4,
-		DotEdge = 1,
-		EdgeColor = Color3.fromRGB(12, 30, 46),
-		EmptyColor = Color3.fromRGB(12, 30, 46),
-		EmptyTransparency = 0.55,
+		Frame = "rbxassetid://95251406131631",
+		FrameSize = Vector2.new(31, 31),
+		TankY = 13.8, -- px from the middle to each bar
+		TankSize = Vector2.new(14, 3),
 		LowFraction = 0.3,
 		Fill = Color3.fromRGB(0, 229, 255),
-		Low = Color3.fromRGB(255, 176, 0),
-		Refill = Color3.fromRGB(255, 59, 48), -- while recharging an empty tank
+		Low = Color3.fromRGB(255, 90, 60),
 	},
 
 	-- The GILL-O-WATT running dry (seen by its holder only).

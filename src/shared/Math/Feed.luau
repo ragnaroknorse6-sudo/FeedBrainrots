@@ -5,6 +5,21 @@ local Types = require(script.Parent.Parent.Types)
 
 local Feed = {}
 
+-- Whether a creature of this rarity may eat the food at all.
+function Feed.allowed(
+	tier: string?,
+	rarity: string,
+	legendaryRarities: { [string]: boolean }
+): boolean
+	return tier ~= "Legendary" or legendaryRarities[rarity] == true
+end
+
+-- Whether this serving would teach the food's power and mutation: the first
+-- one of a food that has a power. `eaten` is the creature record's.
+function Feed.isFirst(power: string?, foodId: string, eaten: { [string]: boolean }?): boolean
+	return power ~= nil and (eaten == nil or eaten[foodId] == nil)
+end
+
 -- XP one food gives: base xp x rarity multiplier x favourite bonus.
 function Feed.xpFor(
 	baseXp: number,

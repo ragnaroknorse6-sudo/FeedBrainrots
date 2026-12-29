@@ -79,7 +79,7 @@ function Stage.show(self: Stage, side: DuelIsland.SideId, record: Types.Creature
 			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
 		end
 	end
-	model:ScaleTo(Config.Growth[record.level].scale)
+	model:ScaleTo(Config.Growth[record.level].scale * Config.Arena.Flow.CreatureScale)
 	model:PivotTo(island.sides[side].creatures[SPOT].CFrame * groundOffset(model))
 	model.Name = `Duel{side}`
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic

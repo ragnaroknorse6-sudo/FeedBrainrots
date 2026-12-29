@@ -37,20 +37,12 @@ local Elements: { [ElementId]: Element } = {
 local Weather: { [string]: { helps: { ElementId }, hurts: { ElementId } } } = {
 	Heatwave = { helps = { "Fire", "Magma", "Light" }, hurts = { "Water", "Ice", "Nature" } },
 	Snowstorm = { helps = { "Ice", "Water", "Wind" }, hurts = { "Fire", "Magma", "Electric" } },
-	TacoRain = { helps = { "Nature", "Earth", "Poison" }, hurts = { "Light", "Metal", "Cosmic" } },
+	Rainstorm = { helps = { "Nature", "Earth", "Poison" }, hurts = { "Light", "Metal", "Cosmic" } },
 	GoldenHour = {
 		helps = { "Metal", "Electric", "Sound" },
 		hurts = { "Shadow", "Poison", "Mind" },
 	},
 	RainbowNight = { helps = { "Cosmic", "Shadow", "Mind" }, hurts = { "Wind", "Sound", "Earth" } },
-}
-
-local MealPowers: { [Types.FoodId]: string } = {
-	Taco = "Hustle",
-	IceCream = "BrainFreeze",
-	HotSauce = "SpicyBreath",
-	LuckyTaco = "LuckyShell",
-	GoldenBurger = "Feast",
 }
 
 return {
@@ -71,47 +63,30 @@ return {
 		HoldReach = 6, -- studs below a fountain's top where its lift starts to fade
 	},
 
-	-- 1v1: one creature of each side fights at a time.
-	Solo = {
-		TeamSize = 3,
-		Seconds = 240, -- then the higher HP share wins
-		SwapCooldown = 5,
-		MoveSeconds = 0.8, -- a move plays this long before the next one
-	},
-	-- The frame of each Ability_ animation where it strikes (its TriggerVFX
-	-- marker). The server takes the HP then, not when the button is pressed.
-	Clips = {
-		FramesPerSecond = 30,
-		HitFrame = { Free = 7, Melee = 8, Ranged = 10, AoE = 11 } :: { [Types.DuelClip]: number },
-	},
-	StepSeconds = 0.1, -- between looks at burns, fainting and the clock
-	SyncSeconds = 0.5, -- the longest a client goes without news
-	Command = { Rate = 8, Burst = 8, MaxIndex = 8 }, -- DuelCommand, per player
-
-	-- The dummy opponent and its plain test window (Studio debug panel, DU4).
-	Practice = {
-		ShortSeconds = 20, -- the quick match, to test the time limit
-		ThinkMin = 0.9, -- seconds between the dummy's moves
-		ThinkMax = 1.5,
-		BasicShare = 0.3, -- how often it holds its powers back
-		Loans = { "SneakeroToastini", "SharkoPizzeria", "BananitoBallerino" }, -- fill a small team
-		Window = {
-			Width = 300,
-			Position = UDim2.new(0.5, 0, 1, -110),
-			TextSize = 14,
-			PowerButtons = 4,
-			RefreshSeconds = 0.1,
-			ResultSeconds = 6,
-			Back = Color3.fromRGB(30, 30, 30),
-			Button = Color3.fromRGB(70, 60, 140),
-		},
-	},
-
 	-- A Common at level 1. All three grow by the same scale:
 	-- (1 + PerRarity x (rarity order - 1)) x (1 + PerLevel x (level - 1))
-	Stats = { Hp = 600, Atk = 100, Def = 100, PerRarity = 0.08, PerLevel = 0.05 },
+	Stats = { Hp = 1800, Atk = 100, Def = 100, PerRarity = 0.08, PerLevel = 0.05 },
 
 	Elements = Elements,
+	-- Tints an element's power buttons.
+	ElementColors = {
+		Fire = Color3.fromRGB(225, 80, 45),
+		Water = Color3.fromRGB(45, 125, 220),
+		Nature = Color3.fromRGB(75, 160, 60),
+		Earth = Color3.fromRGB(145, 105, 65),
+		Electric = Color3.fromRGB(200, 165, 20),
+		Ice = Color3.fromRGB(70, 170, 200),
+		Wind = Color3.fromRGB(90, 170, 150),
+		Metal = Color3.fromRGB(120, 130, 145),
+		Magma = Color3.fromRGB(185, 55, 25),
+		Poison = Color3.fromRGB(135, 75, 165),
+		Light = Color3.fromRGB(205, 160, 80),
+		Shadow = Color3.fromRGB(70, 55, 100),
+		Sound = Color3.fromRGB(215, 80, 150),
+		Mind = Color3.fromRGB(175, 90, 200),
+		Cosmic = Color3.fromRGB(85, 75, 185),
+	} :: { [ElementId]: Color3 },
+	DamageScale = 2, -- so a hit on an equal-stat target removes the listed power
 	StrongMult = 1.25,
 	WeakMult = 0.8,
 
@@ -121,28 +96,17 @@ return {
 
 	BasicPower = "Basic", -- Config.Powers key
 	SecondPowerLevel = 5,
-	MealPowers = MealPowers,
+	ComboSlots = 2, -- food combos a creature fights with
+	-- Config.Powers keys that fill them until it has learned its own.
+	StarterCombos = { "SnackToss", "LunchSlam" },
+	EmpowerMult = 1.1, -- damage, shield or heal bonus of an empowered power
 
 	Effects = {
 		Burn = { PerSecond = 0.015, Seconds = 4 }, -- of max HP
 		Stun = { Seconds = 2, ImmuneSeconds = 6 }, -- immune from the stun's end
 		Shield = { Share = 0.08, Seconds = 5 }, -- of max HP
-		Boost = { Mult = 2.5, Seconds = 6 },
 		Heal = { Share = 0.12, MaxUses = 2 }, -- of max HP; uses per creature per battle
 	},
 
 	XpMatchesPerDay = 10, -- later matches that UTC day give no XP, against farming
-
-	-- Rest after a fight, in minutes:
-	-- (Base + PerLevel x level + PerRarity x order + PerTimedPower x powers) x weather
-	Rest = {
-		Base = 2,
-		PerLevel = 0.2,
-		PerRarity = 0.3,
-		PerTimedPower = 0.5,
-		HelpMult = 0.8, -- the weather helped its element
-		HurtMult = 1.2,
-		Min = 2,
-		Max = 12,
-	},
 }

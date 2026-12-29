@@ -370,7 +370,7 @@ local function handle(player: Player, payload: { cmd: string, args: { any } })
 	elseif cmd == "ShowOffer" then
 		OfferService.show(player, args[1] :: string, true)
 	elseif cmd == "StartDuel" then
-		local seconds = if args[1] == "short" then Config.Duel.Practice.ShortSeconds else nil
+		local seconds = if args[1] == "short" then Config.Arena.Bot.ShortSeconds else nil
 		local ok = DuelService.startPractice(player, args[1] == "fight", seconds)
 		print(
 			`[DebugService] {player.Name} duel ({args[1]}): {if ok then "started" else "refused"}`

@@ -26,7 +26,6 @@ local Workspace = game:GetService("Workspace")
 local ArrowPath = require(ReplicatedStorage.Shared.Math.ArrowPath)
 local Charge = require(ReplicatedStorage.Shared.Math.Charge)
 local Config = require(ReplicatedStorage.Shared.Config)
-local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
@@ -34,6 +33,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local TouchTap = require(script.Parent.Parent.UI.TouchTap)
 local Arrows = require(script.Parent.Parent.Weapons.Arrows)
 local ChargeHud = require(script.Parent.Parent.Weapons.ChargeHud)
+local Crosshair = require(script.Parent.Parent.Weapons.Crosshair)
 local DrawHud = require(script.Parent.Parent.Weapons.DrawHud)
 local EmptyFx = require(script.Parent.Parent.Weapons.EmptyFx)
 local Tracers = require(script.Parent.Parent.Weapons.Tracers)
@@ -79,13 +79,8 @@ local function refreshHud()
 	cancelRefill()
 	local now = Workspace:GetServerTimeNow()
 	Charge.update(charge, now, BLASTER)
-	local fraction = charge.charge / BLASTER.MaxCharge
 	local wait = charge.refillAt - now
-	if charge.charge < 1 then
-		hud:refill(fraction, wait)
-	else
-		hud:set(fraction)
-	end
+	hud:set(charge.charge, if charge.refillAt > 0 then wait else 0)
 	if charge.refillAt > 0 then
 		refillTimer = task.delay(wait, refreshHud)
 	end
@@ -130,7 +125,7 @@ local function fire(power: number?)
 	local weapon = held
 	local character = Players.LocalPlayer.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	local target, onBubble = AimController.target()
+	local target = AimController.target()
 	if
 		weapon == nil
 		or target == nil
@@ -152,10 +147,8 @@ local function fire(power: number?)
 			return
 		end
 		local speed = ArrowPath.speed(power, BOW.MinDraw, BOW.MinSpeed, BOW.MaxSpeed)
-		-- Raised so the arrow drops onto the bubble under the crosshair.
-		if onBubble then
-			aim = FeedMath.launchDirection(origin, target, speed, BOW.Gravity)
-		end
+		-- Raised so the arc passes through what the crosshair is on.
+		aim = ArrowPath.aim(origin, target, speed, BOW.Gravity, BOW.Range)
 		local key = arrowKey(Players.LocalPlayer.UserId, now)
 		Arrows.fire(key, origin, aim.Unit * speed, now)
 	elseif weapon == BLASTER_ID then
@@ -332,6 +325,8 @@ local function setHeld(id: string?)
 		if id == nil then nil elseif id == BOW_ID then BOW.Range else BLASTER.Range
 	)
 	hud:setVisible(id == BLASTER_ID)
+	drawHud:setVisible(id == BOW_ID)
+	Crosshair.Replaced:Fire(id == BLASTER_ID or id == BOW_ID)
 	refreshHud()
 	-- Put away empty and taken out again: still empty. The grip is new, so
 	-- wait for it.

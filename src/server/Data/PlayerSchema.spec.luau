@@ -105,4 +105,51 @@ return function(t: any)
 		expect.equal(data.trophies, 0)
 		expect.equal(data.rebirths, 2)
 	end)
+
+	t.test("v20 wipes food progress and keeps what luck won", function()
+		local old: any = PlayerSchema.newProfile()
+		old.version = 19
+		old.cash = 500
+		old.foods = { GoldenBurger = 9 }
+		local function creature(uid: string, mutation: string?, rolled: any): any
+			return {
+				uid = uid,
+				id = "MuggloSippito",
+				level = 6,
+				xp = 90,
+				slot = 1,
+				mutation = mutation,
+				rolled = rolled,
+				eaten = { Taco = true, Pizza = false },
+				combos = { StreetFeast = true },
+				equipped = { "ShellUp" },
+				meal = { foodId = "Taco", secondsLeft = 5 },
+				restUntil = 7,
+			}
+		end
+		old.creatures = {
+			creature("food", "Cosmic", nil),
+			creature("lucky", "Celestial", { Celestial = true }),
+			creature("both", "Gilded", { Gilded = true }),
+		}
+		old.stash = { creature("stash", "Cosmic", { Frozen = true, Toxic = true }) }
+		old.expeditions = { { creature = creature("trip", "Gilded", nil), trip = "x", endsAt = 1 } }
+		local data: any = PlayerSchema.migrate(old)
+		expect.equal(data.creatures[1].mutation, nil)
+		expect.equal(data.creatures[2].mutation, "Celestial")
+		expect.equal(data.creatures[3].mutation, "Gilded")
+		expect.equal(data.stash[1].mutation, "Frozen")
+		expect.equal(data.expeditions[1].creature.mutation, nil)
+		for _, record in { data.creatures[1], data.stash[1], data.expeditions[1].creature } do
+			expect.equal(record.eaten, nil)
+			expect.equal(record.combos, nil)
+			expect.equal(record.equipped, nil)
+			expect.equal(record.meal, nil)
+			expect.equal(record.level, 6)
+			expect.equal(record.xp, 90)
+			expect.equal(record.restUntil, 7)
+		end
+		expect.equal(data.foods.GoldenBurger, PlayerSchema.newProfile().foods.GoldenBurger)
+		expect.equal(data.cash, 500)
+	end)
 end

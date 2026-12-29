@@ -268,6 +268,24 @@ return {
 		PhoneMaxSlots = 6,
 		SelectedScale = 1.08,
 		Order = 3,
+		-- The Food button and its list (client UI/FoodDock).
+		Food = {
+			Text = "FOOD",
+			Columns = 5,
+			Cell = Vector2.new(78, 92), -- px
+			Gap = 6,
+			Lift = 54, -- px above the button, clear of the Hype bar
+			CloseSeconds = 0.3, -- after the pointer leaves
+			PictureSize = UDim2.fromScale(0.82, 0.6),
+			NameSize = 12,
+			CountSize = 15,
+			EmptyColor = Color3.fromRGB(78, 72, 100), -- none held
+			EmptyFade = 0.45,
+			FieldOfView = 30,
+			Look = Vector3.new(0.3, 0.45, 1), -- camera direction
+			Turn = 25, -- degrees
+			Ambient = Color3.fromRGB(190, 190, 190),
+		},
 	},
 
 	Menu = {
@@ -290,7 +308,7 @@ return {
 		CloseGap = 9, -- the same from the top and the side
 		Padding = 16,
 		Gap = 16,
-		Columns = 6,
+		Columns = 7,
 		Rows = 3,
 		SwitchWidth = 262,
 		StyleHeight = 46, -- the UI style button above the switches
@@ -319,6 +337,7 @@ return {
 			{ id = "Spin", name = "Spin", icon = "spin", color = "Gold" },
 			{ id = "Speed", name = "Speed", icon = "speed", color = "Blue" },
 			{ id = "Defend", name = "Defend", icon = "shield", color = "Indigo" },
+			{ id = "Arena", name = "Arena", icon = "bow", color = "Red" },
 			{ id = "Ranks", name = "Ranks", icon = "trophy", color = "Orange" },
 			{ id = "Friends", name = "Friends", icon = "friends", color = "Green" },
 			{ id = "Emotes", name = "Emotes", icon = "emote", color = "Pink" },

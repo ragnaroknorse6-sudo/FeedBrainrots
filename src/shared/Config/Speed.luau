@@ -72,6 +72,7 @@ return {
 		Grace = 3, -- seconds after a spawn with no check, until the plot teleport
 		SettleSeconds = 1, -- no check after a server teleport; keep under a steal's hold
 		BurstSpeed = 110, -- studs per second during a dash or knockback
+		SlowGraceSeconds = 1, -- after slowing down, the old speed is still allowed this long
 		FlightSpeed = 220, -- in a launch pad flight; its fastest dive covers about 170
 		FlightGrace = 3, -- seconds after landing that FlightSpeed still counts
 		-- How far ahead of the limit someone may get (lag) before the pull back:

@@ -14,6 +14,8 @@ local Workspace = game:GetService("Workspace")
 local Button = require(script.Parent.Parent.UI.Components.Button)
 local Panel = require(script.Parent.Parent.UI.Components.Panel)
 local TouchTap = require(script.Parent.Parent.UI.TouchTap)
+local PowerScreen = require(script.Parent.Parent.UI.PowerScreen)
+local ServingWarning = require(script.Parent.Parent.UI.ServingWarning)
 local Popup = require(script.Parent.Parent.UI.Components.Popup)
 local Style = require(script.Parent.Parent.UI.Components.Style)
 local Aim = require(ReplicatedStorage.Shared.Math.Aim)
@@ -75,9 +77,19 @@ local function sellValue(id: string): number?
 	return Collection.sellValue(Config.Creatures[id].price, Config.Collection.SellRatio)
 end
 
+-- Whether this serving would teach the creature the food's power.
+local function isFirst(record: Types.CreatureRecord, id: string): boolean
+	local food = Config.Foods[id :: Types.FoodId]
+	local known = PowerScreen.recordOf(record.uid)
+	local rarity = Config.Creatures[record.id].rarity
+	return known ~= nil
+		and FeedMath.isFirst(food.power, id, known.eaten)
+		and FeedMath.allowed(food.tier, rarity, Config.Feed.LegendaryRarities)
+end
+
 -- Whether the player holds the food and it would do the creature any good.
 local function usable(record: Types.CreatureRecord, id: string): boolean
-	return (foods[id] or 0) >= 1 and Meal.helps(record, id)
+	return (foods[id] or 0) >= 1 and (isFirst(record, id) or Meal.helps(record, id))
 end
 
 -- The food the Feed button gives. A picked food that runs out stays picked, so
@@ -180,6 +192,20 @@ local function clearSell()
 	if dismiss then
 		dismiss()
 	end
+end
+
+-- Sends the serving, first asking about a first one outside its weather.
+local function feed(record: Types.CreatureRecord, id: string)
+	local function send()
+		Net.send("CreatureAction", { action = "Feed", uid = record.uid, foodId = id })
+	end
+	local known = PowerScreen.recordOf(record.uid)
+	if known == nil or not ServingWarning.needed(known, id) then
+		send()
+		return
+	end
+	clearSell()
+	dismissSell = ServingWarning.show(id, Config.PowerScreen.Warning.Confirm, send)
 end
 
 local function show(model: Model)
@@ -308,6 +334,21 @@ local function build()
 	rarityLabel.BackgroundTransparency = 0
 	Style.corner(rarityLabel, THEME.SmallCorner)
 	levelLabel = label(0.1, 0.08)
+	Button.new({
+		Text = Config.PowerScreen.OpenText,
+		Color = Config.PowerScreen.OpenColor,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.88, 0.045),
+		Size = UDim2.fromScale(0.24, 0.09),
+		OnClick = function()
+			local record = if shown then recordOf(shown) else nil
+			if record then
+				panel:Close()
+				PowerScreen.open(record.uid)
+			end
+		end,
+		Parent = panel.Content,
+	})
 
 	local bar = Instance.new("Frame")
 	bar.Name = "XpBar"
@@ -358,7 +399,7 @@ local function build()
 			local record = if shown then recordOf(shown) else nil
 			local picked = if record then pickedFood(record) else nil
 			if record and picked then
-				Net.send("CreatureAction", { action = "Feed", uid = record.uid, foodId = picked })
+				feed(record, picked)
 			end
 		end,
 		Parent = panel.Content,
@@ -395,6 +436,7 @@ end
 
 function CreatureCardController.start()
 	build()
+	PowerScreen.start()
 	panel.Closed:Connect(function()
 		shown = nil
 		watching:Clean()

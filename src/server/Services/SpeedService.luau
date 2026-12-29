@@ -34,6 +34,7 @@ local LADDER = SPEED.Ladder
 local CHECK = SPEED.Check
 local CARRY = Config.Carry
 local SPRINT = Config.Sprint
+local STAMINA = SPRINT.Stamina
 local FLYING = Config.Drop.FlyingAttribute
 
 local SpeedService = {}
@@ -57,6 +58,10 @@ local lastRefusal: { [Player]: number } = {}
 local watches: { [Player]: Watch } = {}
 local unwatchedUntil: { [Player]: number } = {} -- after a spawn or a server teleport
 local burstUntil: { [Player]: number } = {}
+local restedAt: { [Player]: number } = {} -- stamina refills from this time
+-- The faster speed a player had just before slowing: their client hears of the
+-- change late, so the speed check still allows it for a moment.
+local slowing: { [Player]: { speed: number, ends: number } } = {}
 local flightUntil: { [Player]: number } = {}
 
 -- Treadmills -------------------------------------------------------------------
@@ -190,6 +195,15 @@ local function applySpeed(player: Player)
 	end
 	local speed = targetSpeed(player, humanoid)
 	if math.abs(humanoid.WalkSpeed - speed) > 0.01 then
+		if speed < humanoid.WalkSpeed then
+			local before = slowing[player]
+			local ends = os.clock() + CHECK.SlowGraceSeconds
+			local faster = humanoid.WalkSpeed
+			if before and os.clock() < before.ends then
+				faster = math.max(faster, before.speed)
+			end
+			slowing[player] = { speed = faster, ends = ends }
+		end
 		humanoid.WalkSpeed = speed
 	end
 	player:SetAttribute(SPEED.SpeedAttribute, speed)
@@ -309,7 +323,12 @@ local function speedLimit(player: Player, character: Model, humanoid: Humanoid, 
 	if character:GetAttribute(FLYING) ~= nil then
 		flightUntil[player] = now + CHECK.FlightGrace
 	end
-	local limit = SpeedTiers.allowedDistance(humanoid.WalkSpeed, 1, CHECK.Slack, CHECK.MinAllowed)
+	local speed = humanoid.WalkSpeed
+	local before = slowing[player]
+	if before and now < before.ends then
+		speed = math.max(speed, before.speed)
+	end
+	local limit = SpeedTiers.allowedDistance(speed, 1, CHECK.Slack, CHECK.MinAllowed)
 	if now < (burstUntil[player] or 0) then
 		limit = math.max(limit, CHECK.BurstSpeed)
 	end
@@ -360,12 +379,43 @@ function SpeedService.verify(player: Player): boolean
 	return false
 end
 
+-- Stamina ------------------------------------------------------------------------
+
+local function staminaOf(player: Player): number
+	local value = player:GetAttribute(STAMINA.Attribute)
+	return if typeof(value) == "number" then value else 1
+end
+
+local function staminaTick(dt: number)
+	local now = os.clock()
+	for _, player in Players:GetPlayers() do
+		local _, root = humanoidOf(player)
+		local stamina = staminaOf(player)
+		local moving = root ~= nil
+			and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+				> STAMINA.MovingSpeed
+		if player:GetAttribute(SPRINT.Attribute) == true and moving then
+			restedAt[player] = now + STAMINA.RegenDelay
+			local left = math.max(stamina - dt / STAMINA.DrainSeconds, 0)
+			player:SetAttribute(STAMINA.Attribute, left)
+			if left == 0 then
+				player:SetAttribute(SPRINT.Attribute, false)
+				applySpeed(player)
+			end
+		elseif stamina < 1 and now >= (restedAt[player] or 0) then
+			player:SetAttribute(STAMINA.Attribute, math.min(stamina + dt / STAMINA.RegenSeconds, 1))
+		end
+	end
+end
+
 -- Lifecycle ---------------------------------------------------------------------
 
 local function onCharacter(player: Player, character: Model)
 	unwatchedUntil[player] = os.clock() + CHECK.Grace
 	watches[player] = nil
 	lastPosition[player] = nil
+	slowing[player] = nil
+	player:SetAttribute(STAMINA.Attribute, 1)
 	task.defer(applySpeed, player)
 	-- Picking something up ends a sprint at once, not at the next tick. The
 	-- connection goes with the character.
@@ -393,6 +443,8 @@ function SpeedService.init()
 		watches[player] = nil
 		unwatchedUntil[player] = nil
 		burstUntil[player] = nil
+		restedAt[player] = nil
+		slowing[player] = nil
 		flightUntil[player] = nil
 	end)
 	Net.on("BuySpeedTier", {
@@ -412,7 +464,8 @@ function SpeedService.init()
 				and typeof((payload :: { [string]: unknown }).on) == "boolean"
 		end,
 	}, function(player: Player, payload: any)
-		player:SetAttribute(SPRINT.Attribute, payload.on)
+		local on = payload.on and staminaOf(player) >= STAMINA.MinToStart
+		player:SetAttribute(SPRINT.Attribute, on)
 		applySpeed(player)
 	end)
 	Net.on("BuyBoost", {
@@ -432,6 +485,11 @@ end
 
 function SpeedService.start()
 	findTreadmills()
+	task.spawn(function()
+		while true do
+			staminaTick(task.wait(STAMINA.TickSeconds))
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(CHECK.TickSeconds)

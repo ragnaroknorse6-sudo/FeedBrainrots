@@ -266,8 +266,9 @@ local function foodEntry(foodId: string, food: Types.FoodDef): Entry
 	if meal then
 		table.insert(effects, `{meal.text} for {meal.seconds // 60} min`)
 	end
-	if food.mutation then
-		table.insert(effects, `{food.mutation} chance up`)
+	local power = if food.power then Config.Powers[food.power] else nil
+	if power and food.mutation then
+		table.insert(effects, `First serving: {power.name} and {food.mutation}`)
 	end
 	local packs: { number } = {}
 	for index, pack in FEED.Shop.Packs do
@@ -279,6 +280,7 @@ local function foodEntry(foodId: string, food: Types.FoodDef): Entry
 		tag = if meal then meal.name else "",
 		icon = Icon.forItem(foodId),
 		tint = FEED.HandleColors[foodId] or FEED.DefaultHandleColor,
+		weatherFood = foodId,
 		text = "",
 		effects = effects,
 		chip = if meal then meal.text else effects[1],

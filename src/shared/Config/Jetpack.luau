@@ -72,7 +72,7 @@ return {
 	RefuelSeconds = 4, -- grounded, from empty to full
 	MinFuelToStart = 0.1, -- fraction needed to begin a burn
 	TickSeconds = 0.1, -- server fuel step
-	ConfirmGrace = 0.6, -- seconds the client thrusts before the server must confirm
+	ConfirmGrace = 1.5, -- seconds the client thrusts before the server must confirm
 	ClimbResponse = 6, -- how fast the climb speed settles (per second)
 
 	-- Invisible walls standing on every base's fence, so a jetpack carries

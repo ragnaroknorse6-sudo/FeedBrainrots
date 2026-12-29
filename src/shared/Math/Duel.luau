@@ -1,14 +1,17 @@
 --!strict
--- Duel rules (docs/DUEL_PLAN.md, step DU1): stats, damage, effects, rest time
--- and who won. Pure apart from changing the fighter passed in; `now` is the
--- caller's clock in seconds. Cooldowns and turns belong to the battle (DU4).
+-- Battle rules (build spec sections 5 to 7): stats, loadout, damage, effects,
+-- rest time and who won. Pure apart from changing the fighter passed in; `now`
+-- is the caller's clock in seconds. Cooldowns and turns belong to the battle.
 
 local Config = require(script.Parent.Parent.Config)
+local Stage = require(script.Parent.Stage)
 local Types = require(script.Parent.Parent.Types)
 
 type ElementId = Types.ElementId
 type Fighter = Types.DuelFighter
 type PowerDef = Types.PowerDef
+type Record = Types.CreatureRecord
+type Numbers = { share: number?, seconds: number? }
 
 export type Result = "A" | "B" | "Draw"
 
@@ -19,57 +22,130 @@ local EPSILON = 1e-6 -- HP shares closer than this are equal
 
 local Duel = {}
 
+-- Loadout ------------------------------------------------------------------------
+
 -- How much stronger than a level-1 Common.
 function Duel.scale(rarityOrder: number, level: number): number
 	local stats = DUEL.Stats
 	return (1 + stats.PerRarity * (rarityOrder - 1)) * (1 + stats.PerLevel * (level - 1))
 end
 
--- The Config.Powers keys a creature fights with, the basic attack first.
--- `mealFood` is the food whose meal is running, if any.
-function Duel.powersFor(element: ElementId, level: number, mealFood: string?): { string }
-	local own = DUEL.Elements[element].powers
-	local powers = { DUEL.BasicPower, own[1] }
-	if level >= DUEL.SecondPowerLevel then
-		table.insert(powers, own[2])
-	end
-	local mealPower = if mealFood then DUEL.MealPowers[mealFood :: Types.FoodId] else nil
-	if mealPower then
-		table.insert(powers, mealPower)
-	end
-	return powers
+local function strongestFirst(a: string, b: string): boolean
+	local x, y = Config.Powers[a].power, Config.Powers[b].power
+	return if x == y then a < b else x > y
 end
 
--- A fresh fighter at full HP; nil if the creature no longer exists.
-function Duel.newFighter(record: Types.CreatureRecord): Fighter?
+local function combosOf(record: Record): { string }
+	local list: { string } = {}
+	for id in record.combos or {} do
+		if Config.Powers[id] then
+			table.insert(list, id)
+		end
+	end
+	table.sort(list, strongestFirst)
+	return list
+end
+
+-- The food combos a creature can pick from: its own, strongest first, then the
+-- weak starters everyone has.
+function Duel.available(record: Record): { string }
+	local list = combosOf(record)
+	for _, id in DUEL.StarterCombos do
+		table.insert(list, id)
+	end
+	return list
+end
+
+-- The two combos it fights with: the player's picks, or else the first available.
+function Duel.loadout(record: Record): { string }
+	local available = Duel.available(record)
+	local picked: { string } = {}
+	local own = record.equipped or {}
+	for _, list in { own, available } do
+		for _, id in list do
+			if
+				#picked < DUEL.ComboSlots
+				and (list == own or not Duel.isEmpty(Config.Powers[id]))
+				and table.find(available, id)
+				and not table.find(picked, id)
+			then
+				table.insert(picked, id)
+			end
+		end
+	end
+	return picked
+end
+
+-- The Config.Powers keys a creature fights with: the basic attack, its element's
+-- two (the second is locked below SecondPowerLevel), then its two combos.
+function Duel.powersFor(record: Record): { string }
+	local own = DUEL.Elements[Config.Creatures[record.id].element].powers
+	local combos = Duel.loadout(record)
+	return { DUEL.BasicPower, own[1], own[2], combos[1], combos[2] }
+end
+
+-- A power whose effect is still to be decided.
+function Duel.isEmpty(power: PowerDef): boolean
+	return power.power <= 0 and power.effect == nil
+end
+
+-- The food powers first eaten in their weather, and the combos made only of
+-- such foods.
+function Duel.empowered(record: Record): { [string]: boolean }
+	local found: { [string]: boolean } = {}
+	for foodId, glow in record.eaten or {} do
+		local food = Config.Foods[foodId :: Types.FoodId]
+		if glow and food and food.power then
+			found[food.power] = true
+		end
+	end
+	for id, glow in record.combos or {} do
+		if glow then
+			found[id] = true
+		end
+	end
+	return found
+end
+
+-- A fresh fighter at full HP; nil if the creature no longer exists. `maxOrder`
+-- caps the rarity its stats count for (ranked).
+function Duel.newFighter(record: Record, maxOrder: number?): Fighter?
 	local creature = Config.Creatures[record.id]
 	if creature == nil then
 		return nil
 	end
 	local stats = DUEL.Stats
-	local scale = Duel.scale(Config.Rarities[creature.rarity].order, record.level)
+	local order = math.min(Config.Rarities[creature.rarity].order, maxOrder or math.huge)
+	local scale = Duel.scale(order, record.level)
 	return {
 		uid = record.uid,
 		creatureId = record.id,
+		level = record.level,
 		element = creature.element,
 		maxHp = stats.Hp * scale,
 		hp = stats.Hp * scale,
 		atk = stats.Atk * scale,
 		def = stats.Def * scale,
-		powers = Duel.powersFor(
-			creature.element,
-			record.level,
-			if record.meal then record.meal.foodId else nil
-		),
+		powers = Duel.powersFor(record),
+		empowered = Duel.empowered(record),
 		burnFrom = 0,
 		burnUntil = 0,
 		stunUntil = 0,
 		stunImmuneUntil = 0,
 		shield = 0,
 		shieldUntil = 0,
-		boostUntil = { atk = 0, def = 0 },
 		healsUsed = 0,
 	}
+end
+
+-- Damage -------------------------------------------------------------------------
+
+-- The element a power hits with: its own, else the attacker's. Bonk has none.
+function Duel.elementOf(power: PowerDef, attacker: ElementId?): ElementId?
+	if power.neutral then
+		return nil
+	end
+	return power.element or attacker
 end
 
 function Duel.elementMult(attack: ElementId?, target: ElementId): number
@@ -83,8 +159,8 @@ function Duel.elementMult(attack: ElementId?, target: ElementId): number
 	return 1
 end
 
--- `help` or `hurt` if the weather (a Config.Events.Events key) favours the element or
--- weakens it, else 1.
+-- `help` or `hurt` if the weather (a Config.Events.Events key) favours the
+-- element or weakens it, else 1.
 local function byWeather(event: string?, element: ElementId?, help: number, hurt: number): number
 	local weather = if event then DUEL.Weather[event] else nil
 	if weather == nil or element == nil then
@@ -101,25 +177,14 @@ function Duel.weatherMult(event: string?, element: ElementId?): number
 	return byWeather(event, element, DUEL.WeatherHelpMult, DUEL.WeatherHurtMult)
 end
 
--- A fighter's attack or defence right now, with any boost.
-function Duel.stat(fighter: Fighter, stat: Types.DuelStat, now: number): number
-	return fighter[stat] * if now < fighter.boostUntil[stat] then EFFECTS.Boost.Mult else 1
-end
-
-function Duel.damage(
-	power: PowerDef,
-	attacker: Fighter,
-	target: Fighter,
-	event: string?,
-	now: number
-): number
-	local atk = Duel.stat(attacker, "atk", now)
-	local def = Duel.stat(target, "def", now)
-	return power.power
-		* atk
-		/ (atk + def)
-		* Duel.elementMult(power.element, target.element)
-		* Duel.weatherMult(event, power.element)
+function Duel.damage(power: PowerDef, attacker: Fighter, target: Fighter, event: string?): number
+	local element = Duel.elementOf(power, attacker.element)
+	return DUEL.DamageScale
+		* power.power
+		* attacker.atk
+		/ (attacker.atk + target.def)
+		* Duel.elementMult(element, target.element)
+		* Duel.weatherMult(event, element)
 end
 
 -- Takes `amount` off the shield first, then the HP. Returns the HP lost.
@@ -134,16 +199,17 @@ function Duel.hurt(fighter: Fighter, amount: number, now: number): number
 	return lost
 end
 
+-- Effects ------------------------------------------------------------------------
+
 -- Pays the burn damage due since the last call and returns the HP lost. The
 -- total is the same however often it is called. Call it before anything else
 -- that touches the fighter at `now`.
 function Duel.tick(fighter: Fighter, now: number): number
-	local upTo = math.min(now, fighter.burnUntil)
-	local seconds = upTo - fighter.burnFrom
+	local from, upTo = fighter.burnFrom, math.min(now, fighter.burnUntil)
+	local seconds = upTo - from
 	if seconds <= 0 or fighter.hp <= 0 then
 		return 0
 	end
-	local from = fighter.burnFrom
 	fighter.burnFrom = upTo
 	local perSecond = fighter.maxHp * EFFECTS.Burn.PerSecond
 	-- A shield that ran out since then only covers the part before it ended.
@@ -163,16 +229,17 @@ function Duel.isStunned(fighter: Fighter, now: number): boolean
 end
 
 -- Puts an effect on a fighter. False if it did nothing: fainted, already
--- burning, immune to stuns, or out of heals.
+-- burning, immune to stuns, or out of heals. `power` may override the numbers.
 function Duel.applyEffect(
 	fighter: Fighter,
 	effect: Types.DuelEffect,
-	stat: Types.DuelStat?,
-	now: number
+	now: number,
+	power: Numbers?
 ): boolean
 	if fighter.hp <= 0 then
 		return false
 	end
+	local numbers: Numbers = power or {}
 	if effect == "Burn" then
 		if now < fighter.burnUntil then
 			return false
@@ -183,75 +250,77 @@ function Duel.applyEffect(
 		if now < fighter.stunImmuneUntil then
 			return false
 		end
-		fighter.stunUntil = now + EFFECTS.Stun.Seconds
+		fighter.stunUntil = now + (numbers.seconds or EFFECTS.Stun.Seconds)
 		fighter.stunImmuneUntil = fighter.stunUntil + EFFECTS.Stun.ImmuneSeconds
 	elseif effect == "Shield" then
-		fighter.shield = fighter.maxHp * EFFECTS.Shield.Share
+		fighter.shield = fighter.maxHp * (numbers.share or EFFECTS.Shield.Share)
 		fighter.shieldUntil = now + EFFECTS.Shield.Seconds
-	elseif effect == "Boost" then
-		if stat == nil then
-			return false
-		end
-		fighter.boostUntil[stat] = now + EFFECTS.Boost.Seconds
 	elseif effect == "Heal" then
 		if fighter.healsUsed >= EFFECTS.Heal.MaxUses or fighter.hp >= fighter.maxHp then
 			return false
 		end
 		fighter.healsUsed += 1
-		fighter.hp = math.min(fighter.hp + fighter.maxHp * EFFECTS.Heal.Share, fighter.maxHp)
+		local heal = fighter.maxHp * (numbers.share or EFFECTS.Heal.Share)
+		fighter.hp = math.min(fighter.hp + heal, fighter.maxHp)
 	end
 	return true
 end
 
--- Seconds from the button to the moment the power lands.
-function Duel.hitSeconds(power: PowerDef): number
-	return DUEL.Clips.HitFrame[power.clip] / DUEL.Clips.FramesPerSecond
-end
-
--- Uses a power: the hit, then its effect. Returns the HP the target lost.
+-- Uses a power: the hit, then its effects. `mult` strengthens an empowered one:
+-- its damage, shield or heal. Stun time never grows. Returns the HP the target lost.
 function Duel.usePower(
 	power: PowerDef,
 	attacker: Fighter,
 	target: Fighter,
 	event: string?,
-	now: number
+	now: number,
+	mult: number?
 ): number
+	local strength = mult or 1
 	local lost = 0
 	if power.power > 0 then
-		lost = Duel.hurt(target, Duel.damage(power, attacker, target, event, now), now)
+		lost = Duel.hurt(target, Duel.damage(power, attacker, target, event) * strength, now)
 	end
-	if power.effect then
-		local onTarget = power.effect == "Burn" or power.effect == "Stun"
-		Duel.applyEffect(if onTarget then target else attacker, power.effect, power.stat, now)
+	if power.cleanse then
+		attacker.burnUntil = now
+	end
+	local effect = power.effect
+	if effect then
+		local onTarget = effect == "Burn" or effect == "Stun"
+		Duel.applyEffect(if onTarget then target else attacker, effect, now, {
+			share = if power.share then power.share * strength else nil,
+			seconds = power.seconds,
+		})
 	end
 	return lost
 end
 
+-- After the battle ---------------------------------------------------------------
+
 -- Seconds a creature rests after a fight.
-function Duel.restSeconds(
-	rarityOrder: number,
-	level: number,
-	powers: { string },
-	element: ElementId,
-	event: string?
-): number
-	local rest = DUEL.Rest
-	local timed = 0
-	for _, id in powers do
-		if Config.Powers[id].cooldown > 0 then
-			timed += 1
+function Duel.restSeconds(record: Record, event: string?): number
+	local rest = Config.Arena.Rest
+	local stage = 1
+	for i, def in Config.Stages do
+		if def.id == Stage.def(record.level).id then
+			stage = i
 		end
 	end
+	local powers = Config.Arena.Slots.Count - 1
+	if record.level < DUEL.SecondPowerLevel then
+		powers -= 1
+	end
 	local minutes = rest.Base
-		+ rest.PerLevel * level
-		+ rest.PerRarity * rarityOrder
-		+ rest.PerTimedPower * timed
+		+ rest.PerLevel * record.level
+		+ rest.PerStage * stage
+		+ rest.PerPower * powers
+	local element = Config.Creatures[record.id].element
 	minutes *= byWeather(event, element, rest.HelpMult, rest.HurtMult)
 	return math.round(math.clamp(minutes, rest.Min, rest.Max) * SECONDS_PER_MINUTE)
 end
 
 -- Seconds until a creature may duel again; 0 = ready. `now` is unix time.
-function Duel.restLeft(record: Types.CreatureRecord, now: number): number
+function Duel.restLeft(record: Record, now: number): number
 	return math.max((record.restUntil or 0) - now, 0)
 end
 

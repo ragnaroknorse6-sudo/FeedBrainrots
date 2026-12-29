@@ -1,86 +1,47 @@
 --!strict
--- Food combos (step 2.12a). Remembers the last foods each creature ate; when
--- they complete a secret recipe (server/Data/ComboRecipes) in time, the
--- creature becomes that recipe's Secret creature, with an effect and an
--- announcement for everyone. FeedService reports every bite the server saw, so
--- a client can't fake one. The memory isn't saved: it only spans 30 seconds.
+-- Food combos. When a creature has eaten every food of a recipe
+-- (server/Data/ComboRecipes) it learns that combo power: a toast for the owner
+-- and the "COMBO!" effect for everyone. FeedService calls this after a first
+-- serving only, so a client can't fake one.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local Workspace = game:GetService("Workspace")
 
 local Combo = require(ReplicatedStorage.Shared.Math.Combo)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local ComboRecipes = require(ServerScriptService.Server.Data.ComboRecipes)
-local PlotService = require(ServerScriptService.Server.Services.PlotService)
-
-local COMBOS = Config.Combos
+local DataService = require(ServerScriptService.Server.Services.DataService)
 
 local ComboService = {}
 
-local bites: { [Player]: { [string]: { Combo.Bite } } } = {} -- by creature uid
+local function announce(owner: Player, id: string, position: Vector3)
+	local text = string.format(Config.Feed.ComboToast, Config.Powers[id].name)
+	Net.fire(owner, "Toast", { text = text })
+	Net.fireAll("Fx", { kind = Config.Combos.FxKind, position = position })
+end
 
--- Records a bite. True if it finished a recipe and the creature transformed.
-function ComboService.fed(
-	owner: Player,
-	record: Types.CreatureRecord,
-	foodId: Types.FoodId,
-	position: Vector3
-): boolean
-	local mine = bites[owner]
-	if mine == nil then
-		return false
+function ComboService.check(owner: Player, record: Types.CreatureRecord, position: Vector3)
+	local found = Combo.unlocked(record.eaten or {}, ComboRecipes, record.combos or {})
+	for _, combo in found do
+		if DataService.addCreatureCombo(owner, record.uid, combo.id, combo.empowered) then
+			announce(owner, combo.id, position)
+		end
 	end
-	local history = mine[record.uid]
-	if history == nil then
-		history = {}
-		mine[record.uid] = history
-	end
-	local now = Workspace:GetServerTimeNow()
-	Combo.push(history, foodId, now, COMBOS.History)
-	local def = Config.Creatures[record.id]
-	local recipe = if def
-		then Combo.match(history, ComboRecipes, now, COMBOS.WindowSeconds, def.rarity)
-		else nil
-	if recipe == nil or recipe.creatureId == record.id then
-		return false
-	end
-	if not PlotService.transformCreature(owner, record.uid, recipe.creatureId) then
-		return false
-	end
-	mine[record.uid] = nil
-	Net.fireAll("Fx", { kind = COMBOS.FxKind, position = position })
-	Net.fireAll("Announcement", {
-		playerName = owner.DisplayName,
-		userId = owner.UserId,
-		creatureId = recipe.creatureId,
-		how = "Combo",
-	})
-	return true
 end
 
 function ComboService.init()
+	-- The recipe book's hints: one ingredient each, never the whole recipe.
+	local hints = {}
 	for _, recipe in ComboRecipes do
-		assert(
-			#recipe.foods <= COMBOS.History
-				and Config.Creatures[recipe.creatureId]
-				and Config.Rarities[recipe.rarity :: any],
-			`[ComboService] bad recipe for {recipe.creatureId}`
-		)
+		assert(Config.Powers[recipe.id], `[ComboService] no power for {recipe.id}`)
+		for _, food in recipe.foods do
+			assert(Config.Foods[food :: Types.FoodId], `[ComboService] bad food in {recipe.id}`)
+		end
+		table.insert(hints, `{recipe.id}:{recipe.foods[1]}`)
 	end
-	local function watch(player: Player)
-		bites[player] = {}
-	end
-	Players.PlayerAdded:Connect(watch)
-	for _, player in Players:GetPlayers() do
-		watch(player)
-	end
-	Players.PlayerRemoving:Connect(function(player: Player)
-		bites[player] = nil
-	end)
+	ReplicatedStorage:SetAttribute(Config.PowerScreen.HintAttribute, table.concat(hints, ";"))
 end
 
 return ComboService

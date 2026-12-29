@@ -2,9 +2,9 @@
 -- Server events (step 3.4c, client). Reads the EventId, EventEndsAt and
 -- NextEventAt attributes on ReplicatedStorage, keeps a countdown label on
 -- screen, and plays each event's local visual: Golden Hour gold tint,
--- Snowstorm snow around the camera and a cold tint, Heatwave warm tint and
+-- Rainstorm rain and grey air, Snowstorm snow around the camera and a cold tint, Heatwave warm tint and
 -- haze, Rainbow Night midnight with a cycling tint, Bubble Party confetti. Lighting changes are local
--- and undone when the event ends. (Taco Rain's tacos are real server parts.)
+-- and undone when the event ends.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +25,7 @@ local EventController = {}
 local tint: ColorCorrectionEffect
 local snowPart: Part
 local snow: ParticleEmitter
+local rain: ParticleEmitter
 local confetti: { ParticleEmitter } = {}
 local frameConnection: RBXScriptConnection? = nil
 local visual: string? = nil
@@ -47,7 +48,7 @@ end
 
 local function onFrame()
 	local camera = Workspace.CurrentCamera
-	if (visual == "Snowstorm" or visual == "BubbleParty") and camera then
+	if (visual == "Snowstorm" or visual == "BubbleParty" or visual == "Rainstorm") and camera then
 		local height = if visual == "BubbleParty" then VIS.PartyHeight else VIS.SnowHeight
 		snowPart.CFrame = CFrame.new(camera.CFrame.Position + Vector3.yAxis * height)
 	end
@@ -66,6 +67,7 @@ local function stopVisual()
 		frameConnection = nil
 	end
 	snow.Enabled = false
+	rain.Enabled = false
 	for _, emitter in confetti do
 		emitter.Enabled = false
 	end
@@ -79,6 +81,14 @@ local function stopVisual()
 	end
 	savedHaze, savedClock = nil, nil
 	visual = nil
+end
+
+local function setHaze(haze: number)
+	local air = atmosphere()
+	if air then
+		savedHaze = air.Haze
+		TweenService:Create(air, tweenInfo, { Haze = haze }):Play()
+	end
 end
 
 local function startVisual(key: string)
@@ -96,11 +106,12 @@ local function startVisual(key: string)
 		frameConnection = RunService.RenderStepped:Connect(onFrame)
 	elseif key == "Heatwave" then
 		setTint(VIS.HeatTint, 0)
-		local air = atmosphere()
-		if air then
-			savedHaze = air.Haze
-			TweenService:Create(air, tweenInfo, { Haze = VIS.HeatHaze }):Play()
-		end
+		setHaze(VIS.HeatHaze)
+	elseif key == "Rainstorm" then
+		setTint(VIS.RainTint, VIS.RainBrightness)
+		setHaze(VIS.RainHaze)
+		rain.Enabled = true
+		frameConnection = RunService.RenderStepped:Connect(onFrame)
 	elseif key == "RainbowNight" then
 		savedClock = Lighting.ClockTime
 		Lighting.ClockTime = VIS.RainbowClockTime
@@ -154,6 +165,19 @@ local function build()
 	snow.LightEmission = 0.3
 	snow.Enabled = false
 	snow.Parent = snowPart
+	rain = Instance.new("ParticleEmitter")
+	rain.Name = "Rain"
+	rain.Rate = VIS.RainRate
+	rain.Color = ColorSequence.new(VIS.RainColor)
+	rain.Speed = VIS.RainSpeed
+	rain.Lifetime = VIS.RainLifetime
+	rain.EmissionDirection = Enum.NormalId.Bottom
+	rain.Orientation = Enum.ParticleOrientation.VelocityParallel
+	rain.Size = NumberSequence.new(VIS.RainSize)
+	rain.Squash = NumberSequence.new(VIS.RainSquash)
+	rain.LightEmission = 0.4
+	rain.Enabled = false
+	rain.Parent = snowPart
 	for _, color in VIS.PartyColors do
 		local emitter = Instance.new("ParticleEmitter")
 		emitter.Name = "Confetti"

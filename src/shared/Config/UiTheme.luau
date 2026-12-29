@@ -52,6 +52,7 @@ return {
 		Speed = "Blue",
 		Defend = "Indigo",
 		Ranks = "Orange",
+		Arena = "Red",
 		Social = "Green",
 		Settings = "Teal",
 		WelcomeBack = "Teal",

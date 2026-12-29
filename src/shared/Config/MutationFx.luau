@@ -19,6 +19,8 @@ local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 return {
 	Tag = "MutatedCreature", -- CollectionService, on the creature model
 	Attribute = "Mutation",
+	GlowAttribute = "MutationGlow", -- empowered: its food was first eaten in its weather
+	Glow = { OutlineTransparency = 0.1, FillTransparency = 0.75 },
 	Announce = { -- to the whole server
 		Mecha = true,
 		Voidtouched = true,
@@ -117,6 +119,41 @@ return {
 			material = Enum.Material.SmoothPlastic,
 			reflectance = 0.1,
 			particle = { texture = SPARKLE, rate = 18, speed = 1, size = 0.6, rise = 2 },
+		},
+		Genesis = {
+			color = Color3.fromRGB(80, 225, 170),
+			blend = 0.85,
+			material = Enum.Material.SmoothPlastic,
+			reflectance = 0.15,
+			particle = { texture = SPARKLE, rate = 14, speed = 1, size = 0.55, rise = 3 },
+		},
+		Supernova = {
+			color = Color3.fromRGB(255, 130, 60),
+			blend = 0.85,
+			material = Enum.Material.Neon,
+			reflectance = 0,
+			particle = { texture = SPARKLE, rate = 18, speed = 3, size = 0.5, rise = 1 },
+		},
+		Eclipse = {
+			color = Color3.fromRGB(35, 30, 55),
+			blend = 0.85,
+			material = Enum.Material.Metal,
+			reflectance = 0.15,
+			particle = { texture = SPARKLE, rate = 10, speed = 0.6, size = 0.6, rise = 0 },
+		},
+		Nebula = {
+			color = Color3.fromRGB(150, 90, 210),
+			blend = 0.85,
+			material = Enum.Material.Foil,
+			reflectance = 0.1,
+			particle = { texture = SPARKLE, rate = 16, speed = 1, size = 0.7, rise = 1 },
+		},
+		Singularity = {
+			color = Color3.fromRGB(18, 12, 28),
+			blend = 0.85,
+			material = Enum.Material.SmoothPlastic,
+			reflectance = 0.05,
+			particle = { texture = SPARKLE, rate = 20, speed = 0.5, size = 0.45, rise = -2 },
 		},
 	} :: { [string]: Look },
 

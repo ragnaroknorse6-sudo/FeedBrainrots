@@ -3,26 +3,17 @@
 -- one event is picked by weight and runs for Duration. The running event and
 -- the times are ReplicatedStorage attributes (EventId, EventEndsAt,
 -- NextEventAt) that every client reads. Effects are only multipliers, read
--- through Shared.Math.EventModifiers by Bubble and Speed code; Taco Rain's
--- falling tacos are made here. The game owner (and Config admins) can force or
+-- through Shared.Math.EventModifiers by Bubble and Speed code. The game owner (and Config admins) can force or
 -- end an event live with AdminCommand; Studio's debug panel calls force().
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local FoodModels = require(ReplicatedStorage.Shared.FoodModels)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
-local Types = require(ReplicatedStorage.Shared.Types)
-local FeedService = require(ServerScriptService.Server.Services.FeedService)
 
 local EVENTS = Config.Events
-local RAIN = EVENTS.TacoRain
-
-type Taco = { part: BasePart, expiresAt: number }
 
 local EventService = {}
 
@@ -34,9 +25,6 @@ local rng = Random.new()
 local currentId: string? = nil
 local endsAt = 0 -- server time
 local nextAt = 0 -- server time
-local tacos: { Taco } = {}
-local nextDrop: { [Player]: number } = {}
-local tacoFolder: Folder
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -72,21 +60,12 @@ local function pick(): string?
 	return ids[#ids]
 end
 
-local function clearTacos()
-	for _, taco in tacos do
-		taco.part:Destroy()
-	end
-	table.clear(tacos)
-	table.clear(nextDrop)
-end
-
 function EventService.stop()
 	local id = currentId
 	if id == nil then
 		return
 	end
 	currentId = nil
-	clearTacos()
 	publish()
 	EventService.Ended:Fire(id)
 end
@@ -115,74 +94,13 @@ function EventService.current(): string?
 	return currentId
 end
 
--- Taco Rain ------------------------------------------------------------------------
-
-local function rootOf(player: Player): BasePart?
-	local character = player.Character
-	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	return if root and root:IsA("BasePart") then root else nil
-end
-
-local function dropTaco(near: Vector3)
-	local angle = rng:NextNumber() * math.pi * 2
-	local distance = math.sqrt(rng:NextNumber()) * RAIN.Radius
-	local part = FoodModels.make(RAIN.FoodId, RAIN.Scale)
-	part.Name = "RainTaco"
-	part.CanCollide = true -- lands; picked up by the server's distance check
-	part.Position = near
-		+ Vector3.new(math.cos(angle) * distance, RAIN.DropHeight, math.sin(angle) * distance)
-	part.Parent = tacoFolder
-	table.insert(tacos, { part = part, expiresAt = os.clock() + RAIN.LifeSeconds })
-end
-
-local function rainTick()
-	local clock = os.clock()
-	for _, player in Players:GetPlayers() do
-		local root = rootOf(player)
-		if root and #tacos < RAIN.MaxLive and clock >= (nextDrop[player] or 0) then
-			nextDrop[player] = clock + RAIN.PerPlayerEvery
-			dropTaco(root.Position)
-		end
-	end
-	for index = #tacos, 1, -1 do
-		local taco = tacos[index]
-		local taken = false
-		if taco.part.Parent ~= nil and clock < taco.expiresAt then
-			for _, player in Players:GetPlayers() do
-				local root = rootOf(player)
-				if root and (root.Position - taco.part.Position).Magnitude <= RAIN.PickupRange then
-					FeedService.giveFood(player, RAIN.FoodId :: Types.FoodId, 1)
-					taken = true
-					break
-				end
-			end
-		else
-			taken = true
-		end
-		if taken then
-			taco.part:Destroy()
-			tacos[index] = tacos[#tacos]
-			tacos[#tacos] = nil
-		end
-	end
-end
-
 -- Lifecycle ------------------------------------------------------------------------
-
-function EventService.init()
-	tacoFolder = Instance.new("Folder")
-	tacoFolder.Name = "TacoRain"
-	tacoFolder.Parent = Workspace
-	Players.PlayerRemoving:Connect(function(player: Player)
-		nextDrop[player] = nil
-	end)
-end
 
 function EventService.start()
 	nextAt = now() + EVENTS.FirstDelay
 	publish()
 	while true do
-		task.wait(RAIN.CheckSeconds)
+		task.wait(EVENTS.CheckSeconds)
 		local t = now()
 		if currentId and t >= endsAt then
 			EventService.stop()
@@ -195,10 +113,6 @@ function EventService.start()
 				nextAt = t + EVENTS.Interval
 				publish()
 			end
-		end
-		local def = if currentId then EVENTS.Events[currentId] else nil
-		if def and def.tacoRain then
-			rainTick()
 		end
 	end
 end

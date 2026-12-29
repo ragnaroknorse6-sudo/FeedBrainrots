@@ -1,7 +1,7 @@
 --!strict
--- Meals: the timed passive a creature gets from food (docs/FEEDING_DESIGN.md).
--- Pure. One meal per creature; the numbers are in Config.Foods and
--- Config.Feed.Meal.
+-- Timed meals (build spec section 4). Pure. One meal per creature: the same
+-- food adds time up to Config.Feed.Meal.MaxStacks, another meal food replaces
+-- it. The effects are in Config.Foods[...].meal.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -19,35 +19,39 @@ local function defOf(foodId: string): Types.MealDef?
 	return if food then food.meal else nil
 end
 
--- How much the creature's running meal adds, as a fraction: 0.25 = +25% (or
--- 25% slower, for "steal"). 0 without a meal. Stronger for a favourite food.
+local function fullSeconds(def: Types.MealDef): number
+	return def.seconds * MEAL.MaxStacks
+end
+
+-- What the running meal adds, as a fraction: 0.25 = +25% (or 25% slower
+-- thieves). 0 without a meal; stronger for the creature's favourite food.
 function Meal.bonus(record: CreatureRecord, kind: Kind): number
 	local meal = record.meal
-	local def = if meal then defOf(meal.foodId) else nil
-	if meal == nil or def == nil then
+	if meal == nil then
+		return 0
+	end
+	local def = defOf(meal.foodId)
+	if def == nil then
 		return 0
 	end
 	local creature = Config.Creatures[record.id]
-	local favourite = creature ~= nil and creature.favouriteFood == meal.foodId
-	return ((def :: any)[kind] or 0) * if favourite then MEAL.FavouriteMult else 1
+	local isFavourite = creature ~= nil and creature.favouriteFood == meal.foodId
+	local amount: number = (def :: any)[kind] or 0
+	return if isFavourite then amount * MEAL.FavouriteMult else amount
 end
 
 function Meal.incomeMult(record: CreatureRecord): number
 	return 1 + Meal.bonus(record, "income")
 end
 
--- The meal after eating `foodId`: the same food adds its time up to the cap,
--- another replaces it, and a food with no passive changes nothing.
+-- The meal after eating `foodId`. A food with no meal changes nothing.
 function Meal.eat(current: Types.Meal?, foodId: string): Types.Meal?
 	local def = defOf(foodId)
 	if def == nil then
 		return current
 	end
 	local left = if current and current.foodId == foodId then current.secondsLeft else 0
-	return {
-		foodId = foodId,
-		secondsLeft = math.min(left + def.seconds, def.seconds * MEAL.MaxStacks),
-	}
+	return { foodId = foodId, secondsLeft = math.min(left + def.seconds, fullSeconds(def)) }
 end
 
 -- Whether eating `foodId` would do anything. A growing creature always gains
@@ -57,11 +61,11 @@ function Meal.helps(record: CreatureRecord, foodId: string): boolean
 		return true
 	end
 	local def = defOf(foodId)
-	if def == nil or ((def.income or 0) <= 0 and (def.steal or 0) <= 0) then
+	if def == nil or math.max(def.income or 0, def.steal or 0) <= 0 then
 		return false
 	end
 	local meal = record.meal
-	return meal == nil or meal.foodId ~= foodId or meal.secondsLeft < def.seconds * MEAL.MaxStacks
+	return meal == nil or meal.foodId ~= foodId or meal.secondsLeft < fullSeconds(def)
 end
 
 -- Takes `seconds` off the running meal and removes it at 0. True if it ended.

@@ -6,7 +6,23 @@
 export type RarityId = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret"
 
 -- Food ids. Config.Foods (step 2.6b) defines each one.
-export type FoodId = "BreadCrumb" | "Taco" | "IceCream" | "HotSauce" | "GoldenBurger" | "LuckyTaco"
+export type FoodId =
+	"BreadCrumb"
+	| "Taco"
+	| "IceCream"
+	| "Banana"
+	| "Noodles"
+	| "HotSauce"
+	| "Sushi"
+	| "Pizza"
+	| "EnergySoda"
+	| "DragonFruit"
+	| "GoldenBurger"
+	| "StarCandy"
+	| "MoonCheese"
+	| "NebulaSmoothie"
+	| "BlackHoleDonut"
+	| "LuckyTaco"
 
 export type Range = { min: number, max: number }
 
@@ -30,7 +46,10 @@ export type FoodDef = {
 	cost: number, -- cash at the shop; 0 = free
 	xp: number, -- growth XP per hit, before multipliers
 	mutationChance: number, -- extra mutation chance per hit, 0..1 (rolled by 2.11a)
-	mutation: string?, -- Config.Mutations key
+	mutation: string?, -- Config.Mutations key, given by a creature's first serving
+	tier: ("Common" | "Rare" | "Legendary")?, -- Legendary: Config.Feed.LegendaryRarities only
+	power: string?, -- Config.Powers key, given by the first serving
+	weather: string?, -- Config.Events.Events key; a first serving then is empowered
 	mutationMult: number?, -- every mutation chance x this (Lucky Taco, 5.2)
 	speedBoost: number?, -- walk speed factor while carried (Taco, 2.6c)
 	meal: MealDef?, -- the timed passive a creature gets from eating it
@@ -276,19 +295,24 @@ export type ElementId =
 	| "Mind"
 	| "Cosmic"
 
-export type DuelStat = "atk" | "def"
 export type DuelClip = "Free" | "Melee" | "Ranged" | "AoE" -- the Ability_ animations
-export type DuelEffect = "Burn" | "Stun" | "Shield" | "Boost" | "Heal"
+export type DuelEffect = "Burn" | "Stun" | "Shield" | "Heal"
 
 -- One row of Config.Powers.
 export type PowerDef = {
 	name: string,
-	element: ElementId?, -- nil = no element, so never strong or weak
+	element: ElementId?, -- nil = the attacker's, unless neutral
+	neutral: boolean?, -- never strong, weak or helped by weather (Bonk)
 	power: number, -- 0 = no hit
 	cooldown: number, -- seconds; 0 = no timer
 	effect: DuelEffect?,
-	stat: DuelStat?, -- Boost only
 	clip: DuelClip,
+	share: number?, -- Shield and Heal: of max HP
+	seconds: number?, -- Stun
+	cleanse: boolean?,
+	once: boolean?, -- usable once a battle
+	combo: boolean?, -- a food combo's power
+	starter: boolean?, -- a combo everyone has
 }
 
 -- What a player's save remembers of duels (DU2).
@@ -297,11 +321,20 @@ export type DuelState = {
 	xpMatches: number, -- matches that gave XP that day
 }
 
+-- A player's ranked record.
+export type RankedState = {
+	rating: number,
+	matches: number,
+	wins: number,
+	banUntil: number, -- unix seconds
+}
+
 -- One creature in a battle (Shared.Math.Duel). Never saved. Times are on the
 -- caller's clock, in seconds.
 export type DuelFighter = {
 	uid: string,
 	creatureId: string,
+	level: number,
 	element: ElementId,
 	maxHp: number,
 	hp: number, -- 0 = fainted
@@ -314,44 +347,148 @@ export type DuelFighter = {
 	stunImmuneUntil: number,
 	shield: number, -- HP it still absorbs
 	shieldUntil: number,
-	boostUntil: { atk: number, def: number },
+	empowered: { [string]: boolean }, -- power ids that hit harder
 	healsUsed: number,
 }
 
--- DuelCommand (client -> server): a power of the active creature, or which
--- creature to bring in.
+-- DuelCommand (client -> server), during a fight. `at` is the server time of
+-- the press as the client saw it; the server believes only a little of it.
 export type DuelCommandPayload = {
-	kind: "Power" | "Swap",
-	index: number, -- into the creature's powers, or the team
+	kind: "Ability" | "Ultimate" | "Swap" | "Dodge" | "Counter" | "Dash" | "Charge" | "Tap",
+	index: number?, -- Ability: into powers; Swap: into the team
+	side: number?, -- Dodge: -1 left, 1 right; Dash: 1 forward, -1 back
+	on: boolean?, -- Charge
+	at: number,
+}
+
+-- DuelLobby (client -> server): everything outside the fight.
+export type DuelMode = "Casual" | "Ranked"
+export type DuelLobbyPayload = {
+	action: "Open" | "Join" | "Leave" | "Pick" | "Forfeit",
+	mode: DuelMode?, -- Join
+	uids: { string }?, -- Pick: the team, in the order they fight
+}
+
+-- DuelQueue (server -> client): the arena window.
+export type DuelQueuePayload = {
+	mode: DuelMode?, -- waiting for this
+	since: number?, -- server time
+	busy: boolean, -- every arena has a match
+	rating: number,
+	wins: number,
+	matches: number,
+	rankedLock: string?, -- why ranked is closed for them
+	message: string?,
 }
 
 export type DuelOutcome = "Win" | "Loss" | "Draw"
+export type DuelSide = "Blue" | "Red"
 
--- DuelState (server -> client). Times are server time; 0 = not running.
+-- A creature on the pick screen.
+export type DuelOption = {
+	uid: string,
+	id: string,
+	level: number,
+	maxHp: number,
+	atk: number,
+	def: number,
+	powers: { string },
+	blocked: string?, -- why it can't be picked
+}
+
+-- DuelState (server -> client), to the two fighters. Times are server time.
 export type DuelFighterView = {
 	id: string, -- Config.Creatures key
+	level: number,
 	hp: number,
 	maxHp: number,
 	stunUntil: number,
 	burnUntil: number,
 	shieldUntil: number,
-	boostUntil: number,
-	powers: { string }?, -- Config.Powers keys; only your own side's
+	restUntil: number, -- can't come back in before then
+	-- Your own side only:
+	powers: { string }?,
 	readyAt: { number }?, -- same order as powers
+	ultimateUsed: boolean?,
 }
 export type DuelSideView = {
+	name: string,
 	active: number,
-	lockUntil: number, -- no new move before then
-	swapAt: number,
 	fighters: { DuelFighterView },
+	-- Your own side only:
+	energy: number?,
+	gauge: number?, -- 1 = full
+	charging: boolean?,
+	lockUntil: number?, -- no new attack before then
+}
+-- The ultimate's timing bar or the clash bar, for one player.
+export type DuelBarView = {
+	kind: "Defend" | "Attack" | "Clash",
+	round: number,
+	startedAt: number,
+	seconds: number, -- how long it runs
+	sweep: number?, -- seconds from end to end (Defend, Attack)
+	seed: number?, -- Clash
+	jitter: number?,
+	speed: number?,
+	tapped: number?, -- where your tick stopped
+	results: { number }, -- Defend: damage taken away per finished round
+	theirs: number?, -- Clash: the foe's result, once both are done
+	won: boolean?,
 }
 export type DuelStatePayload = {
-	on: boolean, -- false = over; no `me` then means it was stopped
-	endsAt: number?,
+	stage: "Pick" | "Countdown" | "Fight" | "Over" | "Closed",
+	mode: DuelMode?,
+	side: DuelSide?,
+	tier: number?, -- Config.Arena.Tiers row
+	weather: string?, -- Config.Events.Events key, fixed for the match
+	foe: string?,
+	island: Model?, -- the arena it is on
+	endsAt: number?, -- of this stage
+	options: { DuelOption }?, -- Pick
+	picked: boolean?,
 	me: DuelSideView?,
 	them: DuelSideView?,
+	pausedAt: number?, -- the clocks stand still from here
+	bar: DuelBarView?,
 	outcome: DuelOutcome?,
+	reason: string?,
+	rating: { before: number, after: number }?,
+	xp: number?,
 }
+
+-- DuelScene (server -> client), to everyone: what the creatures on an arena's
+-- floor do. It never names an ability.
+export type DuelSceneEvent = {
+	kind: "Start"
+		| "Attack"
+		| "Hit"
+		| "Dodge"
+		| "Counter"
+		| "Effect"
+		| "Dash"
+		| "Step"
+		| "Swap"
+		| "Down"
+		| "Drop"
+		| "Ultimate"
+		| "Strike"
+		| "Clash"
+		| "Resume"
+		| "End",
+	side: DuelSide?, -- who does it; Hit: who is hit
+	at: number?, -- server time it lands
+	clip: DuelClip?,
+	trick: ("Delay" | "Feint")?,
+	element: ElementId?,
+	amount: number?, -- HP lost
+	mult: number?, -- of the element
+	effect: DuelEffect?,
+	dir: number?,
+	far: boolean?,
+	launch: boolean?, -- Down: off the island
+}
+export type DuelScenePayload = { island: Model?, events: { DuelSceneEvent } }
 
 -- One row of Config.Creatures.
 export type CreatureDef = {
@@ -566,9 +703,11 @@ export type ToastPayload = {
 
 -- CreatureAction (client -> server).
 export type CreatureActionPayload = {
-	action: "Sell" | "Feed" | "Place" | "Fuse" | "Show", -- Place: from the stash onto the base; Show: its photo card to players nearby
+	action: "Sell" | "Feed" | "Place" | "Fuse" | "Show" | "Equip" | "Mutation", -- Place: from the stash onto the base; Show: its photo card to players nearby
 	uid: string,
 	foodId: string?, -- Feed: the food picked; nil = the best one held
+	powers: { string }?, -- Equip: Config.Powers keys for the slots
+	mutation: string?, -- Mutation: the owned one to show
 }
 
 -- Keys of PlayerData.upgrades.
@@ -581,7 +720,12 @@ export type CreatureRecord = {
 	id: string, -- Config.Creatures key
 	level: number, -- 1..10
 	xp: number,
-	mutation: string?, -- Config.Mutations key, nil = none
+	mutation: string?, -- Config.Mutations key shown, nil = none
+	-- Food, powers and mutations (v19). All optional: nil = none yet.
+	eaten: { [string]: boolean }?, -- by FoodId; true = first eaten in its weather
+	rolled: { [string]: boolean }?, -- mutations won by luck, which earn in full
+	combos: { [string]: boolean }?, -- unlocked combo powers; true = empowered, false = plain
+	equipped: { string }?, -- powers picked for battle; nil = filled automatically
 	slot: number, -- 1..slotCount
 	acquiredAt: number?, -- unix seconds the owner got it (X1: new Secrets are safe)
 	meal: Meal?, -- nil = none
@@ -720,6 +864,7 @@ export type PlayerData = {
 		weeklyPaid: number, -- last leaderboard week checked for a reward (6.6e)
 	},
 	duel: DuelState,
+	ranked: RankedState,
 	firstJoin: number, -- unix seconds, set when the profile is created
 }
 

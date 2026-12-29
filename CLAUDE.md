@@ -78,8 +78,8 @@ For pet and egg art these rules replace older ones (including auto-rigging). Exi
 - 34 creature lines x (1 custom egg + 3 stages) = 34 eggs and 102 pet models (136 assets). The current 15 creatures are among the 34.
 - All eggs use one locked rig, `Master_Egg` (`RootBone`, `ShellBone`), under 1,500 triangles, with `GroundAttachment` and `ChestAttachment`.
 - All pets use 5 locked rigs: `Master_Biped`, `Master_Quadruped`, `Master_Flyer`, `Master_Hopper`, `Master_Serpent`. Never create new armatures or rename bones.
-- Pets stay under 4,500 triangles.
-- Flat material slots only (`SmoothPlastic`, `Neon`, `Glass`, `Foil`), no external image textures.
+- Baby and Grown pets stay under 4,500 triangles. Apex pets (`Stage3`) can use up to about 10,000 (to be checked on a phone).
+- Painted textures and glow maps are allowed on creatures and eggs (`SurfaceAppearance` colour, normal, roughness, metalness and emissive mask). Flat material slots (`SmoothPlastic`, `Neon`, `Glass`, `Foil`) are still fine for simple parts.
 - Every pet has 5 attachment empties: `GroundAttachment`, `ChestAttachment`, `MouthAttachment`, `LeftHandAttachment`, `RightHandAttachment`.
 - FBX export: `use_selection=True`, `global_scale=0.01`, `apply_unit_scale=True`, `bake_anim=False`.
 

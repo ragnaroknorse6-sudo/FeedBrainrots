@@ -61,11 +61,11 @@ local function rollMutation(
 	for _ = 1, rolls do
 		local rolled = forcedMutation or BubbleRoll.mutation(rng, chances)
 		forcedMutation = nil
-		if rolled and Mutation.isBetter(best or record.mutation, rolled, Config.Mutations) then
+		if rolled and Mutation.isBetter(best, rolled, Config.Mutations) then
 			best = rolled
 		end
 	end
-	if best == nil or not DataService.setCreatureMutation(owner, record.uid, best) then
+	if best == nil or not DataService.addCreatureMutation(owner, record.uid, best) then
 		return
 	end
 	CreatureVisuals.setMutation(model, best)

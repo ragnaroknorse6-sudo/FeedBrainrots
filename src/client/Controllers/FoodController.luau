@@ -19,7 +19,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local FeedMath = require(ReplicatedStorage.Shared.Math.Feed)
 local FoodModels = require(ReplicatedStorage.Shared.FoodModels)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Types = require(ReplicatedStorage.Shared.Types)
+local RoamPath = require(ReplicatedStorage.Shared.Math.RoamPath)
+local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
 local Icon = require(script.Parent.Parent.UI.Icon)
+local PowerScreen = require(script.Parent.Parent.UI.PowerScreen)
+local ServingWarning = require(script.Parent.Parent.UI.ServingWarning)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 
@@ -50,6 +55,7 @@ local nextSplat = 0
 local throwButton: TextButton
 local throwIcon: ImageLabel
 local lastThrow = -math.huge
+local asking = false -- the warning popup is up
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -198,6 +204,80 @@ end
 
 -- Throwing --------------------------------------------------------------------
 
+local ROAM = Config.Plot.Roam
+
+-- Where one of the player's creatures is at server time `at`, and its size; the
+-- same numbers the server's hit test uses.
+local function creatureAt(model: Instance, level: number, at: number): (Vector3?, number)
+	local seed = model:GetAttribute(ROAM.SeedAttribute)
+	local origin = model:GetAttribute(ROAM.OriginAttribute)
+	local growth = Config.Growth[level]
+	local scale = if growth then growth.scale else 1
+	if typeof(seed) ~= "number" or typeof(origin) ~= "CFrame" then
+		return nil, scale
+	end
+	local x, z = RoamPath.sample(CreatureRoam.params, seed, at)
+	return (origin * CFrame.new(x, FEED.BodyHeight * scale, z)).Position, scale
+end
+
+-- The player's creature this throw will hit, with its model.
+local function aimedAt(origin: Vector3, velocity: Vector3): (Types.CreatureRecord?, Instance?)
+	local mine: { { record: Types.CreatureRecord, model: Instance } } = {}
+	for _, model in CollectionService:GetTagged(ROAM.Tag) do
+		local uid = model:GetAttribute("Uid")
+		local record = if typeof(uid) == "string" then PowerScreen.recordOf(uid) else nil
+		if record then
+			table.insert(mine, { record = record, model = model })
+		end
+	end
+	local now = Workspace:GetServerTimeNow()
+	local last = origin
+	for age = FEED.StepSeconds, FEED.MaxFlightSeconds, FEED.StepSeconds do
+		local position = FeedMath.position(origin, velocity, FEED.Gravity, age)
+		for _, own in mine do
+			local centre, scale = creatureAt(own.model, own.record.level, now + age)
+			if centre and FeedMath.segmentHits(last, position, centre, FEED.HitRadius * scale) then
+				return own.record, own.model
+			end
+		end
+		last = position
+	end
+	return nil, nil
+end
+
+local function send(foodId: string, origin: Vector3, direction: Vector3)
+	lastThrow = os.clock()
+	Net.send("ThrowFood", { foodId = foodId, direction = direction })
+	UiSound.play("Throw")
+	addFlight(foodId, origin, direction.Unit * FEED.ThrowSpeed)
+end
+
+-- Asks first; on "Throw anyway", aims again at where the creature has got to.
+local function ask(foodId: string, record: Types.CreatureRecord, model: Instance)
+	asking = true
+	ServingWarning.show(foodId, Config.PowerScreen.Warning.ThrowConfirm, function()
+		asking = false
+		local tool = equippedTool()
+		local character = player.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		local target = creatureAt(model, record.level, Workspace:GetServerTimeNow())
+		if
+			tool == nil
+			or tool:GetAttribute(FEED.ToolFoodAttribute) ~= foodId
+			or target == nil
+			or root == nil
+			or not root:IsA("BasePart")
+		then
+			return
+		end
+		local origin = root.Position + FEED.HandOffset
+		local direction = FeedMath.launchDirection(origin, target, FEED.ThrowSpeed, FEED.Gravity)
+		send(foodId, origin, direction)
+	end, function()
+		asking = false
+	end)
+end
+
 -- `aim` runs from the camera through where the player clicked or tapped.
 local function throwAlong(aim: Ray)
 	local now = os.clock()
@@ -205,7 +285,8 @@ local function throwAlong(aim: Ray)
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	if
-		now - lastThrow < FEED.ThrowCooldown
+		asking
+		or now - lastThrow < FEED.ThrowCooldown
 		or tool == nil
 		or character == nil
 		or root == nil
@@ -227,9 +308,12 @@ local function throwAlong(aim: Ray)
 		then FeedMath.launchDirection(origin, hit.Position, FEED.ThrowSpeed, FEED.Gravity)
 		else aim.Direction
 
-	Net.send("ThrowFood", { foodId = foodId, direction = direction })
-	UiSound.play("Throw")
-	addFlight(foodId, origin, direction.Unit * FEED.ThrowSpeed)
+	local record, model = aimedAt(origin, direction.Unit * FEED.ThrowSpeed)
+	if record and model and ServingWarning.needed(record, foodId) then
+		ask(foodId, record, model)
+		return
+	end
+	send(foodId, origin, direction)
 end
 
 local function onInput(input: InputObject, processed: boolean)

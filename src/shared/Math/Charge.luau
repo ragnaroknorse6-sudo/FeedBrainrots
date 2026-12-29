@@ -1,18 +1,17 @@
 --!strict
--- A weapon's tank, in shots. The first shot from full starts a window: a tank
--- not emptied by its end is filled again. An emptied tank takes `recharge`
--- seconds to fill, and holds nothing until then. Pure: the server keeps one
--- per player, and the client keeps its own copy to predict the next shot.
+-- A weapon's tank, in shots. While it is not full, one shot comes back every
+-- `RefillTime` seconds, counted from the first shot spent; firing again does
+-- not restart the wait. Pure: the server keeps one per player, and the client
+-- keeps its own copy to predict the next shot.
 
 export type State = {
 	charge: number, -- shots left
-	refillAt: number, -- time the tank is full again; 0 while it is full
+	refillAt: number, -- time the next shot comes back; 0 while full
 }
 
 export type Tank = {
 	MaxCharge: number,
-	ReloadWindow: number,
-	RechargeTime: number,
+	RefillTime: number,
 }
 
 local Charge = {}
@@ -22,13 +21,18 @@ function Charge.new(tank: Tank): State
 end
 
 function Charge.update(state: State, now: number, tank: Tank)
-	if state.refillAt > 0 and now >= state.refillAt then
-		state.charge = tank.MaxCharge
-		state.refillAt = 0
+	while state.refillAt > 0 and now >= state.refillAt do
+		state.charge += 1
+		if state.charge >= tank.MaxCharge then
+			state.charge = tank.MaxCharge
+			state.refillAt = 0
+		else
+			state.refillAt += tank.RefillTime
+		end
 	end
 end
 
--- Spends one shot. One up to `slack` seconds before a refill is taken too.
+-- Spends one shot. One up to `slack` seconds before it is back is taken too.
 function Charge.take(state: State, now: number, tank: Tank, slack: number): boolean
 	Charge.update(state, now, tank)
 	if state.charge < 1 then
@@ -37,12 +41,9 @@ function Charge.take(state: State, now: number, tank: Tank, slack: number): bool
 			return false
 		end
 	end
-	if state.refillAt == 0 then
-		state.refillAt = now + tank.ReloadWindow
-	end
 	state.charge -= 1
-	if state.charge < 1 then
-		state.refillAt = now + tank.RechargeTime
+	if state.refillAt == 0 then
+		state.refillAt = now + tank.RefillTime
 	end
 	return true
 end

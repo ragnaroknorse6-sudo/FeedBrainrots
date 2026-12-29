@@ -24,6 +24,8 @@ local Crosshair = {}
 
 -- The crosshair came up (true) or went away (false).
 Crosshair.Shown = Signal.new() :: Signal.Signal<boolean>
+-- A weapon draws its own frame round the middle (true), so the scope ring goes.
+Crosshair.Replaced = Signal.new() :: Signal.Signal<boolean>
 
 function Crosshair.new(): Crosshair
 	local gui = Instance.new("ScreenGui")
@@ -59,6 +61,9 @@ function Crosshair.new(): Crosshair
 	local scope = Meters.new("Scope", UDim2.fromOffset(LOOK.ScopeSize, LOOK.ScopeSize), holder)
 	scope.ImageColor3 = LOOK.ScopeColor
 	HudScale.attach(scope, Config.Weapons.ChargeHud.PhoneScale)
+	Crosshair.Replaced:Connect(function(replaced: boolean)
+		scope.Visible = not replaced
+	end)
 
 	local label = Instance.new("TextLabel")
 	label.Name = "Hint"

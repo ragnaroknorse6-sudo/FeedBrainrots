@@ -55,6 +55,7 @@ export type ClientToServer =
 	| "BuyFood"
 	| "BuyPass"
 	| "DuelCommand"
+	| "DuelLobby"
 
 export type ServerToClient =
 	"StateDelta"
@@ -81,6 +82,8 @@ export type ServerToClient =
 	| "Knockback"
 	| "Offer"
 	| "DuelState"
+	| "DuelQueue"
+	| "DuelScene"
 
 export type RemoteName = ClientToServer | ServerToClient
 export type Direction = "ClientToServer" | "ServerToClient"
@@ -125,6 +128,7 @@ local CLIENT_TO_SERVER: { ClientToServer } = {
 	"BuyFood",
 	"BuyPass",
 	"DuelCommand",
+	"DuelLobby",
 }
 
 -- Server -> client messages.
@@ -153,6 +157,8 @@ local SERVER_TO_CLIENT: { ServerToClient } = {
 	"Knockback",
 	"Offer",
 	"DuelState",
+	"DuelQueue",
+	"DuelScene",
 }
 
 local directions: { [string]: Direction } = {}

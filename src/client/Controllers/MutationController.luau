@@ -183,10 +183,16 @@ local function dress(model: Model): Dressed?
 		end
 	end
 	local egg = isEgg(model)
-	if textured or egg then
+	local glow = model:GetAttribute(FX.GlowAttribute) == true
+	if textured or egg or glow then
 		local highlight = Instance.new("Highlight")
 		highlight.FillTransparency = if textured then FX.HighlightTransparency else 1
 		highlight.OutlineTransparency = if egg then FX.Egg.OutlineTransparency else 1
+		if glow then
+			highlight.FillTransparency = FX.Glow.FillTransparency
+			highlight.FillColor = (Config.Collection.MutationColors :: any)[id]
+			highlight.OutlineTransparency = FX.Glow.OutlineTransparency
+		end
 		highlight.OutlineColor = (Config.Collection.MutationColors :: any)[id]
 		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 		highlight.Parent = model
@@ -230,6 +236,7 @@ local function add(instance: Instance)
 		end
 	end
 	watch:Connect(instance:GetAttributeChangedSignal(FX.Attribute), redress)
+	watch:Connect(instance:GetAttributeChangedSignal(FX.GlowAttribute), redress)
 	watch:Connect(instance:GetAttributeChangedSignal(LEVEL), function()
 		if strengthOf(instance) ~= strength then
 			redress()

@@ -3,12 +3,20 @@
 
 return {
 	FavouriteMult = 2, -- XP multiplier for a creature's favourite food
+	LegendaryRarities = { Legendary = true, Mythic = true, Secret = true } :: { [string]: boolean },
+	LegendaryToast = "Only Mythic, Legendary and Secret creatures can eat that.",
+	-- A mutation from food earns at most this; luck drops earn in full.
+	FoodMutationCap = 3,
+	LearnToast = "%s learned %s and can turn %s!",
+	GlowToast = "%s learned an empowered %s and can turn glowing %s!",
+	ComboToast = "Combo found: %s!",
 	Rate = 4, -- ThrowFood intents per second per player
 	Burst = 6,
 	MaxHeld = 100, -- most of one food a player can hold
 	ThrowSpeed = 70, -- studs/s the food leaves the hand
 	Gravity = 120, -- studs/s^2, the food's arc
 	MaxFlightSeconds = 3, -- then it is gone
+	BodyHeight = 2, -- studs above the ground point at level 1, for hit tests
 	HitRadius = 4, -- studs from a level-1 creature's centre that counts as a hit; grows with it
 	StepSeconds = 1 / 30, -- server flight step
 	MaxInFlight = 12, -- per player; extra throws are dropped
@@ -30,6 +38,16 @@ return {
 		IceCream = "IceCream",
 		HotSauce = "HotSauce",
 		GoldenBurger = "GoldenBurger",
+		Banana = "Banana",
+		Noodles = "Noodles",
+		Sushi = "Sushi",
+		Pizza = "Pizza",
+		EnergySoda = "EnergySoda",
+		DragonFruit = "DragonFruit",
+		StarCandy = "StarCandy",
+		MoonCheese = "MoonCheese",
+		NebulaSmoothie = "NebulaSmoothie",
+		BlackHoleDonut = "BlackHoleDonut",
 	} :: { [string]: string },
 	SpinPerSecond = 9, -- radians, food in the air
 	HandleSize = Vector3.new(0.9, 0.9, 0.9),
