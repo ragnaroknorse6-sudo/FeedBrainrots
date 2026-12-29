@@ -7,7 +7,7 @@ The master design is your winged serpent reference (it is not in the project fol
 **Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 Its 15 mutations at all 4 stages, 10 Build notes, 11 Built VFX. The names of all its pictures, models and clips are in [RESOURCES.md](RESOURCES.md).
 
 ## 1. Skeleton
-**Creature: `Master_Serpent`, 15 bones. THESE NAMES ARE A PROPOSAL AND NEED YOUR YES.** After that they are locked for every snake-shaped creature: 009, 017, 027 and 033.
+**Creature: `Master_Serpent`, 15 bones. Names approved by you on 2026-12-29 and now locked:** never rename or add bones. Every snake-shaped creature uses it: 009, 017, 027 and 033.
 
 ```
 RootBone                 whole body: height above the floor, loops
@@ -680,7 +680,7 @@ The creature gets the mutation from its first serving of the food, or from a luc
 
 
 ## 10. Build notes
-- **Order:** your yes to the bone names in section 1, then normal Egg, Baby, Grown, Apex, then mutations. No image, no model: I need your picture of each one before I build it.
+- **Order:** normal Egg, Baby, Grown, Apex first, then mutations. No image, no model: I need your picture of each one before I build it.
 - **Model:** 3D shape from your `_Clean` image with the body in an open S, never coiled. Coils that touch grow together in the 3D shape and cannot be pulled apart. If the image tool makes the body too short, I build the body as a tube along a curve in Blender and take only head, wings and tail from the picture.
 - **Bind pose:** body straight, neck a little raised, wings out. The coils come only from the animation.
 - **Body:** a tube with 10 sides (Baby 8), at least 3 rings of edges for each Body bone, so that it bends round. Weights run softly from one bone to the next, 50/50 in the middle. Belly plates are painted, only their edges are real.
@@ -691,7 +691,7 @@ The creature gets the mutation from its first serving of the food, or from a luc
 - **The line in the air:** a `Trail` between two attachments on TailBone, lifetime 3 seconds, light. Drawings (circle, signature) are ready-made flat pictures that are faded in; a real drawing is not needed. On phones lifetime 1 second.
 - **The bump:** scale the bones a little, one after the other; check that the wings do not grow with it.
 - **Off the floor:** half a stud of space under it, plus a soft shadow, otherwise it looks as if it was standing wrong.
-- **Rig:** `Master_Serpent` does not exist yet. It is made once, after your yes, and used again by 017, 027 and 033.
+- **Rig:** `Master_Serpent` does not exist yet. It is made once, with the approved names in section 1, and used again by 017, 027 and 033.
 - **Black mutations:** Voidtouched, Eclipse and Singularity need a bright edge on the texture or a `Highlight`, or the shape is lost on a dark arena.
 - **Effect size:** Egg shows the core only, Baby one funny accident, Grown one floor or line effect, Apex everything. Lower the particles on phones.
 - **Bright light:** keep full-screen white under a quarter of a second and never flash quickly several times in a row, above all with Supernova and Eclipse; it can be dangerous for some players.
