@@ -1,0 +1,8 @@
+{
+ "textures": [
+  "sim:beam_paint__vt",
+  "sim:fire_cel_4x4",
+  "sim:impact_star4_2x2"
+ ],
+ "meshes": []
+}

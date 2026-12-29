@@ -180,3 +180,16 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 - [ ] Matching is within one server only; no seasons, leaderboard, cosmetics or reports
 - [ ] Trophies for duel wins (see Trophies)
 - Decided 2026-12-27: no cash or gem reward yet; some island jobs count arena fights
+
+## 001 Lunar Drakino (assets/creatures/LunarDrakino)
+
+- [x] 2026-12-29: egg and 3 stages modelled, rigged, 33 clips and FBX files; effects builder written
+- [ ] Import into Studio and check scale, facing, textures and clips (no Studio was open)
+- [ ] Run BuildDrakinoVfx.luau in Studio after BuildPowerVfx.luau and look at every effect; no game code plays them yet
+- [x] Star Drop rebuilt, uploaded (27 textures, 9 meshes; ids in vfx/kit/drakino_star_drop.ids.json) and played in Studio at 60 fps on PC, 2026-12-29
+- [x] Other 11 Drakino effects rebuilt in the picked mix and played in Studio on PC, 2026-12-29 (vfx/build_drakino_set.py, kits in vfx/kit, no new uploads); look approved by the user 2026-12-29
+- [ ] Measure the Drakino effects again at full speed: 59-60 fps before the gold change, the runs after it were slowed by a Roblox game open on the PC
+- [ ] Test all 12 Drakino effects on a phone, on the dragon models and in the real arena; no game code plays them yet
+- [ ] Animations for food reactions, combo unlock, status effects and the three evolutions (sections 4 and 6)
+- [ ] All 15 mutations at all 4 stages
+- [ ] Hidden sides of the tail and legs have soft paint; Apex has 10,416 triangles with halo and ring

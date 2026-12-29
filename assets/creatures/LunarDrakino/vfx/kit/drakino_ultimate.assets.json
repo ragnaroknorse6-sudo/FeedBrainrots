@@ -1,0 +1,29 @@
+{
+ "textures": [
+  "sim:beam_energy__vt",
+  "sim:beam_paint__vt",
+  "sim:flame_tongue",
+  "sim:glow_soft",
+  "sim:impact_burst_4x4",
+  "sim:impact_star4_2x2",
+  "sim:mesh_shock_ring",
+  "sim:mesh_shock_ring__em",
+  "sim:ring_cel_4x4",
+  "sim:ring_paint_4x4",
+  "sim:sigil_outer",
+  "sim:smoke_wisp_4x4",
+  "sim:spark_needle",
+  "sim:stone_cel",
+  "sim:stone_cel__em"
+ ],
+ "meshes": [
+  "sim:crater_rim",
+  "sim:dome",
+  "sim:rock_0",
+  "sim:rock_1",
+  "sim:rock_2",
+  "sim:rock_3",
+  "sim:rock_4",
+  "sim:star5"
+ ]
+}

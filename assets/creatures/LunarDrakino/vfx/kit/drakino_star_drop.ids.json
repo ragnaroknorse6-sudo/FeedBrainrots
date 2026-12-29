@@ -1,0 +1,42 @@
+{
+ "textures": {
+  "sim:beam_energy__vt": "rbxassetid://93610194761139",
+  "sim:beam_paint__vt": "rbxassetid://83797660408885",
+  "sim:crack_glow": "rbxassetid://105526261601728",
+  "sim:crack_glow__em": "rbxassetid://72149219109275",
+  "sim:fire_cel_4x4": "rbxassetid://75840675721420",
+  "sim:flame_tongue": "rbxassetid://82394294351566",
+  "sim:glow_falloff": "rbxassetid://121543812712995",
+  "sim:glow_falloff__em": "rbxassetid://108589104748014",
+  "sim:glow_soft": "rbxassetid://105013493016442",
+  "sim:impact_burst_4x4": "rbxassetid://89495610321004",
+  "sim:impact_star4_2x2": "rbxassetid://81699935814656",
+  "sim:mesh_shock_ring": "rbxassetid://72098044941538",
+  "sim:mesh_shock_ring__em": "rbxassetid://105240352758291",
+  "sim:ring_cel_4x4": "rbxassetid://131151967909987",
+  "sim:ring_paint_4x4": "rbxassetid://87323887311960",
+  "sim:sigil_band": "rbxassetid://78129565557442",
+  "sim:sigil_band__em": "rbxassetid://95585079400095",
+  "sim:sigil_core": "rbxassetid://132635801485248",
+  "sim:sigil_core__em": "rbxassetid://113546861592946",
+  "sim:sigil_inner": "rbxassetid://109571680380036",
+  "sim:sigil_inner__em": "rbxassetid://113938319973682",
+  "sim:sigil_outer": "rbxassetid://107486905015539",
+  "sim:sigil_outer__em": "rbxassetid://77364816528251",
+  "sim:smoke_wisp_4x4": "rbxassetid://80805176226525",
+  "sim:spark_needle": "rbxassetid://117071798163632",
+  "sim:stone_cel": "rbxassetid://114206832631854",
+  "sim:stone_cel__em": "rbxassetid://137789709156363"
+ },
+ "meshes": {
+  "sim:dome": "rbxassetid://81285737998925",
+  "sim:star5": "rbxassetid://99942075388424",
+  "sim:crater_rim": "rbxassetid://76783416912035",
+  "sim:rock_0": "rbxassetid://81017302167658",
+  "sim:rock_1": "rbxassetid://139170106997622",
+  "sim:rock_2": "rbxassetid://119042008362791",
+  "sim:rock_3": "rbxassetid://113187258310010",
+  "sim:rock_4": "rbxassetid://110305093867848",
+  "sim:plane": "rbxassetid://92946382486097"
+ }
+}
