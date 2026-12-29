@@ -1,4 +1,4 @@
-"""Writes docs/creatures/NNN_NAME.md for creatures 004 to 034 from the built effects.
+"""Writes docs/creatures/NNN_NAME/NNN_NAME.md for creatures 004 to 034 from the built effects.
 
     lune run BuildCreatureVfx && python make_docs.py
 
@@ -43,8 +43,8 @@ def write(line, entry, mutations):
     out += [f"| {a} | {b} | {c} |" for a, b, c in rows]
     out += ["", "## 2. Built VFX for every interaction",
             f"These effects exist: {len(jobs)} for this creature, plus {4 * len(mutations)} for its {len(mutations)} mutations. "
-            f"They are in `assets/vfx/creatures/CreatureVfx.rbxm`, and a picture of each is in `assets/vfx/creatures/preview/{line}.jpg` "
-            "(mutations: `Mutations.jpg`).",
+            f"They are in `assets/vfx/creatures/CreatureVfx.rbxm`, and a picture of each is in [vfx/{look['number']}_VFX.jpg](vfx/{look['number']}_VFX.jpg) "
+            "(mutations: [Mutations_VFX.jpg](../_SHARED/Mutations_VFX.jpg)).",
             f"{len(own)} are made for this creature alone; change them in `LineRecipes.luau`. "
             f"Names with ^ are shared by {element} creatures and names with * by all creatures, in this creature's colours and shapes; "
             "change them in `Recipes.luau`. Shared foods and combos also play this creature's own twist on top. "
@@ -62,7 +62,8 @@ def write(line, entry, mutations):
     out += ["**Mutations.** A mutation recolours every effect above and swaps its shapes, and adds four of its own.", "",
             "| Mutation | Gain | Aura | Step | Signature |", "|---|---|---|---|---|"]
     out += [f"| {m} | " + " | ".join(preview.DATA["text"][m][k] for k in ("Gain", "Aura", "Step", "Signature")) + " |" for m in mutations]
-    path = DOCS / "creatures" / f"{look['number']}_{re.sub('[^A-Z]+', '_', name.upper())}.md"
+    stem = f"{look['number']}_{re.sub('[^A-Z]+', '_', name.upper())}"
+    path = DOCS / "creatures" / stem / f"{stem}.md"
     if path.exists() and MARK not in path.read_text():
         print("left alone:", path.name)
         return
@@ -74,10 +75,10 @@ def main():
     entries = book()
     mutations = [k for k, v in preview.DATA["looks"].items() if v["kind"] == "Mutations"]
     free = re.findall(r"^\| (\w+) \| .+ \| .+ \| .+ \| .+ \|$",
-                      (DOCS / "creatures" / "003_COMETCLAW.md").read_text().split("**Mutations.**")[1], flags=re.M)
+                      (DOCS / "creatures" / "003_COMETCLAW" / "003_COMETCLAW.md").read_text().split("**Mutations.**")[1], flags=re.M)
     free = [m for m in free if m in mutations]
     every = re.findall(r"^\| (\w+) \| .+ \| .+ \| .+ \| .+ \|$",
-                       (DOCS / "creatures" / "001_LUNAR_DRAKINO.md").read_text().split("**Mutations.**")[1], flags=re.M)
+                       (DOCS / "creatures" / "001_LUNAR_DRAKINO" / "001_LUNAR_DRAKINO.md").read_text().split("**Mutations.**")[1], flags=re.M)
     every = [m for m in every if m in mutations]
     assert (len(free), len(every)) == (10, 15), (free, every)
     for line, look in sorted(((k, v) for k, v in preview.DATA["looks"].items() if v["kind"] == "Lines"), key=lambda x: x[1]["number"]):

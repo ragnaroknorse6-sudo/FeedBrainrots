@@ -6,7 +6,7 @@ Lines 001-011 come from your references (docs/ROSTER.md). **Lines 012-034 are my
 Rigs: Q = Quadruped, B = Biped, F = Flyer, H = Hopper, S = Serpent, +W = wings.
 
 ## 001 Astral Warden — Legendary, Cosmic, Q+W
-**Full file: docs/creatures/001_LUNAR_DRAKINO.md**
+**Full file: docs/creatures/001_LUNAR_DRAKINO/001_LUNAR_DRAKINO.md**
 | Stage | Look | Moment |
 |---|---|---|
 | Egg: Starborn | violet egg, gold ring around it, four-point star, blue cracks, gold cup stand | ring spins up, cracks trace a constellation, shell bursts into stars |

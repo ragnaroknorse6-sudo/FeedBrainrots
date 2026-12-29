@@ -85,7 +85,7 @@ Keys: 1 both food icons orbit, 15 they collide, 16-30 creature rears up, 31-45 e
 | Cleanse | shake off | water ripple wipes flames |
 
 ## 7. Worked example: line 001 keyframes
-Rendered sheet: docs/keyframes/001_keyframes.png. New clips for other lines follow this format.
+Rendered sheet: docs/creatures/001_LUNAR_DRAKINO/images/001_Keyframes.png. New clips for other lines follow this format.
 
 | Clip | Frame | Pose |
 |---|---|---|

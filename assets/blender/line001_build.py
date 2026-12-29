@@ -11,7 +11,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 ROOT = sys.argv[sys.argv.index("--") + 1]
-OUT = os.path.join(ROOT, "assets", "models", "creatures", "001")
+OUT = os.path.join(ROOT, "docs", "creatures", "001_LUNAR_DRAKINO", "models")
 SHEET = os.path.join(ROOT, "docs", "keyframes", "001_keyframes.png")
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(os.path.dirname(SHEET), exist_ok=True)
@@ -336,7 +336,7 @@ def finish(asset, data, height):
     bpy.ops.object.select_all(action="DESELECT")
     for o in [rig, mesh_obj, *empties]:
         o.select_set(True)
-    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, asset + ".fbx"), use_selection=True, global_scale=0.01,
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, asset + "_Base.fbx"), use_selection=True, global_scale=0.01,
                              apply_unit_scale=True, bake_anim=False, add_leaf_bones=False)
     # attachment names repeat between assets, so free them after the export
     for e in empties:
@@ -489,5 +489,5 @@ for clip, (frames, _, _) in CLIPS.items():
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, f"001_Anim_{clip}.fbx"), use_selection=True, global_scale=0.01,
                              apply_unit_scale=True, bake_anim=True, bake_anim_use_all_actions=False,
                              bake_anim_use_nla_strips=False, add_leaf_bones=False, object_types={"ARMATURE"})
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "001_line.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "001_Line.blend"))
 print("DONE")

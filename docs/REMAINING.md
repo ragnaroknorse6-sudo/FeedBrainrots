@@ -163,7 +163,7 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 
 ## Creature lines (2026-12-27)
 - [ ] docs/DESIGN_BOOK.md and docs/ANIM_VFX_BOOK.md: waiting for the user's changes (lines 012-034 are drafts)
-- [ ] Line 001 built (assets/models/creatures/001): not imported into Studio; combat, evolution and egg clips and all VFX not made
+- [ ] Line 001 built (docs/creatures/001_LUNAR_DRAKINO/models): not imported into Studio; combat, evolution and egg clips and all VFX not made
 - [ ] Lines 002-034: models not built
 
 ## Arena 1v1 (docs/COMBAT_DECISIONS.md)
