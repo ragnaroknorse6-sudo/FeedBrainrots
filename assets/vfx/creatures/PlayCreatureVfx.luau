@@ -7,7 +7,7 @@
 --   stop()      -- needed for the ones that loop (auras, statuses); else optional
 --
 -- Battle effects also need `foe`. The effect is found in the line's folder, else in
--- Shared, then coloured for the line or the mutation. For a mutation's own effects
+-- its element's, else in Shared, then coloured for the line or the mutation. For a mutation's own effects
 -- pass Gain, Aura, Step or Signature and set `own = true`.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -244,7 +244,23 @@ function PlayCreatureVfx.play(id: string, options: Options): () -> ()
 		template = own and own:FindFirstChild(id)
 	else
 		local line = root:FindFirstChild(options.line)
-		template = (line and line:FindFirstChild(id)) or (root :: any).Shared:FindFirstChild(id)
+		template = line and line:FindFirstChild(id)
+		if line and template == nil then
+			local look = (root :: any).Looks:FindFirstChild(options.line) :: Instance
+			local element = (root :: any).Elements:FindFirstChild(
+					look:GetAttribute("element")
+				) :: Instance?
+			template = (element and element:FindFirstChild(id))
+				or (root :: any).Shared:FindFirstChild(id)
+			-- A food or combo everyone shares gets the line's own twist on top.
+			local twist = if id:match("^Food%u") and id ~= "FoodTwist"
+				then "FoodTwist"
+				elseif id:match("^Combo%u") and id ~= "ComboTwist" then "ComboTwist"
+				else nil
+			if twist and line:FindFirstChild(twist) then
+				PlayCreatureVfx.play(twist, options)
+			end
+		end
 	end
 	if template == nil then
 		warn(`[PlayCreatureVfx] no effect "{id}" for {options.line}`)
@@ -255,7 +271,7 @@ function PlayCreatureVfx.play(id: string, options: Options): () -> ()
 	local _, extents = options.creature:GetBoundingBox()
 	local size = stage.size * math.clamp(extents.Y / (BODY_HEIGHT * stage.size), 0.6, 1.6)
 	local amount = stage.amount * (if options.low then 0.5 else 1)
-	local model = template:Clone() :: Model
+	local model = (template :: Instance):Clone() :: Model
 	dress(model, root, options, size)
 
 	if #running >= MAX_RUNNING then

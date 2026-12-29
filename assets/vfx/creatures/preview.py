@@ -1,6 +1,8 @@
 """Draws the built effects without Roblox, to look at them quickly.
 
     python preview.py OUT_DIR [Line or Mutations ...]     needs numpy, Pillow, ffmpeg
+    python preview.py OUT_DIR --sheets [Line ...]         pictures only, much faster
+    python preview.py OUT_DIR --reel [Line ...]           one video, the big moments
 
 Reads preview/effects.json (written by BuildCreatureVfx). Movement, size, fade and
 colour come from the real emitters; the creature is a stand-in shape and Roblox's
@@ -217,10 +219,10 @@ class Cell:
 
 def clip(job):
     """All frames of one effect, and the time it is fullest."""
-    title, text, layers, look, line, egg, pace = job
+    title, text, layers, look, line, egg, pace, times = job
     cell = Cell(layers, look, line, egg, pace or 0)
     parts = cell.particles(np.random.default_rng(7))
-    frames = [(cell.draw(parts, i / FPS) * 255).astype(np.uint8) for i in range(int(FPS * SECONDS))]
+    frames = [(cell.draw(parts, i / FPS) * 255).astype(np.uint8) for i in times]
     busy = [float(np.abs(f / 255.0 - cell.stage).mean()) for f in frames]
     blown = [float((f.min(axis=2) > 250).mean()) for f in frames]
     best = max(range(len(frames)), key=lambda i: busy[i] - 1.2 * blown[i])
@@ -251,42 +253,86 @@ def jobs_for(name):
     look = looks[name]
     for group in DATA["order"]:
         for id_ in group["ids"]:
-            if name != "LunarDrakino" and id_ in locked:
+            if look["tier"] in ("Common", "Uncommon", "Rare", "Epic") and id_ in locked:
                 continue
-            where = name if id_ in effects[name] else "Shared"
+            where, twist = find(name, id_)
             text = texts[where][id_].replace("{shapes}", look["words"])
-            yield id_, text, effects[where][id_]["layers"], look, look, id_.startswith("Egg"), PACE.get(id_)
+            layers = effects[where][id_]["layers"]
+            if twist:
+                text += "; " + texts[name][twist]
+                layers = layers + effects[name][twist]["layers"]
+            yield id_, text, layers, look, look, id_.startswith("Egg"), PACE.get(id_)
+
+
+def find(line, id_):
+    """The folder an effect comes from, and the twist played on top, as in PlayCreatureVfx."""
+    if id_ in DATA["effects"][line]:
+        return line, None
+    element = "Element" + DATA["looks"][line]["element"]
+    if id_ in DATA["effects"][element]:
+        return element, None
+    twist = "FoodTwist" if id_.startswith("Food") else "ComboTwist" if id_.startswith("Combo") else None
+    return "Shared", twist if twist in DATA["effects"][line] else None
+
+
+ALL = range(int(FPS * SECONDS))
+FEW = range(3, int(FPS * 1.9), 4)
+BIG = ["EggHatch", "EvolveBaby", "EvolveGrown", "EvolveApex", "ApexAura", "Happy", "PowerBasic", "PowerFirst",
+       "PowerSecond", "UltimateCharge", "UltimateStrike", "Win"]
+
+
+def reel(out, names):
+    with ProcessPoolExecutor() as pool:
+        video = open_video(out / "Reel.mp4")
+        for name in names:
+            jobs = {j[0]: j for j in jobs_for(name)}
+            clips = list(pool.map(clip, [(f"{name}: {b}", *jobs[b][1:], ALL) for b in BIG]))
+            write_page(video, clips)
+        video.stdin.close()
+        video.wait()
+
+
+def open_video(path):
+    return subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W*COLS}x{(H+LABEL)*ROWS}",
+         "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "24", "-pix_fmt", "yuv420p", str(path)],
+        stdin=subprocess.PIPE)
+
+
+def write_page(video, some):
+    blank = np.full((H + LABEL, W, 3), 12, np.uint8)
+    for i in ALL:
+        tiles = [c[1][i] for c in some] + [blank] * (COLS * ROWS - len(some))
+        video.stdin.write(np.vstack([np.hstack(tiles[r * COLS : (r + 1) * COLS]) for r in range(ROWS)]).tobytes())
 
 
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    for name in sys.argv[2:] or ["LunarDrakino", "NebulaBloom", "Cometclaw", "Mutations"]:
-        with ProcessPoolExecutor() as pool:
-            clips = list(pool.map(clip, list(jobs_for(name))))
-        for title, _, _, busy in clips:
-            if busy < 0.006:
-                print("faint:", name, title, round(busy, 4))
-        th = H + LABEL
-        blank = np.full((th, W, 3), 12, np.uint8)
-        page = COLS * ROWS
-        video = subprocess.Popen(
-            ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W*COLS}x{th*ROWS}",
-             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "22", "-pix_fmt", "yuv420p", str(out / f"{name}.mp4")],
-            stdin=subprocess.PIPE)
-        for p in range(0, len(clips), page):
-            some = clips[p : p + page]
-            for i in range(int(FPS * SECONDS)):
-                tiles = [c[1][i] for c in some] + [blank] * (page - len(some))
-                video.stdin.write(np.vstack([np.hstack(tiles[r * COLS : (r + 1) * COLS]) for r in range(ROWS)]).tobytes())
-        video.stdin.close()
-        video.wait()
-        across = 8
-        tiles = [c[1][c[2]] for c in clips]
-        tiles += [blank] * (-len(tiles) % across)
-        sheet = np.vstack([np.hstack(tiles[r : r + across]) for r in range(0, len(tiles), across)])
-        Image.fromarray(sheet).save(out / f"{name}.jpg", quality=86)
-        print(name, len(clips), "effects")
+    names = [a for a in sys.argv[2:] if not a.startswith("--")]
+    lines = sorted((k for k, v in DATA["looks"].items() if v["kind"] == "Lines"), key=lambda k: DATA["looks"][k]["number"])
+    if "--reel" in sys.argv:
+        return reel(out, names or lines)
+    sheets = "--sheets" in sys.argv
+    blank = np.full((H + LABEL, W, 3), 12, np.uint8)
+    with ProcessPoolExecutor() as pool:
+        for name in names or [*lines, "Mutations"]:
+            clips = list(pool.map(clip, [(*j, FEW if sheets else ALL) for j in jobs_for(name)], chunksize=4))
+            for title, _, _, busy in clips:
+                if busy < 0.005:
+                    print("faint:", name, title, round(busy, 4))
+            if not sheets:
+                video = open_video(out / f"{name}.mp4")
+                for p in range(0, len(clips), COLS * ROWS):
+                    write_page(video, clips[p : p + COLS * ROWS])
+                video.stdin.close()
+                video.wait()
+            across = 8
+            tiles = [c[1][c[2]] for c in clips]
+            tiles += [blank] * (-len(tiles) % across)
+            sheet = Image.fromarray(np.vstack([np.hstack(tiles[r : r + across]) for r in range(0, len(tiles), across)]))
+            sheet.resize((sheet.width * 5 // 8, sheet.height * 5 // 8), Image.LANCZOS).save(out / f"{name}.jpg", quality=82)
+            print(name, len(clips), "effects")
 
 
 if __name__ == "__main__":

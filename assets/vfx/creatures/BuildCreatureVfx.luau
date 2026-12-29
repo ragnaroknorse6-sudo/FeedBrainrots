@@ -7,7 +7,7 @@
 -- plays the effects. It also writes preview/effects.json for preview.py.
 --
 -- VFX.Creatures
---   Shared, LunarDrakino, NebulaBloom, Cometclaw, Mutations.[Mutation]
+--   Shared, Elements.[Element], [Line], Mutations.[Mutation]
 --       one Model per effect. PrimaryPart Body is the creature's chest; Foe is
 --       the target. Attributes: Duration, or Loops when it runs until stopped.
 --   Looks      colours and shapes of every line and mutation
@@ -34,6 +34,9 @@ local function data(name: string): any
 	})()
 end
 local Looks, Recipes, Sprites = data("Looks"), data("Recipes"), data("Sprites")
+for line, rows in data("LineRecipes") do
+	Recipes.Lines[line] = rows
+end
 
 local PARTICLES = "rbxasset://textures/particles/"
 local FALLBACK: { [string]: string } = {
@@ -44,9 +47,6 @@ local FALLBACK: { [string]: string } = {
 	RingThin = "explosion01_shockwave_main.dds",
 	Corona = "explosion01_shockwave_main.dds",
 	Vortex = "explosion01_shockwave_main.dds",
-	StarSigil = "explosion01_shockwave_main.dds",
-	FlowerSigil = "explosion01_shockwave_main.dds",
-	SnowSigil = "explosion01_shockwave_main.dds",
 }
 local ROLES = { P = "primary", S = "secondary", A = "accent" }
 local ANCHORS: { [string]: { any } } = { -- owner, place in studs
@@ -62,7 +62,15 @@ local ANCHORS: { [string]: { any } } = { -- owner, place in studs
 local REACH = 14 -- studs between the two in the template
 local FLIGHT = 0.25 -- seconds an Orb flies
 local DROP = 9 -- studs above its target a Fall starts
-local GENTLE = { -- these fall slowly
+local GENTLE = {
+	Cloud = true,
+	Clover = true,
+	Mushroom = true,
+	Note = true,
+	Moth = true,
+	Silk = true,
+	Cell = true,
+	Bubble = true, -- these fall slowly
 	Petal = true,
 	Snowflake = true,
 	Feather = true,
@@ -76,16 +84,18 @@ local GENTLE = { -- these fall slowly
 	Bit = true,
 	Motif = true,
 }
-local LONG = { Comet = true, Spark = true, IceSpike = true, Beamlet = true } -- point the way they fly
-local UPRIGHT = { Splash = true, Shell = true, Lotus = true, Taco = true } -- stand on the ground
-local ON_GROUND = {
-	RingThin = true,
-	Vortex = true,
-	StarSigil = true,
-	FlowerSigil = true,
-	SnowSigil = true,
-	Sigil = true,
-}
+local LONG =
+	{ Blade = true, Thorn = true, Comet = true, Spark = true, IceSpike = true, Beamlet = true } -- point the way they fly
+local UPRIGHT = {
+	Tree = true,
+	Mushroom = true,
+	Cloud = true,
+	Splash = true,
+	Shell = true,
+	Lotus = true,
+	Taco = true,
+} -- stand on the ground
+local ON_GROUND = { RingThin = true, Vortex = true, Sigil = true }
 local BOLD: { [string]: number } =
 	{ -- small loose pieces are drawn bigger than written, big ones as written
 		Burst = 1.8,
@@ -206,7 +216,10 @@ local function emitter(parent: any, sprite: string, layer: Layer, shape: Shape):
 	new.Name = sprite
 	new.Enabled = false
 	new:SetAttribute("Sprite", sprite)
-	new.Texture = PARTICLES .. (FALLBACK[sprite] or "sparkles_main.dds")
+	new.Texture = PARTICLES
+		.. (
+			FALLBACK[sprite] or if sprite:find("Sigil$") then FALLBACK.Ring else "sparkles_main.dds"
+		)
 	new:SetAttribute("At", layer.t)
 	new:SetAttribute("EmitCount", shape.count)
 	new:SetAttribute("EmitSeconds", shape.seconds)
@@ -444,7 +457,7 @@ local function build(id: string, recipe: string, where: string): any
 			ends = layer.d or 0
 		elseif kind == "Trail" then
 			local rate = n or 10
-			local flat = ON_GROUND[sprite] == true and at == "Ground"
+			local flat = (ON_GROUND[sprite] or sprite:find("Sigil$")) ~= nil and at == "Ground"
 			life = if rate <= 4 and (flat or rate < 1) then math.min(2 / rate, 6) else 0.6
 			local whole = flat or rate < 1
 			emitter(if orb and at == nil then orb else anchor(at or "Chest"), sprite, layer, {
@@ -794,13 +807,19 @@ for _, group in Recipes.Order do
 	end
 end
 
+for _, twist in Recipes.Twists do
+	known[twist] = true
+end
+
 local root = folder("Creatures")
 local out = { order = Recipes.Order, looks = {}, effects = {}, text = {} } :: any
 local total = 0
 
 local function set(name: string, rows: any, parent: any, check: boolean)
 	local into = folder(name, parent)
-	out.effects[name], out.text[name] = {}, {}
+	-- Cosmic is an element and a mutation, so the preview data tells them apart.
+	local key = if parent.Name == "Elements" then "Element" .. name else name
+	out.effects[key], out.text[key] = {}, {}
 	local ids = {}
 	for id in rows do
 		assert(not check or known[id], `{name}.{id} is not in Order`)
@@ -810,16 +829,21 @@ local function set(name: string, rows: any, parent: any, check: boolean)
 	for _, id in ids do
 		local model = build(id, rows[id][2], `{name}.{id}`)
 		model.Parent = into
-		out.effects[name][id] = describe(model)
-		out.text[name][id] = rows[id][1]
+		out.effects[key][id] = describe(model)
+		out.text[key][id] = rows[id][1]
 		total += 1
 	end
 end
 
 set("Shared", Recipes.Shared, root, true)
-for line in Looks.Lines do
+local elements = folder("Elements", root)
+for element, rows in Recipes.Elements do
+	set(element, rows, elements, true)
+end
+for line, look in Looks.Lines do
 	for _, id in order do
-		assert(Recipes.Lines[line][id] or Recipes.Shared[id], `{line} has no {id}`)
+		local own, element = Recipes.Lines[line], Recipes.Elements[look.element]
+		assert(own[id] or element[id] or Recipes.Shared[id], `{line} has no {id}`)
 	end
 	set(line, Recipes.Lines[line], root, true)
 end

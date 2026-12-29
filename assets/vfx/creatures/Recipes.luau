@@ -7,7 +7,8 @@
 --   c colour: P primary, S secondary, A accent, W white, or #hex
 --   @ where: Chest Ground Mouth LeftHand RightHand Sky Hit HitGround
 -- The kinds are in BuildCreatureVfx. Motif, Bit, Print and Sigil are roles (Looks).
--- Shared rows are used by every line; a line's own row of the same id wins.
+-- A line's own row wins (LineRecipes; the first three lines are here), then its
+-- element's, then the shared one.
 -- In a shared text, {shapes} becomes the line's own word.
 
 type Rows = { [string]: { string } }
@@ -292,6 +293,151 @@ local Shared: Rows = {
 		"Fall:Smoke s2.4 n18 d.6 c#7A8299 | Wave s11 t.7 c#7A8299 | Pop:Crack s4 t.7 c#AAB2C8 d.5",
 	},
 
+	-- For lines without their own version. {shapes} and the roles make them differ.
+	Walk = {
+		"its own print glows and fades under each step, {shapes} jump up",
+		"Floor:Print s3 d1.2 | Fount:Motif s.6 n6 @Ground | Wave s5 cS",
+	},
+	Bored = {
+		"it blows out a few {shapes} and watches them",
+		"Spray:Motif s.8 n14 v13 @Mouth | Smoke s1.4 n6 cS @Mouth | Pop:Bit s2.4 t.35 cA @Sky d.8",
+	},
+	EatBite = { "{shapes} chip off at each bite", "Burst:Bit s.7 n8 @Mouth | Flash s3 cS @Mouth" },
+	LevelUp = {
+		"its sign opens on the floor, {shapes} lift it in a pillar of light",
+		"Floor:Sigil s10 d1.3 | Rise:Motif s1 n14 cA | Pillar s2.8 d.6 cS | Pop:Motif s3.8 t.45 cA @Sky | Wave s12 t.45",
+	},
+	LearnPower = {
+		"{shapes} fly into its head and light up",
+		"Suck:Motif s.9 n18 | Pop:Sigil s5 cS d.8 | Flash s6 t.4 | Ring s9 t.4 cA",
+	},
+	GainMutation = {
+		"it goes dark, then bursts out in its new colours",
+		"Suck:Bit s1 n24 | Glow s8 d.5 c#0A0A18 | Flash s12 t.45 | Wave s17 t.45 cA | Burst:Motif s1.3 n26 t.45 | Pillar s4 t.45 d.8 | Floor:Sigil s12 t.45 d1.4",
+	},
+	Counter = {
+		"it turns the blow round and throws it back as {shapes}",
+		"Pop:Sigil s7 d.4 v300 cW | Spray:Motif s1.4 n18 v45 cA | Slash s9 n2 cS | Ring s11 cS | Flash s7 cW",
+	},
+	StatusStun = {
+		"{shapes} circle its head",
+		"Halo:Motif s1.3 n4 cA @Sky | Aura:Star5 s.6 n4 c#FFE27A | Trail:RingThin s5 n1.5 @Sky cS",
+	},
+	ShieldBreak = {
+		"the shield cracks and falls as {shapes}",
+		"Pop:Crack s9 cW d.3 | Burst:Motif s1.2 n18 | Burst:Spark s2 n12 cS | Ring s12 cS | Fall:Bit s.8 n12 t.25",
+	},
+	Cleanse = {
+		"a clean ring sweeps out and the flames go out",
+		"Wave s14 cS | Ring s10 cW | Burst:Motif s.9 n16 | Rise:Star4 s.9 n12 t.2 cW",
+	},
+
+	FoodBreadCrumb = {
+		"golden crumbs hop round its head",
+		"Pop:BreadCrumb s2.4 @Mouth | Fount:BreadCrumb s.8 n12 t.15 @Sky | Rise:Motif s.7 n8 t.25 cA",
+	},
+	FoodTaco = {
+		"a glowing taco shell snaps shut round it and rings",
+		"Pop:Taco s2.6 @Mouth | Pop:Taco s6.5 t.2 d.5 | Dome s8 d.7 t.2 c#FFC84A | Ring s10 t.3 c#FFC84A",
+	},
+	FoodBanana = {
+		"it skids, a yellow streak under its feet",
+		"Pop:Banana s2.6 @Mouth | Slash s9 n2 t.15 c#FFE23A @Ground | Wave s9 t.2 c#FFE23A | Halo:Star5 s.8 n3 t.3 d1 c#FFE23A @Sky",
+	},
+	FoodNoodles = {
+		"a noodle whirl winds round it",
+		"Pop:Noodles s2.6 @Mouth | Floor:Vortex s10 v420 t.1 d1.1 c#FFE08A | Halo:Silk s1.7 n4 t.1 d1.1 c#FFE08A | Wave s10 t.8 c#FFE08A",
+	},
+	FoodIceCream = {
+		"brain freeze: ice snaps shut on its head and pops off",
+		"Pop:IceCream s2.6 @Mouth | Pop:Snowflake s5 t.2 c#CFF6FF @Sky | Smoke s1.8 n8 t.2 cW @Sky | Burst:IceSpike s.9 n14 t.65 c#8FE9FF @Sky | Ring s7 t.65 cW @Sky",
+	},
+	FoodHotSauce = {
+		"it turns red and fire shoots from its mouth",
+		"Pop:HotSauce s2.6 @Mouth | Glow s7 t.1 d.8 c#FF3B1F | Spray:Flame s1.8 n24 v22 t.25 c#FF7A1F @Mouth | Burst:Smoke s1.8 n10 t.4 cW @Sky",
+	},
+	FoodSushi = {
+		"two clean cuts cross in the air",
+		"Pop:Sushi s2.6 @Mouth | Slash s9 n1 t.2 cW | Slash s9 n1 t.32 cS | Flash s6 t.32 cW | Fall:Bit s.9 n8 t.35",
+	},
+	FoodPizza = {
+		"melted cheese drips and sets into a golden plate",
+		"Pop:Pizza s2.8 @Mouth | Fall:Beamlet s2.6 n14 t.1 c#FFCF4A v14 | Pop:ShieldHex s6.5 t.55 c#FFCF4A | Wave s11 t.55 c#FFCF4A",
+	},
+	FoodEnergySoda = {
+		"fizz, lightning, and it shakes into a blur",
+		"Pop:EnergySoda s2.6 @Mouth | Rise:Bubble s.8 n24 t.1 c#FF8AE0 v14 | Burst:Bolt s1.2 n14 t.2 c#FFF25A | Ring s7 t.2 c#FF4FC4 | Ring s9 t.35 c#4FE8FF",
+	},
+	FoodDragonFruit = {
+		"it burps a curl of pink fire",
+		"Pop:DragonFruit s2.6 @Mouth | Spray:Flame s2 n20 v20 t.2 c#FF3E9A @Mouth | Halo:Flame s1.4 n3 t.3 d1 c#FF3E9A | Burst:Ember s.7 n14 t.4 c#FFB8E0 @Mouth",
+	},
+	FoodLuckyTaco = {
+		"four-leaf clovers spin round it",
+		"Pop:LuckyTaco s2.8 @Mouth | Halo:LuckyTaco s1.1 n5 d1.4 | Rise:Star4 s1 n14 t.2 c#7DFF8A | Ring s9 t.2 c#7DFF8A",
+	},
+	FoodGoldenBurger = {
+		"a golden sunrise opens behind it",
+		"Pop:GoldenBurger s3.2 @Mouth | Pop:Corona s13 t.25 d1.1 c#FFD23F | Pillar s3.4 t.25 d.9 c#FFE27A | Fall:Star4 s1.1 n20 t.4 d.9 c#FFD23F | Wave s15 t.25 c#FFD23F",
+	},
+	FoodStarCandy = {
+		"all the light goes in, silence, and it explodes",
+		"Pop:StarCandy s2.8 @Mouth | Suck:Ember s1 n24 t.1 c#FF9A3C | Flash s14 t.55 cW | Wave s19 t.55 c#FF7A1F | Burst:Ember s1.3 n26 t.55 c#FF9A3C | Pop:Corona s11 t.55 c#FFD23F",
+	},
+	FoodMoonCheese = {
+		"night falls round it and a huge crescent rises",
+		"Pop:MoonCheese s2.8 @Mouth | Glow s13 t.1 d1.2 c#0A1230 | Pop:Crescent s8 t.25 d1.1 cW | Halo:Crescent s1 n5 t.25 d1.2 c#E8B84A | Floor:MoonSigil s13 t.3 d1.2 cW",
+	},
+	FoodNebulaSmoothie = {
+		"pink and violet clouds pour out, stars light in them",
+		"Pop:NebulaSmoothie s2.8 @Mouth | Smoke s3.4 n14 t.15 c#FF6EC7 | Smoke s3.8 n14 t.3 c#A55AF0 | Halo:Silk s2.2 n4 t.3 d1.1 c#FFC4EC | Rise:Star4 s1 n18 t.5 cW",
+	},
+	FoodBlackHoleDonut = {
+		"the hole swallows everything near it and spits it back",
+		"Pop:BlackHoleDonut s3 @Mouth | Pop:Vortex s10 t.1 d.7 v600 c#FF9A3C | Suck:Motif s1 n28 t.1 | Ring s16 t.8 c#FF9A3C | Burst:Motif s1.1 n22 t.8 cA | Flash s9 t.8 cW",
+	},
+
+	ComboStreetFeast = {
+		"a night market lights up, plates land in a ring",
+		"Floor:Sigil s15 d1.5 c#FFB347 | Fall:Taco s1.4 n7 | Fall:Noodles s1.4 n7 t.15 | Rise:Glow s1.4 n10 c#FF9A3C v5 | Wave s16 t.4 c#FFB347",
+	},
+	ComboSweetSlip = {
+		"a frozen banana slide carries it round",
+		"Slash s13 n1 c#FFF07A @Ground | Floor:Vortex s13 v420 d1.1 c#CFF6FF | Pop:Banana s5 t.15 | Burst:IceCream s1.2 n6 t.5 | Burst:Snowflake s1.1 n20 t.5 cW",
+	},
+	ComboSnackBox = {
+		"a box of light bursts open full of snacks",
+		"Pillar s4.6 d.8 cA | Fount:BreadCrumb s1.1 n8 t.1 | Fount:Taco s1.3 n5 t.1 | Fount:Banana s1.3 n5 t.1 | Rise:Plus s1 n12 t.3 c#7DFFB0 | Wave s13 cA",
+	},
+	ComboSpicyTaco = {
+		"a burning taco races round it",
+		"Halo:Taco s2.6 n2 d1.2 v420 | Halo:Flame s1.9 n6 d1.2 v420 c#FF7A1F | Wave s15 t.45 c#FF4A1A | Burst:Flame s1.4 n18 t.45 c#FFB01F",
+	},
+	ComboFireRoll = {
+		"it curls into a black and red wheel of fire",
+		"Floor:Vortex s13 v650 d1.1 c#FF5A1F | Halo:Flame s2.4 n7 d1.1 v500 c#FF3B1F | Burst:Sushi s1.2 n6 t.55 | Burst:Ember s1.1 n26 t.55 c#FFD23F | Burst:Smoke s2.4 n10 t.6 c#4A3A3A",
+	},
+	ComboPartyNight = {
+		"coloured spots, notes and confetti on the beat",
+		"Fall:Prism s1 n16 c#FF4FC4 | Fall:Prism s1 n16 t.2 c#4FE8FF | Fall:Prism s1 n16 t.4 c#FFF25A | Rise:Note s1.3 n12 cA | Wave s12 c#FF4FC4 | Wave s16 t.25 c#4FE8FF | Wave s20 t.5 c#FFF25A",
+	},
+	ComboTropicalInferno = {
+		"a volcano with palms erupts under it",
+		"Pillar s4.2 d.9 c#FF7A1F | Pop:Tree s8 t.2 d1 c#5BD66B @Ground | Fount:Flame s2.2 n22 t.1 c#FF5A2E | Fount:DragonFruit s1.5 n6 t.3 | Wave s17 t.2 c#FF3E9A | Floor:Crack s13 d1.2 c#FFB01F",
+	},
+	ComboCosmicDiner = {
+		"a flying diner beams dinner down",
+		"Pop:Planet s7 d1.3 c#4FE8FF @Sky | Pillar s4.6 d1.1 c#4FE8FF | Fall:GoldenBurger s2.6 n3 t.2 | Fall:MoonCheese s1.8 n5 t.3 | Wave s17 t.55 c#FFD23F",
+	},
+	ComboStarfall = {
+		"shooting stars rain into a dark pool and leap out again",
+		"Fall:Comet s2.8 n14 c#FFF07A | Fall:Comet s2.8 n14 t.25 c#FF9AD8 | Floor:Vortex s16 v300 d1.5 c#8A5CFF | Wave s20 t.55 c#FFF07A | Fount:Star5 s1.4 n24 t.7 c#FFF07A | Flash s10 t.55 cW",
+	},
+	ComboBigBang = {
+		"five lights fall together, white, then a new universe",
+		"Halo:Glow s2 n5 d.8 cA | Suck:Star4 s1.5 n40 cW | Flash s28 t.85 cW | Wave s32 t.85 c#FFD23F | Wave s24 t.95 c#FF6EC7 | Wave s17 t1.05 c#4FE8FF | Pop:Galaxy s20 t.9 d1.8 v60 cS | Fall:Star4 s1.5 n34 t1.2 d1.2 cW",
+	},
+
 	-- Food powers. {shapes} and colours still come from the line or its mutation.
 	PowerCrumbToss = {
 		"golden crumbs hop at the foe like hail",
@@ -402,6 +548,190 @@ local Shared: Rows = {
 		"Suck:Star4 s1.6 n40 cW @Hit | Halo:Glow s1.6 n5 d.7 cA @Hit | Flash s30 t.8 cW @Hit | Wave s34 t.8 c#FFD23F @HitGround | Wave s26 t.9 c#FF6EC7 @HitGround | Wave s18 t1 c#4FE8FF @HitGround | Pop:Galaxy s18 t.85 d1.4 v60 c#C8A8FF @Hit | Burst:Star4 s1.4 n40 t.8 cW @Hit",
 	},
 }
+
+-- The two powers every creature of an element has, and small things it is made of.
+local Elements: { [string]: Rows } = {
+	Fire = {
+		PowerFirst = {
+			"Flame Burst: a rolling fireball blows up on the foe",
+			"Suck:Ember s.9 n16 cA @Mouth | Orb:Flame s4 | Trail:Flame s1.8 n36 d.3 | Flash s13 t.27 @Hit | Wave s17 t.27 @HitGround | Burst:Flame s2 n24 t.27 @Hit | Burst:Motif s1.2 n10 t.27 cA @Hit | Smoke s3 n10 t.35 c#4A3A3A @Hit",
+		},
+		PowerSecond = {
+			"Scorch: a long hot beam, then the ground burns under the foe",
+			"Beam s4 d.8 | Spray:Flame s2 n26 v36 cS | Floor:SunSigil s13 t.2 d1.6 @HitGround | Fount:Flame s2 n26 t.25 @HitGround | Burst:Ember s1 n22 t.25 cA @Hit | Wave s15 t.25 @HitGround",
+		},
+	},
+	Water = {
+		PowerFirst = {
+			"Splash Shot: a spinning ball of water bursts in a crown",
+			"Suck:Drop s.8 n14 cS @Mouth | Orb:Drop s3.8 cS | Trail:Bubble s1 n34 d.3 cS | Flash s10 t.27 @Hit | Pop:Splash s12 t.27 cS @HitGround | Burst:Drop s1 n26 t.27 cS @Hit | Wave s17 t.27 @HitGround | Burst:Motif s1.2 n12 t.3 cA @Hit",
+		},
+		PowerSecond = {
+			"Tidal Rest: water climbs round it and closes its wounds",
+			"Pillar s6 d1 cS | Pop:Splash s11 cS @Ground | Wave s15 | Rise:Bubble s1.1 n24 cS | Rise:Plus s1.1 n14 t.3 c#7DFFB0 | Suck:Motif s1 n14 t.5 cA | Floor:Sigil s14 d1.6 cS",
+		},
+		ShieldBreak = {
+			"the water shield bursts and rains down",
+			"Pop:Bubble s11 d.2 cW | Burst:Drop s1 n26 cS | Burst:Motif s1.1 n10 cA | Ring s13 | Fall:Drop s.7 n20 t.25 cS",
+		},
+		Cleanse = {
+			"a wave washes the flames off, they hiss out",
+			"Pop:Splash s9 cS @Ground | Wave s15 cS | Burst:Drop s1 n22 cS | Burst:Smoke s1.8 n10 t.2 cW",
+		},
+	},
+	Nature = {
+		PowerFirst = {
+			"Leaf Whip: green lashes cut from both sides",
+			"Fount:Leaf s1.4 n12 @Ground | Slash s12 n1 t.1 @Hit | Slash s12 n1 t.2 cS @Hit | Slash s14 n1 t.32 cA @Hit | Burst:Leaf s1.6 n26 t.32 @Hit | Burst:Motif s1.2 n10 t.32 cA @Hit | Flash s9 t.32 @Hit | Wave s15 t.32 @HitGround",
+		},
+		PowerSecond = {
+			"Regrow: a garden opens under it and life flows back",
+			"Floor:LeafSigil s15 d1.6 | Floor:Lotus s11 t.15 d1.4 cA | Fount:Leaf s1.6 n22 @Ground | Rise:Plus s1.1 n16 t.25 c#7DFFB0 | Rise:Petal s1.1 n16 t.3 cA | Pillar s4 d.9 cS | Wave s16",
+		},
+	},
+	Earth = {
+		PowerFirst = {
+			"Rock Toss: it tears a boulder out of the floor and throws it",
+			"Fount:Rock s1.3 n12 @Ground | Floor:Crack s8 d.8 cA | Orb:Rock s4.6 | Flash s10 t.27 @Hit | Burst:Rock s2 n20 t.27 @Hit | Floor:Crack s14 t.27 d1.4 cA @HitGround | Wave s17 t.27 @HitGround | Smoke s3.4 n14 t.3 cS @HitGround",
+		},
+		PowerSecond = {
+			"Stone Skin: slabs fly in and lock on",
+			"Floor:RockSigil s14 d1.6 | Suck:Rock s1.6 n20 | Ring s8 t.4 cS | Ring s10 t.55 cS | Ring s13 t.7 cA | Flash s8 t.7 cS | Smoke s2.6 n12 t.7 cS @Ground | Halo:Rock s1.8 n5 t.7 d1",
+		},
+	},
+	Electric = {
+		PowerFirst = {
+			"Zap: one jagged bolt, straight through",
+			"Suck:Bolt s1 n14 d.3 | Beam s3 d.18 | Beam s4.6 d.14 t.24 cS | Pop:Bolt s8 t.05 cA @Hit d.35 | Flash s12 t.05 cW @Hit | Burst:Bolt s1.6 n20 t.05 @Hit | Burst:Spark s2.4 n20 t.24 cS @Hit | Wave s14 t.24 @HitGround",
+		},
+		PowerSecond = {
+			"Shock: lightning falls from the sky and holds the foe",
+			"Floor:BoltSigil s15 d1.5 @HitGround | Pillar s4 d.2 t.15 cW @HitGround | Pillar s6 d.35 t.38 @HitGround | Pop:Bolt s11 t.38 cS @Hit d.4 | Flash s16 t.38 cW @Hit | Halo:Bolt s1.6 n6 t.45 d1.2 cA @Hit | Burst:Spark s3 n28 t.38 cS @Hit | Wave s19 t.38 @HitGround",
+		},
+		Cleanse = {
+			"a jolt runs over it and throws the flames off",
+			"Burst:Bolt s1.3 n16 | Ring s11 cS | Ring s14 t.12 cA | Burst:Smoke s1.6 n8 cW | Flash s6 cW",
+		},
+	},
+	Ice = {
+		PowerFirst = {
+			"Icicle Toss: a spear of ice flies, sticks, cracks and bursts",
+			"Suck:Snowflake s1 n16 cW @RightHand | Orb:IceSpike s5 | Trail:Snowflake s1 n34 d.3 cW | Pop:Crack s7 t.27 cW @Hit d.3 | Burst:IceSpike s1.9 n26 t.4 @Hit | Flash s11 t.4 cS @Hit | Wave s16 t.4 @HitGround | Burst:Motif s1.1 n10 t.4 cA @Hit",
+		},
+		PowerSecond = {
+			"Deep Freeze: frost runs to the foe and ice closes round it",
+			"Beam s1.8 d.4 cS | Floor:SnowSigil s15 t.15 d1.8 @HitGround | Fount:IceSpike s2.8 n16 t.2 cS v14 @HitGround | Dome s10 t.3 d1.5 @Hit | Smoke s3.4 n12 t.3 cW @HitGround | Pop:Snowflake s8 t.35 cW @Hit d1.1",
+		},
+		ShieldBreak = {
+			"the ice shield splits and drops in slabs",
+			"Pop:Crack s10 cW d.3 | Burst:ShieldHex s1.5 n12 | Burst:IceSpike s1.4 n20 cS | Ring s13 cW",
+		},
+		Cleanse = {
+			"a ring of snow puts the flames out",
+			"Wave s15 cW | Burst:Snowflake s1.1 n22 cS | Burst:Smoke s1.8 n10 cW | Pop:Snowflake s6 t.15",
+		},
+	},
+	Wind = {
+		PowerFirst = {
+			"Gust: a tumbling whirl of wind lifts the foe",
+			"Orb:Vortex s5 cS | Trail:Silk s1.5 n26 d.3 cS | Pop:Vortex s11 t.27 v700 @Hit d.7 | Floor:Vortex s14 t.27 v600 d1 cS @HitGround | Burst:Motif s1.3 n20 t.27 @Hit | Rise:Silk s2 n12 t.35 v16 cS @HitGround | Ring s14 t.27 cS @Hit",
+		},
+		PowerSecond = {
+			"Tailwind: the wind takes its side and streams round it",
+			"Floor:Vortex s15 v500 d1.4 | Halo:Silk s2.4 n5 d1.3 v420 cS | Rise:Arrow s1.6 n12 t.2 cA v14 | Rise:Motif s1.1 n18 v15 | Wave s16 cS | Ring s11 t.3 cA",
+		},
+		Cleanse = {
+			"a whirl of clean air blows the flames away",
+			"Floor:Vortex s13 v700 d.8 cS | Burst:Motif s1.1 n20 | Ring s12 cW | Burst:Smoke s1.6 n10 cW",
+		},
+	},
+	Metal = {
+		PowerFirst = {
+			"Iron Bash: one hammer blow, sparks to the sky",
+			"Pop:Hammer s6 d.3 cS @RightHand | Pop:HitStar s8 t.2 cA @Hit d.35 | Flash s12 t.2 cW @Hit | Burst:Spark s3.4 n34 t.2 cA @Hit | Floor:Crack s14 t.2 d1.2 cA @HitGround | Wave s18 t.2 @HitGround | Ring s13 t.2 cS @Hit | Burst:Motif s1.4 n10 t.2 @Hit",
+		},
+		PowerSecond = {
+			"Steel Plate: plates slam on, one, two, three",
+			"Suck:ShieldHex s1.8 n16 | Pop:ShieldHex s5 t.3 cS d.3 | Pop:ShieldHex s7.5 t.5 cS d.3 | Pop:ShieldHex s10 t.7 d.8 | Ring s8 t.3 cA | Ring s11 t.5 cA | Ring s14 t.7 cA | Burst:Spark s2.4 n24 t.7 cA | Floor:GearSigil s14 d1.7",
+		},
+		ShieldBreak = {
+			"plates fly off and ring on the floor",
+			"Pop:Crack s9 cW d.3 | Burst:ShieldHex s1.7 n14 | Burst:Spark s2.6 n24 cA | Ring s13 cS | Fount:Motif s1.2 n10 t.1",
+		},
+	},
+	Magma = {
+		PowerFirst = {
+			"Lava Lob: a glowing lump lands and splashes fire",
+			"Fount:Ember s1 n14 @Mouth | Orb:Rock s4.6 | Trail:Flame s2 n36 d.3 cS | Flash s14 t.27 @Hit | Fount:Flame s2.2 n24 t.27 cS @HitGround | Burst:Rock s1.7 n18 t.27 @Hit | Floor:Crack s15 t.27 d1.6 cS @HitGround | Wave s18 t.27 @HitGround",
+		},
+		PowerSecond = {
+			"Melt: the floor turns to lava under the foe",
+			"Floor:Crack s16 d1.8 cS @HitGround | Floor:Glow s15 t.1 d1.7 @HitGround | Pillar s6 t.25 d.7 @HitGround | Fount:Ember s1.4 n30 t.25 cS @HitGround | Fount:Flame s2.6 n24 t.25 @HitGround | Smoke s4 n12 t.4 c#4A3030 @Hit | Wave s18 t.25 @HitGround",
+		},
+	},
+	Poison = {
+		PowerFirst = {
+			"Stink Cloud: a fat bubbling cloud swallows the foe",
+			"Spray:Smoke s2.6 n16 v28 | Spray:Slime s1.2 n14 v36 cS | Smoke s5 n16 t.2 @Hit | Smoke s4 n12 t.3 cA @Hit | Burst:Bubble s1.4 n20 t.2 cS @Hit | Burst:Slime s1.6 n16 t.2 @Hit | Wave s16 t.2 cA @HitGround",
+		},
+		PowerSecond = {
+			"Toxic Sock: a dripping bundle splats and keeps eating",
+			"Orb:Slime s4.4 | Trail:Bubble s1.1 n30 d.3 cS | Floor:Slime s13 t.27 d1.6 @HitGround | Burst:Slime s2 n26 t.27 @Hit | Flash s8 t.27 cS @Hit | Rise:Bubble s1.4 n22 t.4 cA @HitGround | Smoke s3.4 n12 t.4 cA @Hit | Wave s15 t.27 @HitGround",
+		},
+	},
+	Light = {
+		PowerFirst = {
+			"Bright Beam: a clean ray, wide as the creature",
+			"Suck:Star4 s1 n20 d.3 cS | Pop:Sigil s6 d.7 v200 cS @Mouth | Beam s5 d.7 t.1 | Beam s2.4 d.7 t.1 cW | Flash s15 t.15 cW @Hit | Pop:Corona s12 t.15 @Hit d.7 | Burst:Star4 s1.6 n24 t.15 cS @Hit | Wave s17 t.15 @HitGround",
+		},
+		PowerSecond = {
+			"Glow Guard: a globe of light with slow turning rings",
+			"Dome s10 d1.6 | Floor:SunSigil s15 d1.7 | Halo:Star4 s1.6 n6 d1.5 cS | Pop:Corona s13 d1.1 cS | Wave s16 cS | Rise:Motif s1 n14 t.2 cA",
+		},
+	},
+	Shadow = {
+		PowerFirst = {
+			"Night Swipe: three claw marks tear the air open",
+			"Smoke s3 n12 c#1A0E33 | Pop:Glow s9 d.7 c#0A0616 @Hit | Slash s13 n1 t.12 @Hit | Slash s13 n1 t.2 cS @Hit | Slash s15 n1 t.28 cA @Hit | Pop:ClawPrint s9 t.28 cS @Hit d.5 | Burst:Motif s1.3 n20 t.28 @Hit | Wave s16 t.28 @HitGround",
+		},
+		PowerSecond = {
+			"Dark Veil: night closes round it, only eyes look out",
+			"Smoke s4.4 n18 c#1A0E33 | Dome s10 t.15 d1.5 | Floor:MoonSigil s15 d1.7 cS | Pop:Eye s4.6 t.35 cS d1.1 | Halo:Smoke s2.6 n6 d1.5 | Ring s13 t.15 cS",
+		},
+	},
+	Sound = {
+		PowerFirst = {
+			"Loud Note: rings of sound hit one after another",
+			"Pop:Note s5 cS @Mouth d.4 | Orb:Note s4 | Trail:RingThin s4 n30 d.25 cS | Ring s8 t.27 @Hit | Ring s12 t.36 cS @Hit | Ring s16 t.45 cA @Hit | Burst:Note s1.7 n18 t.27 @Hit | Flash s9 t.27 @Hit | Wave s16 t.3 @HitGround",
+		},
+		PowerSecond = {
+			"Big Blast: the speakers of the world go off at once",
+			"Suck:Note s1.2 n18 | Floor:NoteSigil s16 d1.6 @HitGround | Beam s6 d.35 t.3 cS | Flash s14 t.35 cW @Hit | Wave s14 t.35 @HitGround | Wave s20 t.47 cS @HitGround | Wave s26 t.59 cA @HitGround | Ring s18 t.4 @Hit | Halo:Bell s1.6 n5 t.5 d1.2 cA @Hit | Burst:Note s1.8 n24 t.35 @Hit",
+		},
+	},
+	Mind = {
+		PowerFirst = {
+			"Brain Wave: rippling rings run into the foe's head",
+			"Pop:Eye s5 cS @Sky d.7 | Beam s3 d.7 | Trail:RingThin s4 n12 d.5 @Mouth cS | Pop:Vortex s10 t.12 v500 @Hit d.8 | Ring s9 t.15 cS @Hit | Ring s13 t.3 @Hit | Ring s17 t.45 cA @Hit | Burst:Motif s1.4 n18 t.15 cS @Hit",
+		},
+		PowerSecond = {
+			"Calm Sip: it breathes out, everything slows, it heals",
+			"Floor:EyeSigil s15 d1.8 | Wave s11 cS | Wave s15 t.35 cS | Wave s19 t.7 | Halo:Petal s1.4 n6 d1.6 cS | Rise:Plus s1.1 n16 t.3 c#7DFFB0 | Rise:Motif s1.1 n14 t.2 cA | Glow s8 d1.4 cS",
+		},
+	},
+	Cosmic = {
+		PowerFirst = {
+			"Star Drop: the sky opens and one great star falls",
+			"Floor:Sigil s14 d.5 cA @HitGround | Fall:Comet s7 n1 t.05 @Hit | Fall:Star4 s1.6 n16 t.1 cS @Hit | Flash s16 t.35 cW @Hit | Wave s22 t.35 @HitGround | Floor:Crack s15 t.35 d1.4 cA @HitGround | Burst:Motif s1.6 n26 t.35 cS @Hit | Pop:Galaxy s13 t.4 v90 d1 cA @Hit",
+		},
+		PowerSecond = {
+			"Gravity Up: stones and stars rise and rings sink into it",
+			"Floor:Galaxy s15 v200 d1.5 cA | Rise:Rock s1.1 n14 v7 c#8A8FB8 | Suck:Motif s1.1 n22 t.2 | Ring s15 t.2 cS | Ring s11 t.4 cS | Ring s7 t.6 cA | Halo:Planet s1.5 n4 d1.4 cA | Glow s7 t.6 d.6 cS",
+		},
+	},
+}
+-- Rows a line adds on top of every food and every combo it shares with the others.
+local Twists = { "FoodTwist", "ComboTwist" }
 
 local Lines: { [string]: Rows } = {}
 
@@ -1350,4 +1680,11 @@ local Mutations: { [string]: Rows } = {
 	},
 }
 
-return { Order = Order, Shared = Shared, Lines = Lines, Mutations = Mutations }
+return {
+	Order = Order,
+	Shared = Shared,
+	Elements = Elements,
+	Twists = Twists,
+	Lines = Lines,
+	Mutations = Mutations,
+}
