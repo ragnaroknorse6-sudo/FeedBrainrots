@@ -91,7 +91,7 @@ A mutation keeps these moves and swaps in its own material, colours and gain eff
 Strong against Fire and Magma. Weak to Nature and Electric. Snowstorm helps it, Heatwave hurts it.
 
 ## 6. Food, combos and status effects
-**Locked for this creature today:** it is Common, and the game lets only Legendary, Mythic and Secret creatures eat legendary food (`Config.Feed.LegendaryRarities`). So it cannot eat foods 11 to 15, gain their mutations, or make Cosmic Diner, Starfall or Big Bang. They are written below in case you open them.
+**Locked for this creature (you decided to keep it, 2026-12-29):** it is Common, and the game lets only Legendary, Mythic and Secret creatures eat legendary food (`Config.Feed.LegendaryRarities`). So it cannot eat foods 11 to 15, gain their mutations, or make Cosmic Diner, Starfall or Big Bang. They are written below for reference only.
 
 **What it does with each food. The effect fires on the swallow, frame 39 of Eat.**
 
@@ -517,7 +517,7 @@ The creature gets the mutation from its first serving of the food (the first ten
 
 
 ---
-**Mutations 11 to 15 come from legendary food, which a Common creature cannot eat in the game today (see section 6). They are written in full so they are ready if you open them.**
+**Mutations 11 to 15 come from legendary food, which a Common creature cannot eat (see section 6). Do not make these images or models for Nebula Bloom; they are kept for reference only.**
 
 ### 9.11 Genesis (Golden Burger, legendary)
 **The first drop of life: everything that will ever live is swimming inside it.**
@@ -680,7 +680,7 @@ The creature gets the mutation from its first serving of the food (the first ten
 
 
 ## 10. Build notes
-- **Still to decide:** whether Common creatures should ever get mutations 11 to 15.
+- **Decided 2026-12-29:** legendary food stays locked for Common creatures, so skip the images and models for mutations 11 to 15.
 - **Order:** normal Egg, Baby, Grown, Apex first, then mutations.
 - **Model:** 3D shape from your CLEAN image, cleaned in Blender to the triangle limits in section 2, painted texture plus a glow map for the pearl, bud, cracks and petal light. Mutation pieces count toward the limit.
 - **Jelly look:** paint the see-through look on a solid body (light rim, dark middle, glow map). Several real see-through layers over each other can draw in the wrong order in Roblox, so use one at most, and test it in Studio.
