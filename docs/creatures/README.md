@@ -20,7 +20,7 @@ The effects themselves are shared and stay in `assets/vfx/creatures` (`CreatureV
 | [002 Nebula Bloom](002_NEBULA_BLOOM/002_NEBULA_BLOOM.md) | Common, Water | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [003 Cometclaw](003_COMETCLAW/003_COMETCLAW.md) | Common, Ice | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [004 Orrery Forgemaster](004_ORRERY_FORGEMASTER/004_ORRERY_FORGEMASTER.md) | Rare, Metal | complete | 0 of 49 | 0 of 45 | 0 of 16 |
-| [005 Worldshell](005_WORLDSHELL/005_WORLDSHELL.md) | Rare, Earth | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
+| [005 Worldshell](005_WORLDSHELL/005_WORLDSHELL.md) | Rare, Earth | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [006 Aurora Regent](006_AURORA_REGENT/006_AURORA_REGENT.md) | Epic, Light | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [007 Meteor Colossus](007_METEOR_COLOSSUS/007_METEOR_COLOSSUS.md) | Epic, Magma | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [008 Solar Phoenix Drake](008_SOLAR_PHOENIX_DRAKE/008_SOLAR_PHOENIX_DRAKE.md) | Legendary, Fire | effects only | 0 of 69 | 0 of 65 | 0 of 16 |
