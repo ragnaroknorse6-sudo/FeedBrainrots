@@ -1,0 +1,83 @@
+{
+ "Egg": {
+  "color": 82871020927012,
+  "emissive": 136797048192050,
+  "meshes": {
+   "CrystalCrown": 100428046637586,
+   "CupStand": 90574956968692,
+   "EggShell": 137263131203351,
+   "OrbitRing": 86136455047451,
+   "StarGemBadge": 89114192010206
+  }
+ },
+ "Baby": {
+  "color": 70710865785782,
+  "emissive": 133765049588583,
+  "meshes": {
+   "LunarDrakino_Baby": 99187977606791
+  }
+ },
+ "Grown": {
+  "color": 128764101560217,
+  "emissive": 89231663850351,
+  "meshes": {
+   "LunarDrakino_Grown": 108656467788858
+  }
+ },
+ "Apex": {
+  "color": 123388990244060,
+  "emissive": 111539943637867,
+  "meshes": {
+   "LunarDrakino_Apex": 129113458346310,
+   "HeadHalo": 127489590571750,
+   "OrbitRing": 114264727735236
+  }
+ },
+ "animations": {
+  "Egg": {
+   "Egg_Wobble": 92292147623611,
+   "Egg_Hatch": 133148349057163,
+   "Egg_Idle": 91323764650759
+  },
+  "Baby": {
+   "Idle": 126846150079130,
+   "Ability_Melee": 124653254444485,
+   "Ability_Ultimate": 113956319892320,
+   "Ability_AoE": 118493923320265,
+   "Ability_Ranged": 139431460347412,
+   "Run": 118582901781144,
+   "Eat": 97104620653308,
+   "Happy": 125639016777438,
+   "Ability_Free": 95896293846952,
+   "Walk": 98619307211478
+  },
+  "Grown": {
+   "Idle": 70616367388208,
+   "Ability_Melee": 89490081850471,
+   "Ability_Ultimate": 107704356408426,
+   "Ability_AoE": 113069987241028,
+   "Ability_Ranged": 79389299112264,
+   "Run": 83307158690228,
+   "Eat": 85163820308240,
+   "Happy": 119718638055250,
+   "Ability_Free": 77174919750501,
+   "Walk": 95196897431509
+  },
+  "Apex": {
+   "Idle": 88773733181352,
+   "Ability_Melee": 108405032940945,
+   "Ability_Ultimate": 84717815838271,
+   "Ability_AoE": 72516630835484,
+   "Ability_Ranged": 74649063074703,
+   "Run": 81745070678734,
+   "Eat": 89287746553774,
+   "Happy": 106672947405788,
+   "Ability_Free": 93752739168817,
+   "Walk": 88815826655437
+  }
+ },
+ "testPlace": {
+  "universeId": 10796875620,
+  "placeId": 102956986815866
+ }
+}

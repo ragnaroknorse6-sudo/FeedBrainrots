@@ -184,7 +184,10 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 ## 001 Lunar Drakino (assets/creatures/LunarDrakino)
 
 - [x] 2026-12-29: egg and 3 stages modelled, rigged, 33 clips and FBX files; effects builder written
-- [ ] Import into Studio and check scale, facing, textures and clips (no Studio was open)
+- [x] 4 models and glow maps uploaded, imported and checked in a Studio test place 2026-12-29: scale, facing, textures, attachments; clips spot-checked as still poses (roblox/*.rbxm, ids in roblox/LunarDrakino.ids.json)
+- [x] 33 Drakino animations uploaded 2026-12-29 from the private test experience "Drakino Import Test" (ids in roblox/LunarDrakino.ids.json); all load and play in a playtest, effect markers fire
+- [ ] The animation FBX files still have paws dipping 0.1-0.6 studs into the floor; the Roblox clips fix it (scripts/plant.luau)
+- [ ] Drakino is not in the game yet: no Config entry, not in ServerStorage.Creatures
 - [ ] Run BuildDrakinoVfx.luau in Studio after BuildPowerVfx.luau and look at every effect; no game code plays them yet
 - [x] Star Drop rebuilt, uploaded (27 textures, 9 meshes; ids in vfx/kit/drakino_star_drop.ids.json) and played in Studio at 60 fps on PC, 2026-12-29
 - [x] Other 11 Drakino effects rebuilt in the picked mix and played in Studio on PC, 2026-12-29 (vfx/build_drakino_set.py, kits in vfx/kit, no new uploads); look approved by the user 2026-12-29
