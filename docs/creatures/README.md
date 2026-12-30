@@ -27,7 +27,7 @@ The effects themselves are shared and stay in `assets/vfx/creatures` (`CreatureV
 | [009 Horizon Seraph](009_HORIZON_SERAPH/009_HORIZON_SERAPH.md) | Mythic, Wind | complete | 0 of 69 | 0 of 65 | 0 of 16 |
 | [010 Constellation Oracle](010_CONSTELLATION_ORACLE/010_CONSTELLATION_ORACLE.md) | Mythic, Mind | complete | 0 of 69 | 0 of 65 | 0 of 16 |
 | [011 Eventide Sovereign](011_EVENTIDE_SOVEREIGN/011_EVENTIDE_SOVEREIGN.md) | Secret, Shadow | complete | 0 of 69 | 0 of 65 | 0 of 16 |
-| [012 Bramblehare](012_BRAMBLEHARE/012_BRAMBLEHARE.md) | Common, Nature | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
+| [012 Bramblehare](012_BRAMBLEHARE/012_BRAMBLEHARE.md) | Common, Nature | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [013 Voltiger](013_VOLTIGER/013_VOLTIGER.md) | Uncommon, Electric | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [014 Mirebloom](014_MIREBLOOM/014_MIREBLOOM.md) | Common, Poison | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [015 Echofin](015_ECHOFIN/015_ECHOFIN.md) | Uncommon, Sound | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
