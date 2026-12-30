@@ -25,7 +25,7 @@ The effects themselves are shared and stay in `assets/vfx/creatures` (`CreatureV
 | [007 Meteor Colossus](007_METEOR_COLOSSUS/007_METEOR_COLOSSUS.md) | Epic, Magma | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [008 Solar Phoenix Drake](008_SOLAR_PHOENIX_DRAKE/008_SOLAR_PHOENIX_DRAKE.md) | Legendary, Fire | complete | 0 of 69 | 0 of 65 | 0 of 16 |
 | [009 Horizon Seraph](009_HORIZON_SERAPH/009_HORIZON_SERAPH.md) | Mythic, Wind | complete | 0 of 69 | 0 of 65 | 0 of 16 |
-| [010 Constellation Oracle](010_CONSTELLATION_ORACLE/010_CONSTELLATION_ORACLE.md) | Mythic, Mind | effects only | 0 of 69 | 0 of 65 | 0 of 16 |
+| [010 Constellation Oracle](010_CONSTELLATION_ORACLE/010_CONSTELLATION_ORACLE.md) | Mythic, Mind | complete | 0 of 69 | 0 of 65 | 0 of 16 |
 | [011 Eventide Sovereign](011_EVENTIDE_SOVEREIGN/011_EVENTIDE_SOVEREIGN.md) | Secret, Shadow | effects only | 0 of 69 | 0 of 65 | 0 of 16 |
 | [012 Bramblehare](012_BRAMBLEHARE/012_BRAMBLEHARE.md) | Common, Nature | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [013 Voltiger](013_VOLTIGER/013_VOLTIGER.md) | Uncommon, Electric | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
