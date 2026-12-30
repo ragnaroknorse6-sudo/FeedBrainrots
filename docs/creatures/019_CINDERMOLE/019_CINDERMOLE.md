@@ -7,7 +7,7 @@ There is no reference picture of this one in the project folder; the looks here 
 **Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 Its 10 mutations at all 4 stages, 10 Build notes, 11 Built VFX. The names of all its pictures, models and clips are in [RESOURCES.md](RESOURCES.md).
 
 ## 1. Skeleton
-**Creature: `Master_Biped`, the same locked 22 bones as 004, 007, 008 and 011. No new bones.**
+**Creature: `Master_Biped`, the same locked 22 bones as 004, 007 and 008. No new bones.**
 
 ```
 RootBone                 whole body: dives, pops up, spins like a drill
@@ -509,7 +509,7 @@ The creature gets the mutation from its first serving of the food, or from a luc
 
 ## 10. Build notes
 - **Order:** normal Apex, Grown, Baby, Egg first, then mutations. No image, no model: I need your picture of each one before I build it.
-- **Rig:** the same `Master_Biped` as 004, 007, 008 and 011. Nothing new to make; the four wing bones stay still. In Celestial the small wings may use them.
+- **Rig:** the same `Master_Biped` as 004, 007 and 008. Nothing new to make; the four wing bones stay still. In Celestial the small wings may use them.
 - **Proportions:** short legs, long arms, no neck. The rig bends in the same places as with 004 and 007, only the points lie closer together at the legs. Check the bent knee at the Baby first.
 - **Shovel hands:** all five claws of a hand are one piece on the Hand bone, weight 1. There are no finger bones. Open and closed is done by turning the hand.
 - **Fur:** painted, short velvet. No single hairs.

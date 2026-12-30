@@ -7,7 +7,7 @@ There is no reference picture of this one in the project folder; the looks here 
 **Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 Its 10 mutations at all 4 stages, 10 Build notes, 11 Built VFX. The names of all its pictures, models and clips are in [RESOURCES.md](RESOURCES.md).
 
 ## 1. Skeleton
-**Creature: `Master_Biped`, the same locked 22 bones as 004, 007, 008, 011 and 019. No new bones.** It has no wings, so the four wing bones move its cloak of moss.
+**Creature: `Master_Biped`, the same locked 22 bones as 004, 007, 008 and 019. No new bones.** It has no wings, so the four wing bones move its cloak of moss.
 
 ```
 RootBone                 whole body: bows, hops, sprouts
@@ -507,7 +507,7 @@ The creature gets the mutation from its first serving of the food, or from a luc
 
 ## 10. Build notes
 - **Order:** normal Apex, Grown, Baby, Egg first, then mutations. No image, no model: I need your picture of each one before I build it.
-- **Rig:** the same `Master_Biped` as 004, 007, 008, 011 and 019. Nothing new to make. The four wing bones carry the two halves of the cloak: Wing1 from the shoulder to the hip, Wing2 the hem. They swing by about 20 degrees and never through the legs.
+- **Rig:** the same `Master_Biped` as 004, 007, 008 and 019. Nothing new to make. The four wing bones carry the two halves of the cloak: Wing1 from the shoulder to the hip, Wing2 the hem. They swing by about 20 degrees and never through the legs.
 - **The hat comes off:** the cap is its own mesh on HeadBone, with a finished round head below it. For the greeting the clip leads LeftHand to the brim, and a script moves the cap up by a head's height, tilts it by 25 degrees and sets it down again. With the Apex only the topmost of the three caps is lifted.
 - **The cue, hat up:** frames 1 to 6, the same in all mutations: ball, toe, clay helmet, top hat, hood, saucer, balloon, nightcap. The gills light up brightly while it is raised, so that it can be seen from every side.
 - **What is under the hat:** three small meshes are enough for the game: cat, sandwich, second hat. A script picks one at random. Everything else is only in the pictures.

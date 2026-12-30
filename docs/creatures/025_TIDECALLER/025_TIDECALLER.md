@@ -7,7 +7,7 @@ There is no reference picture of this one in the project folder; the looks here 
 **Contents:** 1 Skeleton, 2 Stages, 3 Everyday animations, 4 Evolution, 5 Powers, 6 Food, combos and status effects, 7 How to make the images, 8 Normal look, 9 Its 10 mutations at all 4 stages, 10 Build notes, 11 Built VFX. The names of all its pictures, models and clips are in [RESOURCES.md](RESOURCES.md).
 
 ## 1. Skeleton
-**Creature: `Master_Biped`, the same locked 22 bones as 004, 007, 008, 011, 019 and 023. No new bones.** It has no wings, so the four wing bones move its cloak of water.
+**Creature: `Master_Biped`, the same locked 22 bones as 004, 007, 008, 019 and 023. No new bones.** It has no wings, so the four wing bones move its cloak of water.
 
 ```
 RootBone                 whole body: surfs, sways, bows
@@ -509,7 +509,7 @@ The creature gets the mutation from its first serving of the food, or from a luc
 
 ## 10. Build notes
 - **Order:** normal Apex, Grown, Baby, Egg first, then mutations. No image, no model: I need your picture of each one before I build it.
-- **Rig:** the same `Master_Biped` as 004, 007, 008, 011, 019 and 023. Nothing new to make. The four wing bones carry the two halves of the water cloak: Wing1 from the shoulder, Wing2 the breaking edge. They follow 12 frames late.
+- **Rig:** the same `Master_Biped` as 004, 007, 008, 019 and 023. Nothing new to make. The four wing bones carry the two halves of the water cloak: Wing1 from the shoulder, Wing2 the breaking edge. They follow 12 frames late.
 - **Water is a solid mesh:** the cloak is one closed shape about 0.3 studs thick, painted: dark blue core, light veins, white edge of foam. No see-through material on the big surfaces, it costs a lot on phones. The painted light veins can be made to run by moving the texture.
 - **The crown:** about nine thick coral branches, no fine twigs. With its pearls it may cost up to a fifth of the triangles.
 - **Six frills:** they follow HeadBone as one mesh. For their waving a script tilts them by up to 8 degrees. No extra bones.

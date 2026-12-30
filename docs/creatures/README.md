@@ -42,7 +42,7 @@ The effects themselves are shared and stay in `assets/vfx/creatures` (`CreatureV
 | [024 Nightlynx](024_NIGHTLYNX/024_NIGHTLYNX.md) | Rare, Shadow | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [025 Tidecaller](025_TIDECALLER/025_TIDECALLER.md) | Epic, Water | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [026 Thunderroc](026_THUNDERROC/026_THUNDERROC.md) | Epic, Electric | complete | 0 of 49 | 0 of 45 | 0 of 16 |
-| [027 Thornmaw](027_THORNMAW/027_THORNMAW.md) | Epic, Poison | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
+| [027 Thornmaw](027_THORNMAW/027_THORNMAW.md) | Epic, Poison | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [028 Choirstag](028_CHOIRSTAG/028_CHOIRSTAG.md) | Epic, Sound | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [029 Frost Empress](029_FROST_EMPRESS/029_FROST_EMPRESS.md) | Legendary, Ice | effects only | 0 of 69 | 0 of 65 | 0 of 16 |
 | [030 Ironscale Wyvern](030_IRONSCALE_WYVERN/030_IRONSCALE_WYVERN.md) | Legendary, Metal | effects only | 0 of 69 | 0 of 65 | 0 of 16 |
