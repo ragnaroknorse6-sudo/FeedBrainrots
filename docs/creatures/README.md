@@ -33,7 +33,7 @@ The effects themselves are shared and stay in `assets/vfx/creatures` (`CreatureV
 | [015 Echofin](015_ECHOFIN/015_ECHOFIN.md) | Uncommon, Sound | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [016 Pebblepup](016_PEBBLEPUP/016_PEBBLEPUP.md) | Common, Earth | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [017 Dewdrake](017_DEWDRAKE/017_DEWDRAKE.md) | Common, Water | complete | 0 of 49 | 0 of 45 | 0 of 16 |
-| [018 Fluffnimbus](018_FLUFFNIMBUS/018_FLUFFNIMBUS.md) | Uncommon, Wind | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
+| [018 Fluffnimbus](018_FLUFFNIMBUS/018_FLUFFNIMBUS.md) | Uncommon, Wind | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [019 Cindermole](019_CINDERMOLE/019_CINDERMOLE.md) | Uncommon, Magma | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [020 Lumimoth](020_LUMIMOTH/020_LUMIMOTH.md) | Uncommon, Light | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [021 Quillfrost](021_QUILLFROST/021_QUILLFROST.md) | Rare, Ice | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
