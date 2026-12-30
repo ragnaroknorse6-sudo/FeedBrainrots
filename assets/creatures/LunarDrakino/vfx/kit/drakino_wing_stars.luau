@@ -6,7 +6,7 @@
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
-local M = {NAME = "WingStars", DURATION = 4}
+local M = {NAME = "WingStars", DURATION = 7.2}
 M.NEEDS = {textures = {"sim:glow_soft", "sim:impact_star4_2x2"}, meshes = {}}
 
 local function tex(assets, id) local v = assets.textures[id]; if not v then warn("[WingStars] missing texture " .. id) end; return v or "" end
@@ -42,53 +42,53 @@ function M.buildTemplate(assets, parent)
   I[0].Parent = folder
   I[1] = Instance.new("ParticleEmitter"); I[1].Name = "Up"
   I[1]:SetAttribute("SimPath", "WingL.Up")
-  soft(I[1], "Acceleration", Vector3.new(0, 0.4, 0))
+  soft(I[1], "Acceleration", Vector3.new(0, 0.209, 0))
   soft(I[1], "Brightness", 5)
   soft(I[1], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 0.9, 0.62)), ColorSequenceKeypoint.new(1, Color3.new(0.28, 0.52, 1))}))
   soft(I[1], "Enabled", true)
   soft(I[1], "FlipbookFramerate", NumberRange.new(0, 0))
   soft(I[1], "FlipbookLayout", Enum.ParticleFlipbookLayout.Grid2x2)
   soft(I[1], "FlipbookStartRandom", true)
-  soft(I[1], "Lifetime", NumberRange.new(0.8, 1.5))
+  soft(I[1], "Lifetime", NumberRange.new(1.2, 2.25))
   soft(I[1], "LightEmission", 0.7)
   soft(I[1], "LightInfluence", 0)
-  soft(I[1], "Rate", 9)
-  soft(I[1], "RotSpeed", NumberRange.new(-60, 60))
+  soft(I[1], "Rate", 6.78)
+  soft(I[1], "RotSpeed", NumberRange.new(-40, 40))
   soft(I[1], "Rotation", NumberRange.new(-20, 20))
   soft(I[1], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.25, 0.5, 0.175), NumberSequenceKeypoint.new(0.5, 0.25, 0.1), NumberSequenceKeypoint.new(0.7, 0.45, 0.15), NumberSequenceKeypoint.new(1, 0, 0)}))
-  soft(I[1], "Speed", NumberRange.new(0.4, 1.6))
+  soft(I[1], "Speed", NumberRange.new(0.2951, 1.1805))
   I[1].Texture = tex(assets, "sim:impact_star4_2x2")
-  I[1].Rate = 9
+  I[1].Rate = 6.78
   I[1].Parent = I[0]
   I[2] = Instance.new("ParticleEmitter"); I[2].Name = "Dust"
   I[2]:SetAttribute("SimPath", "WingL.Dust")
   soft(I[2], "Brightness", 5)
   soft(I[2], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.new(0.28, 0.52, 1))}))
   soft(I[2], "Enabled", true)
-  soft(I[2], "Lifetime", NumberRange.new(0.8, 1.4))
+  soft(I[2], "Lifetime", NumberRange.new(1.2, 2.1))
   soft(I[2], "LightEmission", 1)
   soft(I[2], "LightInfluence", 0)
-  soft(I[2], "Rate", 16)
+  soft(I[2], "Rate", 12.05)
   soft(I[2], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.4, 0.14, 0), NumberSequenceKeypoint.new(1, 0, 0)}))
-  soft(I[2], "Speed", NumberRange.new(0.2, 0.6))
+  soft(I[2], "Speed", NumberRange.new(0.1476, 0.4427))
   I[2].Texture = tex(assets, "sim:glow_soft")
-  I[2].Rate = 16
+  I[2].Rate = 12.05
   I[2].Parent = I[0]
   I[3] = Instance.new("ParticleEmitter"); I[3].Name = "Cloud"
   I[3]:SetAttribute("SimPath", "WingL.Cloud")
   soft(I[3], "Brightness", 1.4)
   soft(I[3], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(0.28, 0.52, 1)), ColorSequenceKeypoint.new(1, Color3.new(0.56, 0.3, 1))}))
   soft(I[3], "Enabled", true)
-  soft(I[3], "Lifetime", NumberRange.new(1.2, 1.8))
+  soft(I[3], "Lifetime", NumberRange.new(1.8, 2.7))
   soft(I[3], "LightEmission", 0.6)
   soft(I[3], "LightInfluence", 0)
-  soft(I[3], "Rate", 4)
+  soft(I[3], "Rate", 3.01)
   soft(I[3], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 1, 0), NumberSequenceKeypoint.new(1, 1.7, 0)}))
-  soft(I[3], "Speed", NumberRange.new(0.1, 0.5))
+  soft(I[3], "Speed", NumberRange.new(0.0738, 0.3689))
   I[3].Texture = tex(assets, "sim:glow_soft")
   soft(I[3], "Transparency", NumberSequence.new({NumberSequenceKeypoint.new(0, 1, 0), NumberSequenceKeypoint.new(0.35, 0.8, 0), NumberSequenceKeypoint.new(1, 1, 0)}))
   soft(I[3], "ZOffset", -1)
-  I[3].Rate = 4
+  I[3].Rate = 3.01
   I[3].Parent = I[0]
   I[4] = Instance.new("Part"); I[4].Name = "WingR"
   I[4]:SetAttribute("SimPath", "WingR")
@@ -99,53 +99,53 @@ function M.buildTemplate(assets, parent)
   I[4].Parent = folder
   I[5] = Instance.new("ParticleEmitter"); I[5].Name = "Up"
   I[5]:SetAttribute("SimPath", "WingR.Up")
-  soft(I[5], "Acceleration", Vector3.new(0, 0.4, 0))
+  soft(I[5], "Acceleration", Vector3.new(0, 0.209, 0))
   soft(I[5], "Brightness", 5)
   soft(I[5], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 0.9, 0.62)), ColorSequenceKeypoint.new(1, Color3.new(0.28, 0.52, 1))}))
   soft(I[5], "Enabled", true)
   soft(I[5], "FlipbookFramerate", NumberRange.new(0, 0))
   soft(I[5], "FlipbookLayout", Enum.ParticleFlipbookLayout.Grid2x2)
   soft(I[5], "FlipbookStartRandom", true)
-  soft(I[5], "Lifetime", NumberRange.new(0.8, 1.5))
+  soft(I[5], "Lifetime", NumberRange.new(1.2, 2.25))
   soft(I[5], "LightEmission", 0.7)
   soft(I[5], "LightInfluence", 0)
-  soft(I[5], "Rate", 9)
-  soft(I[5], "RotSpeed", NumberRange.new(-60, 60))
+  soft(I[5], "Rate", 6.78)
+  soft(I[5], "RotSpeed", NumberRange.new(-40, 40))
   soft(I[5], "Rotation", NumberRange.new(-20, 20))
   soft(I[5], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.25, 0.5, 0.175), NumberSequenceKeypoint.new(0.5, 0.25, 0.1), NumberSequenceKeypoint.new(0.7, 0.45, 0.15), NumberSequenceKeypoint.new(1, 0, 0)}))
-  soft(I[5], "Speed", NumberRange.new(0.4, 1.6))
+  soft(I[5], "Speed", NumberRange.new(0.2951, 1.1805))
   I[5].Texture = tex(assets, "sim:impact_star4_2x2")
-  I[5].Rate = 9
+  I[5].Rate = 6.78
   I[5].Parent = I[4]
   I[6] = Instance.new("ParticleEmitter"); I[6].Name = "Dust"
   I[6]:SetAttribute("SimPath", "WingR.Dust")
   soft(I[6], "Brightness", 5)
   soft(I[6], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.new(0.28, 0.52, 1))}))
   soft(I[6], "Enabled", true)
-  soft(I[6], "Lifetime", NumberRange.new(0.8, 1.4))
+  soft(I[6], "Lifetime", NumberRange.new(1.2, 2.1))
   soft(I[6], "LightEmission", 1)
   soft(I[6], "LightInfluence", 0)
-  soft(I[6], "Rate", 16)
+  soft(I[6], "Rate", 12.05)
   soft(I[6], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.4, 0.14, 0), NumberSequenceKeypoint.new(1, 0, 0)}))
-  soft(I[6], "Speed", NumberRange.new(0.2, 0.6))
+  soft(I[6], "Speed", NumberRange.new(0.1476, 0.4427))
   I[6].Texture = tex(assets, "sim:glow_soft")
-  I[6].Rate = 16
+  I[6].Rate = 12.05
   I[6].Parent = I[4]
   I[7] = Instance.new("ParticleEmitter"); I[7].Name = "Cloud"
   I[7]:SetAttribute("SimPath", "WingR.Cloud")
   soft(I[7], "Brightness", 1.4)
   soft(I[7], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(0.28, 0.52, 1)), ColorSequenceKeypoint.new(1, Color3.new(0.56, 0.3, 1))}))
   soft(I[7], "Enabled", true)
-  soft(I[7], "Lifetime", NumberRange.new(1.2, 1.8))
+  soft(I[7], "Lifetime", NumberRange.new(1.8, 2.7))
   soft(I[7], "LightEmission", 0.6)
   soft(I[7], "LightInfluence", 0)
-  soft(I[7], "Rate", 4)
+  soft(I[7], "Rate", 3.01)
   soft(I[7], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 1, 0), NumberSequenceKeypoint.new(1, 1.7, 0)}))
-  soft(I[7], "Speed", NumberRange.new(0.1, 0.5))
+  soft(I[7], "Speed", NumberRange.new(0.0738, 0.3689))
   I[7].Texture = tex(assets, "sim:glow_soft")
   soft(I[7], "Transparency", NumberSequence.new({NumberSequenceKeypoint.new(0, 1, 0), NumberSequenceKeypoint.new(0.35, 0.8, 0), NumberSequenceKeypoint.new(1, 1, 0)}))
   soft(I[7], "ZOffset", -1)
-  I[7].Rate = 4
+  I[7].Rate = 3.01
   I[7].Parent = I[4]
   folder.Parent = parent
   return folder
@@ -592,18 +592,18 @@ function M.play(h)
   if h.caster then M.animate(h, h.caster) end
   for _, d in h.folder:GetDescendants() do if d:IsA("Highlight") and d:GetAttribute("AdorneeCaster") then d.Adornee = h.caster end; if d:IsA("Highlight") and d:GetAttribute("AdorneeTarget") then d.Adornee = h.target end; if d:IsA("Highlight") and d:GetAttribute("AdorneeActor") and h.actorModels then d.Adornee = h.actorModels[d:GetAttribute("AdorneeActor")] end end
   if h.screen ~= false then local cam = workspace.CurrentCamera; cam.CameraType = Enum.CameraType.Scriptable; cam.CFrame = (h.origin or CFrame.new()) * CFrame.lookAt(Vector3.new(1.5, 4.8, 10), Vector3.new(0, 4, 0)); cam.FieldOfView = 50 end
-  task.delay(0.0000, function() local x = find(h, "WingL.Up"); if not x then return end; x.Rate = 9 end)
-  task.delay(0.0000, function() local x = find(h, "WingL.Up"); if not x then return end; x.Enabled = true task.delay(4, function() local x = find(h, "WingL.Up"); if not x then return end; x.Enabled = false end) end)
-  task.delay(0.0000, function() local x = find(h, "WingL.Dust"); if not x then return end; x.Rate = 16 end)
-  task.delay(0.0000, function() local x = find(h, "WingL.Dust"); if not x then return end; x.Enabled = true task.delay(4, function() local x = find(h, "WingL.Dust"); if not x then return end; x.Enabled = false end) end)
-  task.delay(0.0000, function() local x = find(h, "WingL.Cloud"); if not x then return end; x.Rate = 4 end)
-  task.delay(0.0000, function() local x = find(h, "WingL.Cloud"); if not x then return end; x.Enabled = true task.delay(4, function() local x = find(h, "WingL.Cloud"); if not x then return end; x.Enabled = false end) end)
-  task.delay(0.0000, function() local x = find(h, "WingR.Up"); if not x then return end; x.Rate = 9 end)
-  task.delay(0.0000, function() local x = find(h, "WingR.Up"); if not x then return end; x.Enabled = true task.delay(4, function() local x = find(h, "WingR.Up"); if not x then return end; x.Enabled = false end) end)
-  task.delay(0.0000, function() local x = find(h, "WingR.Dust"); if not x then return end; x.Rate = 16 end)
-  task.delay(0.0000, function() local x = find(h, "WingR.Dust"); if not x then return end; x.Enabled = true task.delay(4, function() local x = find(h, "WingR.Dust"); if not x then return end; x.Enabled = false end) end)
-  task.delay(0.0000, function() local x = find(h, "WingR.Cloud"); if not x then return end; x.Rate = 4 end)
-  task.delay(0.0000, function() local x = find(h, "WingR.Cloud"); if not x then return end; x.Enabled = true task.delay(4, function() local x = find(h, "WingR.Cloud"); if not x then return end; x.Enabled = false end) end)
-  task.delay(4.00 + 1, function() h.folder:Destroy(); for _, d in h.lighting do d:Destroy() end; if h.restoreStage then h.restoreStage() end end)
+  task.delay(0.0000, function() local x = find(h, "WingL.Up"); if not x then return end; x.Rate = 6.78 end)
+  task.delay(0.0000, function() local x = find(h, "WingL.Up"); if not x then return end; x.Enabled = true task.delay(7.2, function() local x = find(h, "WingL.Up"); if not x then return end; x.Enabled = false end) end)
+  task.delay(0.0000, function() local x = find(h, "WingL.Dust"); if not x then return end; x.Rate = 12.05 end)
+  task.delay(0.0000, function() local x = find(h, "WingL.Dust"); if not x then return end; x.Enabled = true task.delay(7.2, function() local x = find(h, "WingL.Dust"); if not x then return end; x.Enabled = false end) end)
+  task.delay(0.0000, function() local x = find(h, "WingL.Cloud"); if not x then return end; x.Rate = 3.01 end)
+  task.delay(0.0000, function() local x = find(h, "WingL.Cloud"); if not x then return end; x.Enabled = true task.delay(7.2, function() local x = find(h, "WingL.Cloud"); if not x then return end; x.Enabled = false end) end)
+  task.delay(0.0000, function() local x = find(h, "WingR.Up"); if not x then return end; x.Rate = 6.78 end)
+  task.delay(0.0000, function() local x = find(h, "WingR.Up"); if not x then return end; x.Enabled = true task.delay(7.2, function() local x = find(h, "WingR.Up"); if not x then return end; x.Enabled = false end) end)
+  task.delay(0.0000, function() local x = find(h, "WingR.Dust"); if not x then return end; x.Rate = 12.05 end)
+  task.delay(0.0000, function() local x = find(h, "WingR.Dust"); if not x then return end; x.Enabled = true task.delay(7.2, function() local x = find(h, "WingR.Dust"); if not x then return end; x.Enabled = false end) end)
+  task.delay(0.0000, function() local x = find(h, "WingR.Cloud"); if not x then return end; x.Rate = 3.01 end)
+  task.delay(0.0000, function() local x = find(h, "WingR.Cloud"); if not x then return end; x.Enabled = true task.delay(7.2, function() local x = find(h, "WingR.Cloud"); if not x then return end; x.Enabled = false end) end)
+  task.delay(7.20 + 1, function() h.folder:Destroy(); for _, d in h.lighting do d:Destroy() end; if h.restoreStage then h.restoreStage() end end)
 end
 return M

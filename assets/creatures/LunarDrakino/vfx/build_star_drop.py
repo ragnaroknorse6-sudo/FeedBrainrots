@@ -47,7 +47,7 @@ def build():
     # warning circle on the floor
     inst += circle(t, "Warn", [0, 0.2, 0], (0, 0, 0), 12, BLUE, 0.0, IMPACT, spin=70, emis=2.2)
     inst.append(part("Pull", [0, 0.5, 0, 0, 0, 0], [pe(
-        "Motes", Texture="sim:spark_needle", **PAR, Shape=E("ParticleEmitterShape.Cylinder"),
+        "Motes", Texture="sim:spark_needle", **PAR, Rotation=NR(90, 90), Shape=E("ParticleEmitterShape.Cylinder"),
         ShapeStyle=E("ParticleEmitterShapeStyle.Surface"), Lifetime=NR(0.35, 0.6), Speed=NR(7, 14),
         Size=NS((0, 0.1), (0.3, 0.55), (1, 0)), Color=CS((0, CREAM), (1, BLUE)), LightEmission=1, Brightness=6)],
         size=(11, 0.4, 11)))
@@ -62,7 +62,7 @@ def build():
            Size=NS((0, 6.5), (1, 8)), Color=CS((0, CREAM), (1, CREAM)), LightEmission=1, Brightness=2, ZOffset=1),
         pe("Flame", Texture="sim:fire_cel_4x4", **FB4, Lifetime=NR(0.35, 0.55), Speed=NR(2, 7), Rotation=NR(0, 360),
            Size=NS((0, 4.6, 1.6), (0.4, 3.0, 1.2), (1, 0.2)), Color=CS((0, CREAM), (0.12, BLUE), (1, VIOLET)), LightEmission=0, Brightness=7),
-        pe("Spill", Texture="sim:spark_needle", **PAR, Shape=E("ParticleEmitterShape.Sphere"), Lifetime=NR(0.2, 0.45),
+        pe("Spill", Texture="sim:spark_needle", **PAR, Rotation=NR(90, 90), Shape=E("ParticleEmitterShape.Sphere"), Lifetime=NR(0.2, 0.45),
            Speed=NR(6, 16), Size=NS((0, 0.6), (1, 0)), Color=CS((0, WHITE), (1, BLUE)), LightEmission=1, Brightness=6)])]
     core["children"] += trail_kids("Star", 11.0, BLUE, 0.6, le=0.3, tr0=0.05, bright=5, col1=FIRE_OUT)
     inst.append(core)
@@ -98,7 +98,7 @@ def build():
            Speed=NR(20, 40), Drag=3, Acceleration=V3(0, -16, 0), Rotation=NR(0, 360), RotSpeed=NR(-250, 250),
            Size=NS((0, 2.2, 0.6), (0.7, 1.2, 0.3), (1, 0)), Color=CS((0, WHITE), (0.3, CREAM), (1, BLUE)),
            LightEmission=1, Brightness=5, ZOffset=2),
-        pe("Streaks", Texture="sim:spark_needle", **PAR, Shape=E("ParticleEmitterShape.Sphere"), Lifetime=NR(0.25, 0.55),
+        pe("Streaks", Texture="sim:spark_needle", **PAR, Rotation=NR(90, 90), Shape=E("ParticleEmitterShape.Sphere"), Lifetime=NR(0.25, 0.55),
            Speed=NR(45, 80), Drag=4, Size=NS((0, 2.0, 0.6), (1, 0.2)), Squash=NS((0, 1.6), (1, 1.6)),
            Color=CS((0, WHITE), (1, BLUE)), LightEmission=1, Brightness=6),
     ], size=(2, 2, 2), shape="Ball"))

@@ -1,0 +1,20 @@
+{
+ "textures": [
+  "sim:cc_flake",
+  "sim:cc_frost",
+  "sim:cc_frost__em",
+  "sim:cc_splinter_2x2",
+  "sim:glow_falloff",
+  "sim:glow_falloff__em",
+  "sim:glow_soft",
+  "sim:impact_burst_4x4",
+  "sim:impact_star4_2x2",
+  "sim:ring_paint_4x4",
+  "sim:smoke_cel_4x4",
+  "sim:smoke_wisp_4x4",
+  "sim:spark_needle"
+ ],
+ "meshes": [
+  "sim:plane"
+ ]
+}

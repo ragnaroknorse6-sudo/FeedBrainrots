@@ -4,6 +4,7 @@
   "sim:beam_paint__vt",
   "sim:crack_glow",
   "sim:crack_glow__em",
+  "sim:glow_falloff",
   "sim:glow_soft",
   "sim:impact_burst_4x4",
   "sim:impact_star4_2x2",

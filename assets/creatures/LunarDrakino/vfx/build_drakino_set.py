@@ -7,15 +7,20 @@ EvolveEggToBaby, EvolveBabyToGrown, EvolveGrownToApex.
 
 Every texture and mesh here was already uploaded for Star Drop, so nothing new needs uploading.
 Effects face -Z with the creature at the origin on the floor (y = 0). Time 0 is the TriggerVFX
-marker, except Ultimate and the three evolutions, which start with their clip.
+marker, except Star Drop, Gravity Up, Ultimate and the three evolutions, which start with their clip.
+Every effect goes out through pacing/slow.py, on the longer clock.
 Run: python build_drakino_set.py [name ...]
 """
+import json
 import math
 import random
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path.home() / ".claude/skills/roblox-vfx/sim/effects"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "pacing"))
+import pace  # noqa: E402
+import slow  # noqa: E402
 from fxlib import NR, NS, CS, C3, V3, E, FB4, STAR, PERP, PAR, TL, pe, att, part, mesh, sa, beam, grade, write  # noqa: E402
 from fxmore import circle, trail_kids  # noqa: E402
 from fxprops import ROCKS, box_of, crater, debris  # noqa: E402
@@ -90,7 +95,7 @@ def pop(t, inst, name, pos, at, k=1.0, stars=12, streaks=20, dark=True, puffs=6)
         pe("Bits", Texture="sim:impact_star4_2x2", **STAR, Shape=SPHERE, Lifetime=NR(0.35, 0.7), Speed=NR(9 * k, 20 * k), Drag=3,
            Acceleration=V3(0, -14, 0), Rotation=NR(0, 360), RotSpeed=NR(-260, 260), Size=NS((0, 1.1 * k, 0.3 * k), (0.6, 0.8 * k, 0.2 * k), (1, 0)),
            Color=CS((0, WHITE), (0.3, CREAM), (1, BLUE)), LightEmission=0.6, Brightness=5, ZOffset=3),
-        pe("Streaks", Texture="sim:spark_needle", **PAR, Shape=SPHERE, Lifetime=NR(0.16, 0.32), Speed=NR(24 * k, 42 * k), Drag=4,
+        pe("Streaks", Texture="sim:spark_needle", **PAR, Rotation=NR(90, 90), Shape=SPHERE, Lifetime=NR(0.16, 0.32), Speed=NR(24 * k, 42 * k), Drag=4,
            Size=NS((0, 1.0 * k, 0.3 * k), (1, 0.1)), Squash=NS((0, 1.4), (1, 1.4)), Color=CS((0, WHITE), (1, BLUE)), LightEmission=1, Brightness=5),
         pe("Puffs", Texture="sim:smoke_wisp_4x4", **FB4, Shape=SPHERE, ShapeStyle=SURFACE, Lifetime=NR(0.35, 0.6), Speed=NR(7 * k, 12 * k), Drag=4,
            Size=NS((0, 0.8 * k), (1, 2.2 * k)), Rotation=NR(0, 360), Color=CS((0, (0.8, 0.78, 1.0)), (1, (0.42, 0.36, 0.75))),
@@ -143,7 +148,7 @@ def nebula(name, pos, size, width, bright=2.2, clear=0.72, life=(0.9, 1.5)):
 def gather(name, pos, radius, bright=6):
     """Streaks pulled in to one point. Stream '<name>.Pull'."""
     return part(name, list(pos) + [0, 0, 0], [pe(
-        "Pull", Texture="sim:spark_needle", **PAR, Shape=SPHERE, ShapeStyle=SURFACE, ShapeInOut=E("ParticleEmitterShapeInOut.Inward"), Lifetime=NR(0.22, 0.34),
+        "Pull", Texture="sim:spark_needle", **PAR, Rotation=NR(90, 90), Shape=SPHERE, ShapeStyle=SURFACE, ShapeInOut=E("ParticleEmitterShapeInOut.Inward"), Lifetime=NR(0.22, 0.34),
         Speed=NR(radius * 2.2, radius * 3), Size=NS((0, 0.2), (0.4, 0.9, 0.3), (1, 0.1)), Color=CS((0, BLUE), (1, CREAM)), LightEmission=1, Brightness=bright)],
         size=(radius * 2,) * 3, shape="Ball")
 
@@ -490,7 +495,7 @@ def gravity_up():
     dome(t, inst, "Dome", [0, 0.1, 0], go, 14)
     inst.append(tongues("Aura", [0, 2.2, 0], 6.5, 4.0, (0.3, 0.55)))
     t.stream(go, "Aura.Fire", 80, 0.75)
-    inst.append(part("Rise", [0, 1, 0, 0, 0, 0], [pe("Up", Texture="sim:spark_needle", **PAR, Shape=CYLINDER, ShapeStyle=SURFACE, EmissionDirection=E("NormalId.Top"),
+    inst.append(part("Rise", [0, 1, 0, 0, 0, 0], [pe("Up", Texture="sim:spark_needle", **PAR, Rotation=NR(90, 90), Shape=CYLINDER, ShapeStyle=SURFACE, EmissionDirection=E("NormalId.Top"),
         Lifetime=NR(0.3, 0.6), Speed=NR(12, 24), Size=NS((0, 0.2), (0.3, 1.2, 0.4), (1, 0)), Squash=NS((0, 1.6), (1, 1.6)), Color=CS((0, CREAM), (1, BLUE)),
         LightEmission=1, Brightness=5)], size=(6, 0.4, 6)))
     t.stream(go, "Rise.Up", 60, 0.7)
@@ -578,7 +583,7 @@ def ultimate():
     inst.append(part("Grind", foe + [0, 0, 0], [
         att("A", [pe("Burst", Texture="sim:impact_burst_4x4", **FB4, Lifetime=NR(0.24), Speed=NR(0), Size=NS((0, 6), (1, 10)), Rotation=NR(0, 360),
                      Color=CS((0, WHITE), (0.35, CREAM), (1, BLUE)), LightEmission=0, Brightness=9, ZOffset=2)]),
-        pe("Spray", Texture="sim:spark_needle", **PAR, Shape=SPHERE, Lifetime=NR(0.2, 0.4), Speed=NR(24, 48), Drag=3, Size=NS((0, 1.6, 0.5), (1, 0.1)),
+        pe("Spray", Texture="sim:spark_needle", **PAR, Rotation=NR(90, 90), Shape=SPHERE, Lifetime=NR(0.2, 0.4), Speed=NR(24, 48), Drag=3, Size=NS((0, 1.6, 0.5), (1, 0.1)),
            Squash=NS((0, 1.5), (1, 1.5)), Color=CS((0, WHITE), (1, BLUE)), LightEmission=1, Brightness=5)], size=(2, 2, 2), shape="Ball"))
     t.stream(hit + 0.1, "Grind.A.Burst", 9, stop - hit - 0.15)
     t.stream(hit, "Grind.Spray", 70, stop - hit)
@@ -675,7 +680,7 @@ def evolve_grown():
         p["children"] = trail_kids(nm, w * 0.6, GOLD, 0.16, le=0.4, bright=4, col1=CREAM) + [att("A", [
             pe("Click", Texture="sim:impact_star4_2x2", **STAR, Lifetime=NR(0.16), Speed=NR(0), Size=NS((0, w * 1.2), (1, w * 3)), Color=CS((0, WHITE), (1, CREAM)),
                LightEmission=1, Brightness=5, ZOffset=3),
-            pe("Chips", Texture="sim:spark_needle", **PAR, SpreadAngle={"Vector2": [180, 180]}, Lifetime=NR(0.15, 0.3), Speed=NR(10, 20), Size=NS((0, 0.7, 0.2), (1, 0)),
+            pe("Chips", Texture="sim:spark_needle", **PAR, Rotation=NR(90, 90), SpreadAngle={"Vector2": [180, 180]}, Lifetime=NR(0.15, 0.3), Speed=NR(10, 20), Size=NS((0, 0.7, 0.2), (1, 0)),
                Color=CS((0, WHITE), (1, GOLD)), LightEmission=1, Brightness=5)])]
         inst.append(p)
         size = p["Size"]
@@ -754,9 +759,74 @@ def evolve_apex():
     return effect("EvolveGrownToApex", "Evolve: Grown to Apex", 3.9, inst, t, [10, 10.5, 23], [0, 6, 0], 58)
 
 
-SET = {"bonk": bonk, "paw_star": paw_star, "wing_stars": wing_stars, "comet_trail": comet_trail, "happy_burst": happy_burst, "egg_hatch": egg_hatch,
-       "gravity_up": gravity_up, "ultimate": ultimate, "evolve_baby": evolve_baby, "evolve_grown": evolve_grown, "evolve_apex": evolve_apex}
+COLD = (CREAM, BLUE, DEEP)
+WHO = "LunarDrakino"
+
+
+def star_drop():
+    import build_star_drop
+    return build_star_drop.build()
+
+
+def paced(build, hit, before, hits=(), k=1.0):
+    """hit: old second of the main hit. before: how much longer the part up to it takes. hits glow on afterwards."""
+    at = slow.clock(None, hit * 30 + 1, before)
+    d = slow.slow(build(), at)
+    return slow.afterglow(d, [(at(u), p) for u, p in hits], COLD, k), at(hit)
+
+
+def move(build, clip, wait, hit, before, hits, stand=(0, 0, 0), camera=None):
+    """wait: seconds of the clip that pass before the effect starts (its marker, or 0 when they start together)."""
+    d, _ = paced(build, hit, before, hits)
+    c, e = pace.seconds(clip), d["duration"] + wait
+    return d, slow.cast(d, WHO, [("Apex", clip, 0, c)] + ([("Apex", "Idle", c, e)] if e > c else []), shift=wait, stand=stand, camera=camera)
+
+
+def loop(build, k, scene=None, **kw):
+    d = slow.slow(build(), lambda u: u * k)
+    return d, slow.cast(d, WHO, scene(d["duration"]) if scene else [], **kw)
+
+
+def grow(build, swap, stretch, scenes, k=1.0):
+    d, a = paced(build, swap, stretch, [(swap, [0, 0, 0])], k)
+    x, y, z = d["camera"]["pos"]
+    return d, slow.cast(d, WHO, scenes(a, d["duration"]), camera={"pos": [x, y, -z]})
+
+
+def cheer():
+    d, _ = paced(happy_burst, 0, 1, [(0, [0, 1, 0])], 0.8)
+    wait = pace.second("Happy", 12)
+    e = d["duration"] + wait
+    return d, slow.cast(d, WHO, [("Grown", "Happy", 0, min(2.6, e))] + ([("Grown", "Idle", 2.6, e)] if e > 2.6 else []), shift=wait, camera={"pos": [4.5, 6, -12.5]})
+
+
+def hatch():
+    d, _ = paced(egg_hatch, 0, 1, [(0, [0, 1, 0])], 0.8)
+    wait = pace.second("Egg_Hatch", 18)
+    return d, slow.cast(d, WHO, [("Egg", "Egg_Hatch", 0, wait), ("Baby", "Idle", wait, d["duration"] + wait)], shift=wait, camera={"pos": [6, 6, -13]})
+
+
+# how far the head reaches in the headbutt: the target of Bonk stands there
+REACH = -min(p[2] for p in json.loads((Path(__file__).resolve().parent / "tracks60/Apex_Ability_Free.json").read_text())["new"]["Mouth"]) + 0.6
+
+
+SET = {
+    "star_drop": lambda: move(star_drop, "Ability_AoE", 0, 0.8, 1.6, [(0.8, [0, 1, 0])], stand=(0, 0, 11), camera={"pos": [21, 11, -14], "at": [0, 4, 3]}),
+    "bonk": lambda: move(bonk, "Ability_Free", 0.6, 0, 1, [(0, [0, 1, 0])], stand=(0, 0, REACH), camera={"pos": [12, 5, -4], "at": [0, 3, 2.5]}),
+    "paw_star": lambda: loop(paw_star, 1.6),
+    "wing_stars": lambda: loop(wing_stars, 1.8, lambda e: [("Apex", "Idle", 0, e)], camera={"pos": [4, 6, -15], "at": [0, 4, 0]}),
+    "comet_trail": lambda: loop(comet_trail, 1.35),
+    "happy_burst": cheer,
+    "egg_hatch": hatch,
+    "gravity_up": lambda: move(gravity_up, "Ability_AoE", 0, 0.95, 1.35, [(0.95, [0, 1, 0])], camera={"pos": [8, 8, -17], "at": [0, 3.4, 0]}),
+    "ultimate": lambda: move(ultimate, "Ability_Ultimate", 0, 0.73, 2.4 / 0.73, [(0.81, [0, 1, -20]), (1.6, [0, 1, -20])], camera={"pos": [22, 9, 7], "at": [0, 4.2, -8]}),
+    "evolve_baby": lambda: grow(evolve_baby, 1.0, 1.9, lambda a, e: [("Egg", "Egg_Wobble", 0, a), ("Baby", "Idle", a, e)], 0.8),
+    "evolve_grown": lambda: grow(evolve_grown, 1.0, 1.9, lambda a, e: [("Baby", "Idle", 0, a), ("Grown", "Idle", a, e)]),
+    "evolve_apex": lambda: grow(evolve_apex, 1.0, 1.9, lambda a, e: [("Grown", "Idle", 0, a), ("Apex", "Idle", a, e)], 1.2)}
 
 if __name__ == "__main__":
     for key in sys.argv[1:] or SET:
-        write(SET[key](), "drakino_" + key)
+        d, preview = SET[key]()
+        write(d, "drakino_" + key)
+        write(preview, f"drakino_{key}_preview")
+        print(f"   {d['duration']:.1f} s, {len(d['instances'])} parts")

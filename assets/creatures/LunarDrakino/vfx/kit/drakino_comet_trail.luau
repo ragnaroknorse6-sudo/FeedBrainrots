@@ -6,7 +6,7 @@
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
-local M = {NAME = "CometTrail", DURATION = 2}
+local M = {NAME = "CometTrail", DURATION = 2.7}
 M.NEEDS = {textures = {"sim:beam_paint__vt", "sim:fire_cel_4x4", "sim:impact_star4_2x2"}, meshes = {}}
 
 local function tex(assets, id) local v = assets.textures[id]; if not v then warn("[CometTrail] missing texture " .. id) end; return v or "" end
@@ -54,7 +54,7 @@ function M.buildTemplate(assets, parent)
   soft(I[3], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.15, Color3.new(0.28, 0.52, 1)), ColorSequenceKeypoint.new(1, Color3.new(0.3, 0.08, 1))}))
   soft(I[3], "Enabled", true)
   soft(I[3], "FaceCamera", true)
-  soft(I[3], "Lifetime", 0.45)
+  soft(I[3], "Lifetime", 0.598)
   soft(I[3], "LightEmission", 0.3)
   soft(I[3], "LightInfluence", 0)
   soft(I[3], "MinLength", 0.05)
@@ -70,36 +70,36 @@ function M.buildTemplate(assets, parent)
   soft(I[4], "FlipbookLayout", Enum.ParticleFlipbookLayout.Grid4x4)
   soft(I[4], "FlipbookMode", Enum.ParticleFlipbookMode.OneShot)
   soft(I[4], "FlipbookBlendFrames", false)
-  soft(I[4], "Lifetime", NumberRange.new(0.2, 0.38))
+  soft(I[4], "Lifetime", NumberRange.new(0.3, 0.57))
   soft(I[4], "LightInfluence", 0)
-  soft(I[4], "Rate", 60)
+  soft(I[4], "Rate", 45.17)
   soft(I[4], "Rotation", NumberRange.new(0, 360))
   soft(I[4], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 0.6, 0), NumberSequenceKeypoint.new(0.4, 0.45, 0), NumberSequenceKeypoint.new(1, 0.05, 0)}))
-  soft(I[4], "Speed", NumberRange.new(0.5, 2))
+  soft(I[4], "Speed", NumberRange.new(0.3689, 1.4756))
   I[4].Texture = tex(assets, "sim:fire_cel_4x4")
-  I[4].Rate = 60
+  I[4].Rate = 45.17
   I[4].Parent = I[0]
   I[5] = Instance.new("ParticleEmitter"); I[5].Name = "Stars"
   I[5]:SetAttribute("SimPath", "Tail.Stars")
-  soft(I[5], "Acceleration", Vector3.new(0, -5, 0))
+  soft(I[5], "Acceleration", Vector3.new(0, -2.614, 0))
   soft(I[5], "Brightness", 5)
   soft(I[5], "Color", ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 0.9, 0.62)), ColorSequenceKeypoint.new(1, Color3.new(0.28, 0.52, 1))}))
   soft(I[5], "Enabled", true)
   soft(I[5], "FlipbookFramerate", NumberRange.new(0, 0))
   soft(I[5], "FlipbookLayout", Enum.ParticleFlipbookLayout.Grid2x2)
   soft(I[5], "FlipbookStartRandom", true)
-  soft(I[5], "Lifetime", NumberRange.new(0.45, 0.8))
+  soft(I[5], "Lifetime", NumberRange.new(0.675, 1.2))
   soft(I[5], "LightEmission", 0.7)
   soft(I[5], "LightInfluence", 0)
-  soft(I[5], "Rate", 24)
-  soft(I[5], "RotSpeed", NumberRange.new(-200, 200))
+  soft(I[5], "Rate", 18.07)
+  soft(I[5], "RotSpeed", NumberRange.new(-133.3333, 133.3333))
   soft(I[5], "Rotation", NumberRange.new(0, 360))
   soft(I[5], "Shape", Enum.ParticleEmitterShape.Sphere)
   soft(I[5], "Size", NumberSequence.new({NumberSequenceKeypoint.new(0, 0, 0), NumberSequenceKeypoint.new(0.15, 0.475, 0.15), NumberSequenceKeypoint.new(1, 0, 0)}))
-  soft(I[5], "Speed", NumberRange.new(1, 4))
+  soft(I[5], "Speed", NumberRange.new(0.7378, 2.9512))
   I[5].Texture = tex(assets, "sim:impact_star4_2x2")
   soft(I[5], "ZOffset", 1)
-  I[5].Rate = 24
+  I[5].Rate = 18.07
   I[5].Parent = I[0]
   I[6] = Instance.new("Attachment"); I[6].Name = "H"
   I[6]:SetAttribute("SimPath", "Tail.H")
@@ -570,15 +570,15 @@ function M.play(h)
   if h.caster then M.animate(h, h.caster) end
   for _, d in h.folder:GetDescendants() do if d:IsA("Highlight") and d:GetAttribute("AdorneeCaster") then d.Adornee = h.caster end; if d:IsA("Highlight") and d:GetAttribute("AdorneeTarget") then d.Adornee = h.target end; if d:IsA("Highlight") and d:GetAttribute("AdorneeActor") and h.actorModels then d.Adornee = h.actorModels[d:GetAttribute("AdorneeActor")] end end
   if h.screen ~= false then local cam = workspace.CurrentCamera; cam.CameraType = Enum.CameraType.Scriptable; cam.CFrame = (h.origin or CFrame.new()) * CFrame.lookAt(Vector3.new(0, 4, 12), Vector3.new(0, 2, 0)); cam.FieldOfView = 50 end
-  task.delay(0.0000, function() local x = find(h, "Tail"); local P = {Vector3.new(-9, 2, 1.2), Vector3.new(-7.5, 2.698246490622838, 0.8360480512165984), Vector3.new(-6, 2.098784005641907, -0.035039426761546574), Vector3.new(-4.5, 1.315728917634432, -0.8848724586494949), Vector3.new(-3, 1.8044091512607519, -1.1979537309537036), Vector3.new(-1.5, 2.6565999837423173, -0.7843723450363344), Vector3.new(0, 2.2884829396692297, 0.10499878012733672), Vector3.new(1.5, 1.384212968019831, 0.9306790542123001), Vector3.new(3, 1.6243989573996955, 1.191821902509831), Vector3.new(4.5, 2.5626490985861348, 0.7300215774387054), Vector3.new(6, 2.4552014881099815, -0.17460004057033623), Vector3.new(7.5, 1.501750260341614, -0.9733116168739872), Vector3.new(9, 1.4743089272598269, -1.181625426952952)}; local pts, cum = {}, {0}; for i = 1, #P - 1 do local p0, p1, p2, p3 = P[math.max(i - 1, 1)], P[i], P[i + 1], P[math.min(i + 2, #P)]; for s = 0, 15 do local u = s / 16; pts[#pts + 1] = 0.5 * ((2 * p1) + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u) end end; pts[#pts + 1] = P[#P]; for i = 2, #pts do cum[i] = cum[i - 1] + (pts[i] - pts[i - 1]).Magnitude end; local total = cum[#pts]; local function at(d) d = math.clamp(d, 0, total); for i = 2, #pts do if cum[i] >= d then local f = (d - cum[i - 1]) / math.max(cum[i] - cum[i - 1], 1e-6); return pts[i - 1]:Lerp(pts[i], f) end end; return pts[#pts] end; local hv = x:FindFirstChild("Hinge") or Instance.new("NumberValue"); hv.Name = "Hinge"; hv.Parent = x; local pid = (x:GetAttribute("RvfxPath") or 0) + 1; x:SetAttribute("RvfxPath", pid); local t0 = os.clock(); local c; c = RunService.Heartbeat:Connect(function() if not x.Parent or x:GetAttribute("RvfxPath") ~= pid then c:Disconnect() return end; local a = math.clamp((os.clock() - t0) / 1.1, 0, 1); local d = TweenService:GetValue(a, Enum.EasingStyle.Linear, Enum.EasingDirection.In) * total - 0; local p = at(d); local q = at(d + 0.5) - at(d - 0.5); if q.Magnitude > 1e-5 then local cf = CFrame.lookAt(p, p + q) * CFrame.Angles(0, 0, math.rad(0 + 0 * (os.clock() - t0))) * CFrame.new(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1) * CFrame.Angles(math.rad(hv.Value), 0, 0) * CFrame.new(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1); x.CFrame = h.origin and h.origin * cf or cf end end) end)
+  task.delay(0.0000, function() local x = find(h, "Tail"); local P = {Vector3.new(-9, 2, 1.2), Vector3.new(-7.5, 2.698246490622838, 0.8360480512165984), Vector3.new(-6, 2.098784005641907, -0.035039426761546574), Vector3.new(-4.5, 1.315728917634432, -0.8848724586494949), Vector3.new(-3, 1.8044091512607519, -1.1979537309537036), Vector3.new(-1.5, 2.6565999837423173, -0.7843723450363344), Vector3.new(0, 2.2884829396692297, 0.10499878012733672), Vector3.new(1.5, 1.384212968019831, 0.9306790542123001), Vector3.new(3, 1.6243989573996955, 1.191821902509831), Vector3.new(4.5, 2.5626490985861348, 0.7300215774387054), Vector3.new(6, 2.4552014881099815, -0.17460004057033623), Vector3.new(7.5, 1.501750260341614, -0.9733116168739872), Vector3.new(9, 1.4743089272598269, -1.181625426952952)}; local pts, cum = {}, {0}; for i = 1, #P - 1 do local p0, p1, p2, p3 = P[math.max(i - 1, 1)], P[i], P[i + 1], P[math.min(i + 2, #P)]; for s = 0, 15 do local u = s / 16; pts[#pts + 1] = 0.5 * ((2 * p1) + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u) end end; pts[#pts + 1] = P[#P]; for i = 2, #pts do cum[i] = cum[i - 1] + (pts[i] - pts[i - 1]).Magnitude end; local total = cum[#pts]; local function at(d) d = math.clamp(d, 0, total); for i = 2, #pts do if cum[i] >= d then local f = (d - cum[i - 1]) / math.max(cum[i] - cum[i - 1], 1e-6); return pts[i - 1]:Lerp(pts[i], f) end end; return pts[#pts] end; local hv = x:FindFirstChild("Hinge") or Instance.new("NumberValue"); hv.Name = "Hinge"; hv.Parent = x; local pid = (x:GetAttribute("RvfxPath") or 0) + 1; x:SetAttribute("RvfxPath", pid); local t0 = os.clock(); local c; c = RunService.Heartbeat:Connect(function() if not x.Parent or x:GetAttribute("RvfxPath") ~= pid then c:Disconnect() return end; local a = math.clamp((os.clock() - t0) / 1.485, 0, 1); local d = TweenService:GetValue(a, Enum.EasingStyle.Linear, Enum.EasingDirection.In) * total - 0; local p = at(d); local q = at(d + 0.5) - at(d - 0.5); if q.Magnitude > 1e-5 then local cf = CFrame.lookAt(p, p + q) * CFrame.Angles(0, 0, math.rad(0 + 0 * (os.clock() - t0))) * CFrame.new(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1) * CFrame.Angles(math.rad(hv.Value), 0, 0) * CFrame.new(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1); x.CFrame = h.origin and h.origin * cf or cf end end) end)
   task.delay(0.0000, function() local x = find(h, "Tail.Trail"); if not x then return end; x.Enabled = true end)
-  task.delay(0.0000, function() local x = find(h, "Tail.Flame"); if not x then return end; x.Rate = 60 end)
-  task.delay(0.0000, function() local x = find(h, "Tail.Flame"); if not x then return end; x.Enabled = true task.delay(1.1, function() local x = find(h, "Tail.Flame"); if not x then return end; x.Enabled = false end) end)
-  task.delay(0.0000, function() local x = find(h, "Tail.Stars"); if not x then return end; x.Rate = 24 end)
-  task.delay(0.0000, function() local x = find(h, "Tail.Stars"); if not x then return end; x.Enabled = true task.delay(1.1, function() local x = find(h, "Tail.Stars"); if not x then return end; x.Enabled = false end) end)
+  task.delay(0.0000, function() local x = find(h, "Tail.Flame"); if not x then return end; x.Rate = 45.17 end)
+  task.delay(0.0000, function() local x = find(h, "Tail.Flame"); if not x then return end; x.Enabled = true task.delay(1.485, function() local x = find(h, "Tail.Flame"); if not x then return end; x.Enabled = false end) end)
+  task.delay(0.0000, function() local x = find(h, "Tail.Stars"); if not x then return end; x.Rate = 18.07 end)
+  task.delay(0.0000, function() local x = find(h, "Tail.Stars"); if not x then return end; x.Enabled = true task.delay(1.485, function() local x = find(h, "Tail.Stars"); if not x then return end; x.Enabled = false end) end)
   task.delay(0.0000, function() local x = find(h, "Tail.H.Head"); if not x then return end; x.Rate = 20 end)
-  task.delay(0.0000, function() local x = find(h, "Tail.H.Head"); if not x then return end; x.Enabled = true task.delay(1.1, function() local x = find(h, "Tail.H.Head"); if not x then return end; x.Enabled = false end) end)
-  task.delay(1.1000, function() local x = find(h, "Tail.Trail"); if not x then return end; x.Enabled = false end)
-  task.delay(2.00 + 1, function() h.folder:Destroy(); for _, d in h.lighting do d:Destroy() end; if h.restoreStage then h.restoreStage() end end)
+  task.delay(0.0000, function() local x = find(h, "Tail.H.Head"); if not x then return end; x.Enabled = true task.delay(1.485, function() local x = find(h, "Tail.H.Head"); if not x then return end; x.Enabled = false end) end)
+  task.delay(1.4850, function() local x = find(h, "Tail.Trail"); if not x then return end; x.Enabled = false end)
+  task.delay(2.70 + 1, function() h.folder:Destroy(); for _, d in h.lighting do d:Destroy() end; if h.restoreStage then h.restoreStage() end end)
 end
 return M

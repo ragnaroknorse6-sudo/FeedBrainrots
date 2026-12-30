@@ -60,7 +60,7 @@ for clip in order:
             if name in bpy.data.objects:
                 o = bpy.data.objects[name]
                 o.rotation_mode = "QUATERNION"
-                o.rotation_quaternion = Matrix.Rotation(math.radians(rate * n * nth), 3, axis).to_quaternion()
+                o.rotation_quaternion = Matrix.Rotation(math.radians(rate * n * nth * 30 / scene.render.fps), 3, axis).to_quaternion()
         scene.render.filepath = os.path.join(out, f"{n:05d}__{clip}__{f:02d}.png")
         bpy.ops.render.render(write_still=True)
         n += 1

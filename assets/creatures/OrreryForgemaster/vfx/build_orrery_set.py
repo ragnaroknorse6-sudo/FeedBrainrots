@@ -15,6 +15,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(Path.home() / ".claude/skills/roblox-vfx/sim/effects"))
+sys.path.insert(0, str(HERE.parent.parent / "pacing"))
+import pace  # noqa: E402
+import slow  # noqa: E402
 import fxprops  # noqa: E402
 from fxlib import NR, NS, CS, C3, V3, E, FB4, STAR, PERP, PAR, TL, pe, att, part, mesh, sa, beam, grade, write  # noqa: E402
 from fxmore import trail_kids  # noqa: E402
@@ -957,55 +960,66 @@ def apex_aura():
 
 
 # ---------------------------------------------------------------- previews and output
-def with_actors(d, scenes, post=None):
-    """Preview only: the creature plays its clips. scenes: (stage, clip, from, to); a plain post takes the hit."""
-    d = copy.deepcopy(d)
-    t = TL()
-    for j, (stage, clip, t0, t1) in enumerate(scenes):
-        box = json.loads((HERE / "tracks" / f"boxes_{stage}.json").read_text())
-        keys = sorted(k for k in box if k.startswith(f"ofprev_{stage}_{clip}_"))
-        nth = int(keys[1][-2:]) - int(keys[0][-2:])
-        for i, k in enumerate(keys):
-            d["instances"].append(mesh(f"Act{j}_{i}", k, box[k]["centre"] + [0, 0, 0], box[k]["size"], [{"class": "SurfaceAppearance", "name": "Look", "props": {
-                "ColorMap": f"sim:ofprev_{stage}", "EmissiveMask": f"sim:ofprev_{stage}_glow", "AlphaMode": E("AlphaMode.Overlay"), "Color": C3(WHITE), "EmissiveStrength": 1.5, "EmissiveTint": C3(WHITE)}}]))
-        n, u, last = 0, t0, None
-        while u < t1 - 1e-6:
-            now = f"Act{j}_{n % len(keys)}"
-            if last != now:
-                show(t, u, now, 0)
-                if last:
-                    show(t, u, last, 1)
-            last, n, u = now, n + 1, u + nth / 30
-        show(t, t1, last, 1)
-    if post:
-        x, z, hit, push = post
-        d["instances"].append({"class": "Part", "name": "Post", "Shape": "Block", "CFrame": [x, 2.3, z, 0, 0, 0], "Size": [1.7, 4.6, 1.7], "Transparency": 0, "Color": [0.45, 0.47, 0.55], "Material": "SmoothPlastic", "children": []})
-        t(hit + 0.03, do="tween", target="Post", prop="CFrame", to=[x - push * 0.5, 2.6, z - push, -18, 0, 12], time=0.12, style="Quad", dir="Out")
-        t(hit + 0.2, do="tween", target="Post", prop="CFrame", to=[x - push * 0.5, 2.3, z - push, 0, 0, 0], time=0.4, style="Bounce", dir="Out")
-    d["timeline"] += t.ev
-    d["title"] += " (preview)"
+LAST = {"Ability_Free": 7, "Ability_Melee": 8, "Ability_Ranged": 10, "Ability_AoE": 12, "Ability_Ultimate": 23}
+WARM = (HOT, GOLD, EMBER)
+WHO = "OrreryForgemaster"
+
+
+def battle(build, clip, hits, post=None):
+    """Written on the drawn sheet, then put on the clip's clock. hits: (second on the sheet, place) that glow on afterwards."""
+    at = slow.clock(clip, LAST[clip])
+    d = slow.afterglow(slow.slow(trim(build()), at), [(at(u), p) for u, p in hits], WARM)
+    c = pace.seconds(clip)
+    x = [(post[0], post[1], at(post[2]), post[3], 0.3)] if post else []
+    return d, slow.cast(d, WHO, [("Apex", clip, 0, c), ("Apex", "Idle", c, d["duration"])], x)
+
+
+def grow(build, swap, stretch, hits, scenes, k=1.0):
+    """Evolutions: the build-up takes stretch times as long, then the picture opens and settles."""
+    at = slow.clock(None, swap * 30 + 1, stretch)
+    d = slow.afterglow(slow.slow(trim(build()), at), [(at(u), p) for u, p in hits], WARM, k)
+    return d, slow.cast(d, WHO, scenes(at(swap), d["duration"]))
+
+
+def trim(d):
+    d["instances"] = [i for i in d["instances"] if i]
     return d
 
 
-A24, A36 = 24 / 30, 36 / 30
-SET = {  # name: (builder, who plays what in the preview, the post)
-    "iron_bash": (iron_bash, lambda e: [("Apex", "Ability_Melee", 0, A24), ("Apex", "Idle", A24, e)], (-1, -6.4, 7 / 30, 2.0)),
-    "bonk": (bonk, lambda e: [("Apex", "Ability_Free", 0, A24), ("Apex", "Idle", A24, e)], (-1.2, -6.4, 6 / 30, 0.8)),
-    "steel_plate": (steel_plate, lambda e: [("Apex", "Ability_AoE", 0, A24), ("Apex", "Idle", A24, e)], None),
-    "forge_throw": (forge_throw, lambda e: [("Apex", "Ability_Ranged", 0, A24), ("Apex", "Idle", A24, e)], (0, -18.8, 0.66, 2.2)),
-    "ground_slam": (ground_slam, lambda e: [("Apex", "Ability_AoE", 0, A24), ("Apex", "Idle", A24, e)], None),
-    "ultimate": (ultimate, lambda e: [("Apex", "Ability_Ultimate", 0, A36), ("Apex", "Idle", A36, e)], None),
-    "happy": (happy, lambda e: [("Grown", "Happy", 0, 1.5), ("Grown", "Idle", 1.5, e)], None),
-    "egg_hatch": (egg_hatch, lambda e: [("Egg", "Egg_Hatch", 0, 17 / 30), ("Baby", "Idle", 17 / 30, e)], None),
-    "evolve_baby": (evolve_baby, lambda e: [("Egg", "Egg_Wobble", 0, 1.0), ("Baby", "Idle", 1.0, e)], None),
-    "evolve_grown": (evolve_grown, lambda e: [("Baby", "Idle", 0, 1.0), ("Grown", "Idle", 1.0, e)], None),
-    "evolve_apex": (evolve_apex, lambda e: [("Grown", "Idle", 0, 1.0), ("Apex", "Idle", 1.0, e)], None),
-    "apex_aura": (apex_aura, lambda e: [("Apex", "Idle", 0, e)], None)}
+def cheer():
+    at = slow.clock("Happy", 45)
+    d = slow.slow(trim(happy()), at)
+    return d, slow.cast(d, WHO, [("Grown", "Happy", 0, 2.6), ("Grown", "Idle", 2.6, d["duration"])])
+
+
+def hatch():
+    at = slow.clock("Egg_Hatch", 18)
+    d = slow.afterglow(slow.slow(trim(egg_hatch()), at), [(at(17 / 30), [0, 1.2, 0])], WARM, 0.7)
+    return d, slow.cast(d, WHO, [("Egg", "Egg_Hatch", 0, at(17 / 30)), ("Baby", "Idle", at(17 / 30), d["duration"])])
+
+
+def aura():
+    d = slow.slow(trim(apex_aura()), lambda u: u * 1.8)  # 10.8 s: three breaths of the idle clip, so both loops close together
+    return d, slow.cast(d, WHO, [("Apex", "Idle", 0, d["duration"])])
+
+
+SET = {
+    "iron_bash": lambda: battle(iron_bash, "Ability_Melee", [(7 / 30, [-1, 0, -6]), (0.95, [-1, 0, -6])], (-1, -6.4, 7 / 30, 2.0)),
+    "bonk": lambda: battle(bonk, "Ability_Free", [(6 / 30, [-1.2, 0, -5])], (-1.2, -6.4, 6 / 30, 0.8)),
+    "steel_plate": lambda: battle(steel_plate, "Ability_AoE", [(11 / 30, [1, 0, -3.3]), (1.16, [0, 0, 0])]),
+    "forge_throw": lambda: battle(forge_throw, "Ability_Ranged", [(0.66, [0, 0, -18])], (0, -18.8, 0.66, 2.2)),
+    "ground_slam": lambda: battle(ground_slam, "Ability_AoE", [(11 / 30, [1, 0, -3.3]), (1.0, [0, 0, -4])]),
+    "ultimate": lambda: battle(ultimate, "Ability_Ultimate", [(22 / 30, [0, 0, -13]), (1.3, [0, 0, -13])]),
+    "happy": cheer,
+    "egg_hatch": hatch,
+    "evolve_baby": lambda: grow(evolve_baby, 1.0, 2.0, [(1.0, [0, 0, 0])], lambda a, e: [("Egg", "Egg_Wobble", 0, a), ("Baby", "Idle", a, e)], 0.8),
+    "evolve_grown": lambda: grow(evolve_grown, 1.0, 2.0, [(1.0, [0, 0, 0]), (1.8, [0, 0, 0])], lambda a, e: [("Baby", "Idle", 0, a), ("Grown", "Idle", a, e)]),
+    "evolve_apex": lambda: grow(evolve_apex, 1.0, 2.2, [(1.0, [0, 0, 0]), (2.0, [0, 0, 0])], lambda a, e: [("Grown", "Idle", 0, a), ("Apex", "Idle", a, e)], 1.2),
+    "apex_aura": aura}
 
 if __name__ == "__main__":
     for key in sys.argv[1:] or SET:
-        build, cast, post = SET[key]
-        d = build()
-        d["instances"] = [i for i in d["instances"] if i]
+        d, preview = SET[key]()
         write(d, "orrery_" + key)
-        write(with_actors(build(), cast(d["duration"]), post), f"orrery_{key}_preview")
+        write(preview, f"orrery_{key}_preview")
+        print(f"   {d['duration']:.1f} s, {len(d['instances'])} parts")

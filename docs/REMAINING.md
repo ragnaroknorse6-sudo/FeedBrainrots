@@ -196,3 +196,27 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 - [ ] Animations for food reactions, combo unlock, status effects and the three evolutions (sections 4 and 6)
 - [ ] All 15 mutations at all 4 stages
 - [ ] Hidden sides of the tail and legs have soft paint; Apex has 10,416 triangles with halo and ring
+
+## 003 Cometclaw (assets/creatures/Cometclaw)
+
+- [x] 2026-12-30: egg (1,405 triangles), Baby (3,500), Grown (now 4,388) and Apex (now 9,342) modelled, painted, rigged and exported; FBX files re-imported and joints bent in Blender. Approved
+- [ ] Stance: the text says the knuckles rest on the ground, the sheets show claws hanging above it. Built like the sheets
+- [x] 2026-12-30: 33 clips built and exported (3 egg, 10 per pet; scripts/animate.py), previews in videos/. Approved; never played in Roblox
+- [x] 2026-12-30: Grown (4,388 triangles) and Apex (9,342) cut free under the arms and closed, clips and videos rebuilt
+- [x] Effects: all 12 built in the picked mix and exported 2026-12-30 (vfx/build_cometclaw_set.py, vfx/kit, videos/vfx), approved by the user 2026-12-30. Never run in Roblox; phone cost unmeasured (up to about 1,040 burst particles). Battle moves are sized for the Apex only
+- [x] 2026-12-30, all three new creatures (001, 003, 004): clips re-timed to 60 FPS and about twice as long, hits on the duel windups (0.6 / 0.7 / 0.75 / 0.8 s), effects slowed to match with a longer fade (assets/creatures/pacing)
+- [ ] The new clip lengths (1.6-2.0 s attacks) differ from CLAUDE.md's 0.8 s / 24 frames; the duel code has to let an attack play out
+- [ ] Upload the slower Drakino clips and effects: Roblox still has the fast ones
+- [ ] Config entry, Roblox upload and import, phone test
+
+## 004 Orrery Forgemaster (assets/creatures/OrreryForgemaster)
+
+- [x] 2026-12-30: egg (1,494 triangles), Baby, Grown and Apex modelled, painted, rigged and exported; FBX files re-imported and checked in Blender, joints bent without holes
+- [x] 2026-12-30: 33 clips built and exported (3 egg, 10 per pet; scripts/animate.py), previews in videos/
+- [ ] Effects in the picked mix: all 12 built at the bigger size and exported 2026-12-30 (vfx/kit, videos/vfx), approved by the user 2026-12-30. Never run in Roblox: phone cost is unmeasured (Ultimate peaks near 700 burst particles; Ultimate and Evolve to Apex are the heaviest). Battle moves are sized for the Apex only
+- [ ] Roblox upload and import; a block until then
+- [x] Drakino effects: streak sparks turned to lie along their path, 2026-12-30 (local files, not uploaded)
+- [ ] To be turned by script in the game, not in the clips: Apex rings, egg gear band. The egg's loose bolt hops with the egg because it shares RootBone
+- [ ] Orrery animations for food reactions, status effects and the three evolutions (sections 4 and 6)
+- [ ] Try the Apex on a phone
+- [ ] Small paint flaws: Grown's teal stripe makes a V where the front and side pictures disagree; faint smudge under Baby's key
