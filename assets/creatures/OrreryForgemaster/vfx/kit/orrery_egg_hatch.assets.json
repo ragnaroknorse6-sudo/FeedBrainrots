@@ -1,0 +1,32 @@
+{
+ "textures": [
+  "sim:beam_energy__vt",
+  "sim:beam_paint__vt",
+  "sim:bolt_2x2",
+  "sim:fire_cel_4x4",
+  "sim:glow_soft",
+  "sim:impact_burst_4x4",
+  "sim:impact_star4_2x2",
+  "sim:mesh_shock_ring",
+  "sim:mesh_shock_ring__em",
+  "sim:of_clang_2x2",
+  "sim:of_clock_gear",
+  "sim:of_clock_gear__em",
+  "sim:of_clock_ring",
+  "sim:of_clock_ring__em",
+  "sim:of_egg_color",
+  "sim:ring_paint_4x4",
+  "sim:smoke_wisp_4x4",
+  "sim:spark_needle"
+ ],
+ "meshes": [
+  "sim:dome",
+  "sim:of_band",
+  "sim:of_bolt",
+  "sim:of_egg_low",
+  "sim:of_egg_top",
+  "sim:of_gear_a",
+  "sim:of_gear_b",
+  "sim:plane"
+ ]
+}
