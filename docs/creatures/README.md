@@ -37,7 +37,7 @@ The effects themselves are shared and stay in `assets/vfx/creatures` (`CreatureV
 | [019 Cindermole](019_CINDERMOLE/019_CINDERMOLE.md) | Uncommon, Magma | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [020 Lumimoth](020_LUMIMOTH/020_LUMIMOTH.md) | Uncommon, Light | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [021 Quillfrost](021_QUILLFROST/021_QUILLFROST.md) | Rare, Ice | complete | 0 of 49 | 0 of 45 | 0 of 16 |
-| [022 Gearjackal](022_GEARJACKAL/022_GEARJACKAL.md) | Rare, Metal | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
+| [022 Gearjackal](022_GEARJACKAL/022_GEARJACKAL.md) | Rare, Metal | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [023 Sporeling Warden](023_SPORELING_WARDEN/023_SPORELING_WARDEN.md) | Rare, Nature | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [024 Nightlynx](024_NIGHTLYNX/024_NIGHTLYNX.md) | Rare, Shadow | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [025 Tidecaller](025_TIDECALLER/025_TIDECALLER.md) | Epic, Water | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
