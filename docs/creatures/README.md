@@ -30,7 +30,7 @@ The effects themselves are shared and stay in `assets/vfx/creatures` (`CreatureV
 | [012 Bramblehare](012_BRAMBLEHARE/012_BRAMBLEHARE.md) | Common, Nature | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [013 Voltiger](013_VOLTIGER/013_VOLTIGER.md) | Uncommon, Electric | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [014 Mirebloom](014_MIREBLOOM/014_MIREBLOOM.md) | Common, Poison | complete | 0 of 49 | 0 of 45 | 0 of 16 |
-| [015 Echofin](015_ECHOFIN/015_ECHOFIN.md) | Uncommon, Sound | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
+| [015 Echofin](015_ECHOFIN/015_ECHOFIN.md) | Uncommon, Sound | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [016 Pebblepup](016_PEBBLEPUP/016_PEBBLEPUP.md) | Common, Earth | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [017 Dewdrake](017_DEWDRAKE/017_DEWDRAKE.md) | Common, Water | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [018 Fluffnimbus](018_FLUFFNIMBUS/018_FLUFFNIMBUS.md) | Uncommon, Wind | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
