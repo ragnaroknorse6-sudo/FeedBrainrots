@@ -39,7 +39,7 @@ The effects themselves are shared and stay in `assets/vfx/creatures` (`CreatureV
 | [021 Quillfrost](021_QUILLFROST/021_QUILLFROST.md) | Rare, Ice | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [022 Gearjackal](022_GEARJACKAL/022_GEARJACKAL.md) | Rare, Metal | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [023 Sporeling Warden](023_SPORELING_WARDEN/023_SPORELING_WARDEN.md) | Rare, Nature | complete | 0 of 49 | 0 of 45 | 0 of 16 |
-| [024 Nightlynx](024_NIGHTLYNX/024_NIGHTLYNX.md) | Rare, Shadow | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
+| [024 Nightlynx](024_NIGHTLYNX/024_NIGHTLYNX.md) | Rare, Shadow | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [025 Tidecaller](025_TIDECALLER/025_TIDECALLER.md) | Epic, Water | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [026 Thunderroc](026_THUNDERROC/026_THUNDERROC.md) | Epic, Electric | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
 | [027 Thornmaw](027_THORNMAW/027_THORNMAW.md) | Epic, Poison | effects only | 0 of 49 | 0 of 45 | 0 of 16 |
