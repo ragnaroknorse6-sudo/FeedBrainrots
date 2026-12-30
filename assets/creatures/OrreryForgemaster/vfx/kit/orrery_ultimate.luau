@@ -5015,6 +5015,65 @@ local function overlay(h, o)
   end)
 end
 
+-- Thrown debris without the physics engine: gravity, bounces on the effect's floor, then a settle onto the flattest side.
+-- 20-40 loose parts that start inside each other cost Roblox's solver 150-200 ms, so nothing is ever unanchored.
+local function toss(h, name, vel, spin)
+  local x = find(h, name)
+  if not x then return end
+  local o = h.origin or CFrame.new()
+  local list = h.tossed
+  if not list then
+    list = {}
+    h.tossed = list
+    local parts, cfs = {}, {}
+    local c
+    c = RunService.Heartbeat:Connect(function(dt)
+      if not h.folder.Parent then c:Disconnect() return end
+      dt = math.min(dt, 0.05)
+      table.clear(parts)
+      table.clear(cfs)
+      for i = #list, 1, -1 do
+        local q = list[i]
+        local p, cf = q.part, q.cf
+        local pos, rot = cf.Position, cf.Rotation
+        if q.lie then
+          q.lie = math.min(q.lie + dt / 0.22, 1)
+          rot = q.from:Lerp(q.to, 1 - (1 - q.lie) ^ 2)
+        else
+          q.v -= Vector3.new(0, 196.2 * dt, 0)
+          pos += q.v * dt
+          local w = q.w.Magnitude
+          if w > 1e-3 then rot = CFrame.fromAxisAngle(q.w / w, w * dt) * rot end
+        end
+        local r, u, b, s = rot.RightVector, rot.UpVector, rot.LookVector, p.Size
+        local floor = o.Y + (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(b.Y) * s.Z) / 2
+        if q.lie then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+        elseif pos.Y < floor and q.v.Y < 0 then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+          q.v = Vector3.new(q.v.X * 0.55, -q.v.Y * 0.3, q.v.Z * 0.55)
+          q.w *= 0.5
+          if q.v.Y < 6 then
+            -- turn the thinnest axis to straight up or down, whichever is nearer
+            local a = if s.Y <= s.X and s.Y <= s.Z then u elseif s.X <= s.Z then r else b
+            local up = if a.Y >= 0 then Vector3.yAxis else -Vector3.yAxis
+            local k = a:Cross(up)
+            q.from = rot
+            q.to = if k.Magnitude > 1e-3 then CFrame.fromAxisAngle(k.Unit, math.acos(math.clamp(a:Dot(up), -1, 1))) * rot else rot
+            q.lie = 0
+          end
+        end
+        q.cf = CFrame.new(pos) * rot
+        table.insert(parts, p)
+        table.insert(cfs, q.cf)
+        if q.lie == 1 then table.remove(list, i) end
+      end
+      if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+    end)
+  end
+  table.insert(list, {part = x, cf = x.CFrame, v = o:VectorToWorldSpace(vel), w = o:VectorToWorldSpace(spin)})
+end
+
 function M.play(h)
   do local UIS = game:GetService("UserInputService"); if UIS.TouchEnabled and not UIS.KeyboardEnabled then for _, d in h.folder:GetDescendants() do if d:IsA("Highlight") and d.Parent and d.Parent:IsA("BasePart") and d.Parent.Material == Enum.Material.Glass and d.FillTransparency >= 1 and d.OutlineTransparency >= 1 then d:Destroy() end end end end
   if h.caster then M.animate(h, h.caster) end
@@ -5295,33 +5354,33 @@ function M.play(h)
   task.delay(2.5091, function() local x = find(h, "Gear13.Tail"); if not x then return end; x.Rate = 33.88 end)
   task.delay(2.5091, function() local x = find(h, "Gear13.Tail"); if not x then return end; x.Enabled = true task.delay(0.9498, function() local x = find(h, "Gear13.Tail"); if not x then return end; x.Enabled = false end) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-21.84, 36.73, 2.16); x.AssemblyAngularVelocity = Vector3.new(-0.330, 1.942, -4.878) end)
+  task.delay(2.5091, function() toss(h, "GearBolt0", Vector3.new(-21.84, 36.73, 2.16), Vector3.new(-0.330, 1.942, -4.878)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(11.33, 37.58, 10.05); x.AssemblyAngularVelocity = Vector3.new(2.990, 5.880, -1.467) end)
+  task.delay(2.5091, function() toss(h, "GearBolt1", Vector3.new(11.33, 37.58, 10.05), Vector3.new(2.990, 5.880, -1.467)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-14.8, 27.02, -4.91); x.AssemblyAngularVelocity = Vector3.new(1.188, 1.176, 5.644) end)
+  task.delay(2.5091, function() toss(h, "GearBolt2", Vector3.new(-14.8, 27.02, -4.91), Vector3.new(1.188, 1.176, 5.644)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(11.44, 31.47, -2.65); x.AssemblyAngularVelocity = Vector3.new(-3.003, -6.095, 4.942) end)
+  task.delay(2.5091, function() toss(h, "GearBolt3", Vector3.new(11.44, 31.47, -2.65), Vector3.new(-3.003, -6.095, 4.942)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-5.11, 37.62, 17.61); x.AssemblyAngularVelocity = Vector3.new(6.711, 0.076, 6.960) end)
+  task.delay(2.5091, function() toss(h, "GearBolt4", Vector3.new(-5.11, 37.62, 17.61), Vector3.new(6.711, 0.076, 6.960)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt5"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt5"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-19.76, 27.56, -8.38); x.AssemblyAngularVelocity = Vector3.new(-0.553, 0.280, 2.009) end)
+  task.delay(2.5091, function() toss(h, "GearBolt5", Vector3.new(-19.76, 27.56, -8.38), Vector3.new(-0.553, 0.280, 2.009)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt6"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt6"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(2.13, 28.3, -15.99); x.AssemblyAngularVelocity = Vector3.new(1.117, -6.701, 1.617) end)
+  task.delay(2.5091, function() toss(h, "GearBolt6", Vector3.new(2.13, 28.3, -15.99), Vector3.new(1.117, -6.701, 1.617)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt7"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt7"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(19.24, 29.13, -9.65); x.AssemblyAngularVelocity = Vector3.new(1.294, -2.513, -1.900) end)
+  task.delay(2.5091, function() toss(h, "GearBolt7", Vector3.new(19.24, 29.13, -9.65), Vector3.new(1.294, -2.513, -1.900)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt8"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt8"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-19.16, 23.75, 3.34); x.AssemblyAngularVelocity = Vector3.new(-0.904, 2.766, -5.559) end)
+  task.delay(2.5091, function() toss(h, "GearBolt8", Vector3.new(-19.16, 23.75, 3.34), Vector3.new(-0.904, 2.766, -5.559)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt9"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt9"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-10.44, 23.82, 1.65); x.AssemblyAngularVelocity = Vector3.new(4.283, 4.726, -4.418) end)
+  task.delay(2.5091, function() toss(h, "GearBolt9", Vector3.new(-10.44, 23.82, 1.65), Vector3.new(4.283, 4.726, -4.418)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt10"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt10"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-7.21, 38.41, -12.53); x.AssemblyAngularVelocity = Vector3.new(-4.803, -6.916, 6.189) end)
+  task.delay(2.5091, function() toss(h, "GearBolt10", Vector3.new(-7.21, 38.41, -12.53), Vector3.new(-4.803, -6.916, 6.189)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt11"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt11"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-13.03, 21.36, -3.26); x.AssemblyAngularVelocity = Vector3.new(1.238, -2.974, 4.331) end)
+  task.delay(2.5091, function() toss(h, "GearBolt11", Vector3.new(-13.03, 21.36, -3.26), Vector3.new(1.238, -2.974, 4.331)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt12"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt12"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-16.76, 28.28, -5.43); x.AssemblyAngularVelocity = Vector3.new(6.130, 1.566, -2.215) end)
+  task.delay(2.5091, function() toss(h, "GearBolt12", Vector3.new(-16.76, 28.28, -5.43), Vector3.new(6.130, 1.566, -2.215)) end)
   task.delay(2.5091, function() local x = find(h, "GearBolt13"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5091, function() local x = find(h, "GearBolt13"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(9.19, 20.15, 17.17); x.AssemblyAngularVelocity = Vector3.new(1.796, 5.062, -6.284) end)
+  task.delay(2.5091, function() toss(h, "GearBolt13", Vector3.new(9.19, 20.15, 17.17), Vector3.new(1.796, 5.062, -6.284)) end)
   task.delay(2.5091, function() local x = find(h, "Lamp.L"); if not x then return end; x.Brightness = 2.6 end)
   task.delay(2.5091, function() local x = find(h, "Grade"); if not x then return end; x.Brightness = 0.3 end)
   task.delay(2.5091, function() if h.screen == false then return end; camfx("shake", {amp = 1.1, freq = 22, time = 0.98}) end)
@@ -5341,57 +5400,57 @@ function M.play(h)
   task.delay(2.5361, function() local x = find(h, "ScarRim"); x.Size = Vector3.new(10.7114, 0.05, 11.1278); TweenService:Create(x, TweenInfo.new(0.243, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {Size = Vector3.new(17.8524, 3.7143, 18.5463)}):Play() end)
   task.delay(2.5361, function() local x = find(h, "ScarRim"); TweenService:Create(x, TweenInfo.new(0.243, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {CFrame = h.origin and h.origin * CFrame.new(0.0591, 0.7757, -13.0643, 0.3907, 0, -0.9205, 0, 1, 0, 0.9205, 0, 0.3907) or CFrame.new(0.0591, 0.7757, -13.0643, 0.3907, 0, -0.9205, 0, 1, 0, 0.9205, 0, 0.3907)}):Play() end)
   task.delay(2.5361, function() local x = find(h, "ScarChip0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-42.77, 23.8, 7.62); x.AssemblyAngularVelocity = Vector3.new(-5.499, -3.988, 5.969) end)
+  task.delay(2.5361, function() toss(h, "ScarChip0", Vector3.new(-42.77, 23.8, 7.62), Vector3.new(-5.499, -3.988, 5.969)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(29.52, 23.91, -37.64); x.AssemblyAngularVelocity = Vector3.new(-0.369, -5.734, 6.068) end)
+  task.delay(2.5361, function() toss(h, "ScarChip1", Vector3.new(29.52, 23.91, -37.64), Vector3.new(-0.369, -5.734, 6.068)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-13.12, 37.88, -28.36); x.AssemblyAngularVelocity = Vector3.new(-6.378, -6.335, 1.764) end)
+  task.delay(2.5361, function() toss(h, "ScarChip2", Vector3.new(-13.12, 37.88, -28.36), Vector3.new(-6.378, -6.335, 1.764)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-39.56, 32.29, -31.02); x.AssemblyAngularVelocity = Vector3.new(5.645, -5.571, -6.121) end)
+  task.delay(2.5361, function() toss(h, "ScarChip3", Vector3.new(-39.56, 32.29, -31.02), Vector3.new(5.645, -5.571, -6.121)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(14, 20.4, 47.88); x.AssemblyAngularVelocity = Vector3.new(-2.946, 6.507, 3.843) end)
+  task.delay(2.5361, function() toss(h, "ScarChip4", Vector3.new(14, 20.4, 47.88), Vector3.new(-2.946, 6.507, 3.843)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip5"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip5"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-22.95, 23.73, -12.86); x.AssemblyAngularVelocity = Vector3.new(3.962, -1.917, -2.927) end)
+  task.delay(2.5361, function() toss(h, "ScarChip5", Vector3.new(-22.95, 23.73, -12.86), Vector3.new(3.962, -1.917, -2.927)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip6"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip6"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-2, 22.69, -34.04); x.AssemblyAngularVelocity = Vector3.new(0.408, 3.823, -1.266) end)
+  task.delay(2.5361, function() toss(h, "ScarChip6", Vector3.new(-2, 22.69, -34.04), Vector3.new(0.408, 3.823, -1.266)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip7"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip7"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-6.77, 24.58, 33.59); x.AssemblyAngularVelocity = Vector3.new(-3.749, 5.162, -5.003) end)
+  task.delay(2.5361, function() toss(h, "ScarChip7", Vector3.new(-6.77, 24.58, 33.59), Vector3.new(-3.749, 5.162, -5.003)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip8"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip8"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-18.11, 39.79, 27.41); x.AssemblyAngularVelocity = Vector3.new(5.928, -2.282, 2.191) end)
+  task.delay(2.5361, function() toss(h, "ScarChip8", Vector3.new(-18.11, 39.79, 27.41), Vector3.new(5.928, -2.282, 2.191)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip9"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip9"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(10.34, 20.98, 56.32); x.AssemblyAngularVelocity = Vector3.new(5.571, -5.199, 6.542) end)
+  task.delay(2.5361, function() toss(h, "ScarChip9", Vector3.new(10.34, 20.98, 56.32), Vector3.new(5.571, -5.199, 6.542)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip10"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip10"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-4.48, 37.82, 54.3); x.AssemblyAngularVelocity = Vector3.new(3.951, 5.276, 0.707) end)
+  task.delay(2.5361, function() toss(h, "ScarChip10", Vector3.new(-4.48, 37.82, 54.3), Vector3.new(3.951, 5.276, 0.707)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip11"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip11"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(23.43, 33.38, -34.72); x.AssemblyAngularVelocity = Vector3.new(-5.044, -1.919, 3.736) end)
+  task.delay(2.5361, function() toss(h, "ScarChip11", Vector3.new(23.43, 33.38, -34.72), Vector3.new(-5.044, -1.919, 3.736)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip12"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip12"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-4.81, 22.52, -57.2); x.AssemblyAngularVelocity = Vector3.new(1.689, 5.380, 0.174) end)
+  task.delay(2.5361, function() toss(h, "ScarChip12", Vector3.new(-4.81, 22.52, -57.2), Vector3.new(1.689, 5.380, 0.174)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip13"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip13"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-47.25, 23.28, 27); x.AssemblyAngularVelocity = Vector3.new(-0.080, -2.254, 0.585) end)
+  task.delay(2.5361, function() toss(h, "ScarChip13", Vector3.new(-47.25, 23.28, 27), Vector3.new(-0.080, -2.254, 0.585)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip14"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip14"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(30.75, 41.69, 21.63); x.AssemblyAngularVelocity = Vector3.new(1.769, 2.468, 1.529) end)
+  task.delay(2.5361, function() toss(h, "ScarChip14", Vector3.new(30.75, 41.69, 21.63), Vector3.new(1.769, 2.468, 1.529)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip15"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip15"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(37.44, 22.93, 4.98); x.AssemblyAngularVelocity = Vector3.new(-5.829, -4.972, 4.315) end)
+  task.delay(2.5361, function() toss(h, "ScarChip15", Vector3.new(37.44, 22.93, 4.98), Vector3.new(-5.829, -4.972, 4.315)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip16"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip16"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(30.19, 20.51, -20.72); x.AssemblyAngularVelocity = Vector3.new(-6.701, 6.275, 4.605) end)
+  task.delay(2.5361, function() toss(h, "ScarChip16", Vector3.new(30.19, 20.51, -20.72), Vector3.new(-6.701, 6.275, 4.605)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip17"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip17"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-31.6, 36.39, 35.03); x.AssemblyAngularVelocity = Vector3.new(1.646, 4.625, -2.753) end)
+  task.delay(2.5361, function() toss(h, "ScarChip17", Vector3.new(-31.6, 36.39, 35.03), Vector3.new(1.646, 4.625, -2.753)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip18"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip18"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(23.12, 37.98, 31.42); x.AssemblyAngularVelocity = Vector3.new(-3.019, -1.235, -6.797) end)
+  task.delay(2.5361, function() toss(h, "ScarChip18", Vector3.new(23.12, 37.98, 31.42), Vector3.new(-3.019, -1.235, -6.797)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip19"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip19"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(4.27, 26.87, 55.74); x.AssemblyAngularVelocity = Vector3.new(-5.706, -3.380, -3.879) end)
+  task.delay(2.5361, function() toss(h, "ScarChip19", Vector3.new(4.27, 26.87, 55.74), Vector3.new(-5.706, -3.380, -3.879)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip20"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip20"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(16.69, 31.54, -54.69); x.AssemblyAngularVelocity = Vector3.new(-4.782, -5.630, -6.538) end)
+  task.delay(2.5361, function() toss(h, "ScarChip20", Vector3.new(16.69, 31.54, -54.69), Vector3.new(-4.782, -5.630, -6.538)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip21"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip21"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(34.15, 35.26, 35.67); x.AssemblyAngularVelocity = Vector3.new(3.124, 0.731, 0.036) end)
+  task.delay(2.5361, function() toss(h, "ScarChip21", Vector3.new(34.15, 35.26, 35.67), Vector3.new(3.124, 0.731, 0.036)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip22"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip22"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-33.98, 20.62, -18.25); x.AssemblyAngularVelocity = Vector3.new(5.259, -6.716, 6.424) end)
+  task.delay(2.5361, function() toss(h, "ScarChip22", Vector3.new(-33.98, 20.62, -18.25), Vector3.new(5.259, -6.716, 6.424)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip23"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip23"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(1.1, 40.62, 48.95); x.AssemblyAngularVelocity = Vector3.new(-1.683, 4.852, 4.660) end)
+  task.delay(2.5361, function() toss(h, "ScarChip23", Vector3.new(1.1, 40.62, 48.95), Vector3.new(-1.683, 4.852, 4.660)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip24"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip24"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-53.85, 26.76, -1.92); x.AssemblyAngularVelocity = Vector3.new(5.524, 1.746, -2.246) end)
+  task.delay(2.5361, function() toss(h, "ScarChip24", Vector3.new(-53.85, 26.76, -1.92), Vector3.new(5.524, 1.746, -2.246)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip25"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5361, function() local x = find(h, "ScarChip25"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-24.11, 32, 42.88); x.AssemblyAngularVelocity = Vector3.new(1.367, -3.492, -4.177) end)
+  task.delay(2.5361, function() toss(h, "ScarChip25", Vector3.new(-24.11, 32, 42.88), Vector3.new(1.367, -3.492, -4.177)) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip0.Tail"); if not x then return end; x.Rate = 24.09 end)
   task.delay(2.5361, function() local x = find(h, "ScarChip0.Tail"); if not x then return end; x.Enabled = true task.delay(0.978, function() local x = find(h, "ScarChip0.Tail"); if not x then return end; x.Enabled = false end) end)
   task.delay(2.5361, function() local x = find(h, "ScarChip2.Tail"); if not x then return end; x.Rate = 24.09 end)

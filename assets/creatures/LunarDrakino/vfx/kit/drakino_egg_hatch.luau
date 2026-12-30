@@ -1389,6 +1389,65 @@ local function overlay(h, o)
   end)
 end
 
+-- Thrown debris without the physics engine: gravity, bounces on the effect's floor, then a settle onto the flattest side.
+-- 20-40 loose parts that start inside each other cost Roblox's solver 150-200 ms, so nothing is ever unanchored.
+local function toss(h, name, vel, spin)
+  local x = find(h, name)
+  if not x then return end
+  local o = h.origin or CFrame.new()
+  local list = h.tossed
+  if not list then
+    list = {}
+    h.tossed = list
+    local parts, cfs = {}, {}
+    local c
+    c = RunService.Heartbeat:Connect(function(dt)
+      if not h.folder.Parent then c:Disconnect() return end
+      dt = math.min(dt, 0.05)
+      table.clear(parts)
+      table.clear(cfs)
+      for i = #list, 1, -1 do
+        local q = list[i]
+        local p, cf = q.part, q.cf
+        local pos, rot = cf.Position, cf.Rotation
+        if q.lie then
+          q.lie = math.min(q.lie + dt / 0.22, 1)
+          rot = q.from:Lerp(q.to, 1 - (1 - q.lie) ^ 2)
+        else
+          q.v -= Vector3.new(0, 196.2 * dt, 0)
+          pos += q.v * dt
+          local w = q.w.Magnitude
+          if w > 1e-3 then rot = CFrame.fromAxisAngle(q.w / w, w * dt) * rot end
+        end
+        local r, u, b, s = rot.RightVector, rot.UpVector, rot.LookVector, p.Size
+        local floor = o.Y + (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(b.Y) * s.Z) / 2
+        if q.lie then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+        elseif pos.Y < floor and q.v.Y < 0 then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+          q.v = Vector3.new(q.v.X * 0.55, -q.v.Y * 0.3, q.v.Z * 0.55)
+          q.w *= 0.5
+          if q.v.Y < 6 then
+            -- turn the thinnest axis to straight up or down, whichever is nearer
+            local a = if s.Y <= s.X and s.Y <= s.Z then u elseif s.X <= s.Z then r else b
+            local up = if a.Y >= 0 then Vector3.yAxis else -Vector3.yAxis
+            local k = a:Cross(up)
+            q.from = rot
+            q.to = if k.Magnitude > 1e-3 then CFrame.fromAxisAngle(k.Unit, math.acos(math.clamp(a:Dot(up), -1, 1))) * rot else rot
+            q.lie = 0
+          end
+        end
+        q.cf = CFrame.new(pos) * rot
+        table.insert(parts, p)
+        table.insert(cfs, q.cf)
+        if q.lie == 1 then table.remove(list, i) end
+      end
+      if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+    end)
+  end
+  table.insert(list, {part = x, cf = x.CFrame, v = o:VectorToWorldSpace(vel), w = o:VectorToWorldSpace(spin)})
+end
+
 function M.play(h)
   do local UIS = game:GetService("UserInputService"); if UIS.TouchEnabled and not UIS.KeyboardEnabled then for _, d in h.folder:GetDescendants() do if d:IsA("Highlight") and d.Parent and d.Parent:IsA("BasePart") and d.Parent.Material == Enum.Material.Glass and d.FillTransparency >= 1 and d.OutlineTransparency >= 1 then d:Destroy() end end end end
   if h.caster then M.animate(h, h.caster) end
@@ -1406,33 +1465,33 @@ function M.play(h)
   task.delay(0.0000, function() local x = find(h, "DomeShell"); if not x then return end; x.Transparency = 0.6 end)
   task.delay(0.0000, function() local x = find(h, "DomeShell"); TweenService:Create(x, TweenInfo.new(0.5325, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, 0, false), {Size = Vector3.new(10.8, 4.86, 10.8)}):Play() end)
   task.delay(0.0000, function() local x = find(h, "HShell0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(9.52, 14.16, 0.17); x.AssemblyAngularVelocity = Vector3.new(5.890, -4.200, -4.637) end)
+  task.delay(0.0000, function() toss(h, "HShell0", Vector3.new(9.52, 14.16, 0.17), Vector3.new(5.890, -4.200, -4.637)) end)
   task.delay(0.0000, function() local x = find(h, "HShell1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(11.75, 24.42, 7.76); x.AssemblyAngularVelocity = Vector3.new(0.405, 4.211, 2.992) end)
+  task.delay(0.0000, function() toss(h, "HShell1", Vector3.new(11.75, 24.42, 7.76), Vector3.new(0.405, 4.211, 2.992)) end)
   task.delay(0.0000, function() local x = find(h, "HShell2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(7.6, 22.63, 10.28); x.AssemblyAngularVelocity = Vector3.new(6.612, 3.737, 7.350) end)
+  task.delay(0.0000, function() toss(h, "HShell2", Vector3.new(7.6, 22.63, 10.28), Vector3.new(6.612, 3.737, 7.350)) end)
   task.delay(0.0000, function() local x = find(h, "HShell3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(2.46, 16.6, 9.78); x.AssemblyAngularVelocity = Vector3.new(8.124, -1.114, 2.210) end)
+  task.delay(0.0000, function() toss(h, "HShell3", Vector3.new(2.46, 16.6, 9.78), Vector3.new(8.124, -1.114, 2.210)) end)
   task.delay(0.0000, function() local x = find(h, "HShell4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-2.89, 22.18, 15.97); x.AssemblyAngularVelocity = Vector3.new(7.487, 6.220, 8.569) end)
+  task.delay(0.0000, function() toss(h, "HShell4", Vector3.new(-2.89, 22.18, 15.97), Vector3.new(7.487, 6.220, 8.569)) end)
   task.delay(0.0000, function() local x = find(h, "HShell5"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell5"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-10.73, 16.53, 10.06); x.AssemblyAngularVelocity = Vector3.new(5.788, 1.283, -3.753) end)
+  task.delay(0.0000, function() toss(h, "HShell5", Vector3.new(-10.73, 16.53, 10.06), Vector3.new(5.788, 1.283, -3.753)) end)
   task.delay(0.0000, function() local x = find(h, "HShell6"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell6"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-9.88, 17.53, 2.55); x.AssemblyAngularVelocity = Vector3.new(4.691, 6.506, -7.955) end)
+  task.delay(0.0000, function() toss(h, "HShell6", Vector3.new(-9.88, 17.53, 2.55), Vector3.new(4.691, 6.506, -7.955)) end)
   task.delay(0.0000, function() local x = find(h, "HShell7"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell7"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-12.99, 25.98, -1.14); x.AssemblyAngularVelocity = Vector3.new(-3.322, -7.383, 1.741) end)
+  task.delay(0.0000, function() toss(h, "HShell7", Vector3.new(-12.99, 25.98, -1.14), Vector3.new(-3.322, -7.383, 1.741)) end)
   task.delay(0.0000, function() local x = find(h, "HShell8"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell8"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-14.61, 17.77, -6.38); x.AssemblyAngularVelocity = Vector3.new(8.005, 6.923, -2.133) end)
+  task.delay(0.0000, function() toss(h, "HShell8", Vector3.new(-14.61, 17.77, -6.38), Vector3.new(8.005, 6.923, -2.133)) end)
   task.delay(0.0000, function() local x = find(h, "HShell9"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell9"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-9.54, 20.08, -13.49); x.AssemblyAngularVelocity = Vector3.new(-1.201, 3.845, -4.579) end)
+  task.delay(0.0000, function() toss(h, "HShell9", Vector3.new(-9.54, 20.08, -13.49), Vector3.new(-1.201, 3.845, -4.579)) end)
   task.delay(0.0000, function() local x = find(h, "HShell10"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell10"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-2.92, 14.24, -13.32); x.AssemblyAngularVelocity = Vector3.new(2.021, 2.307, -7.678) end)
+  task.delay(0.0000, function() toss(h, "HShell10", Vector3.new(-2.92, 14.24, -13.32), Vector3.new(2.021, 2.307, -7.678)) end)
   task.delay(0.0000, function() local x = find(h, "HShell11"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell11"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(2.68, 14.73, -8.78); x.AssemblyAngularVelocity = Vector3.new(3.072, 8.086, -4.344) end)
+  task.delay(0.0000, function() toss(h, "HShell11", Vector3.new(2.68, 14.73, -8.78), Vector3.new(3.072, 8.086, -4.344)) end)
   task.delay(0.0000, function() local x = find(h, "HShell12"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell12"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(7.79, 17.6, -11.35); x.AssemblyAngularVelocity = Vector3.new(-2.144, 4.752, -8.257) end)
+  task.delay(0.0000, function() toss(h, "HShell12", Vector3.new(7.79, 17.6, -11.35), Vector3.new(-2.144, 4.752, -8.257)) end)
   task.delay(0.0000, function() local x = find(h, "HShell13"); if not x then return end; x.Transparency = 0 end)
-  task.delay(0.0000, function() local x = find(h, "HShell13"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(9.09, 19.22, -5.26); x.AssemblyAngularVelocity = Vector3.new(3.457, -6.949, -3.107) end)
+  task.delay(0.0000, function() toss(h, "HShell13", Vector3.new(9.09, 19.22, -5.26), Vector3.new(3.457, -6.949, -3.107)) end)
   task.delay(0.0000, function() local x = find(h, "Lamp.L"); if not x then return end; x.Brightness = 0.63 end)
   task.delay(0.0000, function() local x = find(h, "Grade"); if not x then return end; x.Brightness = 0.2 end)
   task.delay(0.0000, function() if h.screen == false then return end; camfx("shake", {amp = 0.25, freq = 24, time = 0.35}) end)

@@ -11,6 +11,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
+local GrowthStage = require(ReplicatedStorage.Shared.Math.Stage)
 local DuelIsland = require(ReplicatedStorage.Shared.Util.DuelIsland)
 local Types = require(ReplicatedStorage.Shared.Types)
 
@@ -59,11 +60,16 @@ function Stage.show(self: Stage, side: DuelIsland.SideId, record: Types.Creature
 	end
 	local folder = ServerStorage:FindFirstChild(MODELS)
 	local def = Config.Creatures[record.id]
-	local source = folder and folder:FindFirstChild(def.modelName)
+	local source, staged = CreatureVisuals.findModel(folder, record.id, record.level)
 	local model: Model
-	if source and source:IsA("Model") then
+	local builtAt = 1
+	if source then
 		model = source:Clone()
-		CreatureVisuals.applyColours(model, record.id)
+		if staged then -- made in its own colours and size
+			builtAt = GrowthStage.def(record.level).modelScale
+		else
+			CreatureVisuals.applyColours(model, record.id)
+		end
 	else
 		-- No model yet: a block in its rarity colour, as on the bases.
 		model = Instance.new("Model")
@@ -79,7 +85,7 @@ function Stage.show(self: Stage, side: DuelIsland.SideId, record: Types.Creature
 			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
 		end
 	end
-	model:ScaleTo(Config.Growth[record.level].scale * Config.Arena.Flow.CreatureScale)
+	model:ScaleTo(Config.Growth[record.level].scale / builtAt * Config.Arena.Flow.CreatureScale)
 	model:PivotTo(island.sides[side].creatures[SPOT].CFrame * groundOffset(model))
 	model.Name = `Duel{side}`
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic

@@ -3591,6 +3591,65 @@ local function overlay(h, o)
   end)
 end
 
+-- Thrown debris without the physics engine: gravity, bounces on the effect's floor, then a settle onto the flattest side.
+-- 20-40 loose parts that start inside each other cost Roblox's solver 150-200 ms, so nothing is ever unanchored.
+local function toss(h, name, vel, spin)
+  local x = find(h, name)
+  if not x then return end
+  local o = h.origin or CFrame.new()
+  local list = h.tossed
+  if not list then
+    list = {}
+    h.tossed = list
+    local parts, cfs = {}, {}
+    local c
+    c = RunService.Heartbeat:Connect(function(dt)
+      if not h.folder.Parent then c:Disconnect() return end
+      dt = math.min(dt, 0.05)
+      table.clear(parts)
+      table.clear(cfs)
+      for i = #list, 1, -1 do
+        local q = list[i]
+        local p, cf = q.part, q.cf
+        local pos, rot = cf.Position, cf.Rotation
+        if q.lie then
+          q.lie = math.min(q.lie + dt / 0.22, 1)
+          rot = q.from:Lerp(q.to, 1 - (1 - q.lie) ^ 2)
+        else
+          q.v -= Vector3.new(0, 196.2 * dt, 0)
+          pos += q.v * dt
+          local w = q.w.Magnitude
+          if w > 1e-3 then rot = CFrame.fromAxisAngle(q.w / w, w * dt) * rot end
+        end
+        local r, u, b, s = rot.RightVector, rot.UpVector, rot.LookVector, p.Size
+        local floor = o.Y + (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(b.Y) * s.Z) / 2
+        if q.lie then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+        elseif pos.Y < floor and q.v.Y < 0 then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+          q.v = Vector3.new(q.v.X * 0.55, -q.v.Y * 0.3, q.v.Z * 0.55)
+          q.w *= 0.5
+          if q.v.Y < 6 then
+            -- turn the thinnest axis to straight up or down, whichever is nearer
+            local a = if s.Y <= s.X and s.Y <= s.Z then u elseif s.X <= s.Z then r else b
+            local up = if a.Y >= 0 then Vector3.yAxis else -Vector3.yAxis
+            local k = a:Cross(up)
+            q.from = rot
+            q.to = if k.Magnitude > 1e-3 then CFrame.fromAxisAngle(k.Unit, math.acos(math.clamp(a:Dot(up), -1, 1))) * rot else rot
+            q.lie = 0
+          end
+        end
+        q.cf = CFrame.new(pos) * rot
+        table.insert(parts, p)
+        table.insert(cfs, q.cf)
+        if q.lie == 1 then table.remove(list, i) end
+      end
+      if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+    end)
+  end
+  table.insert(list, {part = x, cf = x.CFrame, v = o:VectorToWorldSpace(vel), w = o:VectorToWorldSpace(spin)})
+end
+
 function M.play(h)
   do local UIS = game:GetService("UserInputService"); if UIS.TouchEnabled and not UIS.KeyboardEnabled then for _, d in h.folder:GetDescendants() do if d:IsA("Highlight") and d.Parent and d.Parent:IsA("BasePart") and d.Parent.Material == Enum.Material.Glass and d.FillTransparency >= 1 and d.OutlineTransparency >= 1 then d:Destroy() end end end end
   if h.caster then M.animate(h, h.caster) end
@@ -3748,29 +3807,29 @@ function M.play(h)
   task.delay(2.4000, function() local x = find(h, "Crater"); x.Size = Vector3.new(6.3008, 0.05, 6.5458); TweenService:Create(x, TweenInfo.new(0.243, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {Size = Vector3.new(10.5014, 2.1849, 10.9096)}):Play() end)
   task.delay(2.4000, function() local x = find(h, "Crater"); TweenService:Create(x, TweenInfo.new(0.243, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {CFrame = h.origin and h.origin * CFrame.new(0.0433, 0.4563, -0.7723, -0.8387, 0, -0.5446, 0, 1, 0, 0.5446, 0, -0.8387) or CFrame.new(0.0433, 0.4563, -0.7723, -0.8387, 0, -0.5446, 0, 1, 0, 0.5446, 0, -0.8387)}):Play() end)
   task.delay(2.4000, function() local x = find(h, "Bit0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(11.2, 49.7, -12.44); x.AssemblyAngularVelocity = Vector3.new(-0.670, 3.143, -4.787) end)
+  task.delay(2.4000, function() toss(h, "Bit0", Vector3.new(11.2, 49.7, -12.44), Vector3.new(-0.670, 3.143, -4.787)) end)
   task.delay(2.4000, function() local x = find(h, "Bit1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(25.83, 32.46, -13.32); x.AssemblyAngularVelocity = Vector3.new(-3.257, -4.051, -3.055) end)
+  task.delay(2.4000, function() toss(h, "Bit1", Vector3.new(25.83, 32.46, -13.32), Vector3.new(-3.257, -4.051, -3.055)) end)
   task.delay(2.4000, function() local x = find(h, "Bit2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-17.31, 46.2, 20.39); x.AssemblyAngularVelocity = Vector3.new(5.519, -4.146, -6.866) end)
+  task.delay(2.4000, function() toss(h, "Bit2", Vector3.new(-17.31, 46.2, 20.39), Vector3.new(5.519, -4.146, -6.866)) end)
   task.delay(2.4000, function() local x = find(h, "Bit3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(9.18, 56.83, -16.75); x.AssemblyAngularVelocity = Vector3.new(-6.225, 0.769, 1.485) end)
+  task.delay(2.4000, function() toss(h, "Bit3", Vector3.new(9.18, 56.83, -16.75), Vector3.new(-6.225, 0.769, 1.485)) end)
   task.delay(2.4000, function() local x = find(h, "Bit4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-20.99, 51.69, -18.73); x.AssemblyAngularVelocity = Vector3.new(-5.770, -2.134, 5.083) end)
+  task.delay(2.4000, function() toss(h, "Bit4", Vector3.new(-20.99, 51.69, -18.73), Vector3.new(-5.770, -2.134, 5.083)) end)
   task.delay(2.4000, function() local x = find(h, "Bit5"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit5"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-7.53, 47.63, -20.51); x.AssemblyAngularVelocity = Vector3.new(-5.542, 3.967, -6.627) end)
+  task.delay(2.4000, function() toss(h, "Bit5", Vector3.new(-7.53, 47.63, -20.51), Vector3.new(-5.542, 3.967, -6.627)) end)
   task.delay(2.4000, function() local x = find(h, "Bit6"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit6"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-22.54, 48.69, -21.97); x.AssemblyAngularVelocity = Vector3.new(-4.593, 4.793, -3.366) end)
+  task.delay(2.4000, function() toss(h, "Bit6", Vector3.new(-22.54, 48.69, -21.97), Vector3.new(-4.593, 4.793, -3.366)) end)
   task.delay(2.4000, function() local x = find(h, "Bit7"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit7"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(21.54, 33.94, -25.52); x.AssemblyAngularVelocity = Vector3.new(0.865, -5.064, -5.772) end)
+  task.delay(2.4000, function() toss(h, "Bit7", Vector3.new(21.54, 33.94, -25.52), Vector3.new(0.865, -5.064, -5.772)) end)
   task.delay(2.4000, function() local x = find(h, "Bit8"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit8"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(31.55, 32.78, 4.33); x.AssemblyAngularVelocity = Vector3.new(-6.305, 0.403, -4.561) end)
+  task.delay(2.4000, function() toss(h, "Bit8", Vector3.new(31.55, 32.78, 4.33), Vector3.new(-6.305, 0.403, -4.561)) end)
   task.delay(2.4000, function() local x = find(h, "Bit9"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit9"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-3.72, 56.36, -32.83); x.AssemblyAngularVelocity = Vector3.new(-6.580, 6.886, 5.431) end)
+  task.delay(2.4000, function() toss(h, "Bit9", Vector3.new(-3.72, 56.36, -32.83), Vector3.new(-6.580, 6.886, 5.431)) end)
   task.delay(2.4000, function() local x = find(h, "Bit10"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit10"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-17.27, 43.73, 22.79); x.AssemblyAngularVelocity = Vector3.new(1.910, -6.242, 1.437) end)
+  task.delay(2.4000, function() toss(h, "Bit10", Vector3.new(-17.27, 43.73, 22.79), Vector3.new(1.910, -6.242, 1.437)) end)
   task.delay(2.4000, function() local x = find(h, "Bit11"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4000, function() local x = find(h, "Bit11"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(20.98, 35.29, -10.19); x.AssemblyAngularVelocity = Vector3.new(1.510, -4.450, -6.075) end)
+  task.delay(2.4000, function() toss(h, "Bit11", Vector3.new(20.98, 35.29, -10.19), Vector3.new(1.510, -4.450, -6.075)) end)
   task.delay(2.4000, function() local x = find(h, "Lamp.L"); if not x then return end; x.Brightness = 2.2 end)
   task.delay(2.4000, function() local x = find(h, "Grade"); if not x then return end; x.Brightness = 0.24 end)
   task.delay(2.4000, function() if h.screen == false then return end; camfx("shake", {amp = 1, freq = 24, time = 0.84}) end)
@@ -3918,39 +3977,39 @@ function M.play(h)
   task.delay(5.8900, function() local x = find(h, "Break3.Powder"); if x then if x:IsA("ParticleEmitter") then x:Emit(8) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(5.9075, function() local x = find(h, "Crater"); TweenService:Create(x, TweenInfo.new(2.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {CFrame = h.origin and h.origin * CFrame.new(0.0433, -2.1656, -0.7723, -0.8387, 0, -0.5446, 0, 1, 0, 0.5446, 0, -0.8387) or CFrame.new(0.0433, -2.1656, -0.7723, -0.8387, 0, -0.5446, 0, 1, 0, 0.5446, 0, -0.8387)}):Play() end)
   task.delay(5.9469, function() local x = find(h, "Break3Bit3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(5.9469, function() local x = find(h, "Break3Bit3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(15.45, 22.6, -0.02); x.AssemblyAngularVelocity = Vector3.new(-1.868, 1.096, -6.855) end)
+  task.delay(5.9469, function() toss(h, "Break3Bit3", Vector3.new(15.45, 22.6, -0.02), Vector3.new(-1.868, 1.096, -6.855)) end)
   task.delay(6.0825, function() local x = find(h, "Frost0"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Transparency = 1}):Play() end)
   task.delay(6.0825, function() local x = find(h, "Frost1"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Transparency = 1}):Play() end)
   task.delay(6.0825, function() local x = find(h, "Frost2"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Transparency = 1}):Play() end)
   task.delay(6.0825, function() local x = find(h, "Frost3"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Transparency = 1}):Play() end)
   task.delay(6.0953, function() local x = find(h, "Break3Bit2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.0953, function() local x = find(h, "Break3Bit2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-7.31, 14.82, 4.26); x.AssemblyAngularVelocity = Vector3.new(1.440, -6.934, 2.484) end)
+  task.delay(6.0953, function() toss(h, "Break3Bit2", Vector3.new(-7.31, 14.82, 4.26), Vector3.new(1.440, -6.934, 2.484)) end)
   task.delay(6.1700, function() local x = find(h, "Sign0"); TweenService:Create(x, TweenInfo.new(0.875, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Transparency = 1}):Play() end)
   task.delay(6.1700, function() local x = find(h, "Sign1"); TweenService:Create(x, TweenInfo.new(0.875, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Transparency = 1}):Play() end)
   task.delay(6.1700, function() local x = find(h, "Sign2"); TweenService:Create(x, TweenInfo.new(0.875, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Transparency = 1}):Play() end)
   task.delay(6.2314, function() local x = find(h, "Break0Bit0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.2314, function() local x = find(h, "Break0Bit0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(7.97, 16.89, -10.03); x.AssemblyAngularVelocity = Vector3.new(-1.487, 3.114, 6.909) end)
+  task.delay(6.2314, function() toss(h, "Break0Bit0", Vector3.new(7.97, 16.89, -10.03), Vector3.new(-1.487, 3.114, 6.909)) end)
   task.delay(6.2402, function() local x = find(h, "Break0Bit2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.2402, function() local x = find(h, "Break0Bit2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(1.98, 22.06, 16.5); x.AssemblyAngularVelocity = Vector3.new(3.004, -0.539, 0.424) end)
+  task.delay(6.2402, function() toss(h, "Break0Bit2", Vector3.new(1.98, 22.06, 16.5), Vector3.new(3.004, -0.539, 0.424)) end)
   task.delay(6.2466, function() local x = find(h, "Break3Bit0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.2466, function() local x = find(h, "Break3Bit0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(12.89, 17.51, -9.49); x.AssemblyAngularVelocity = Vector3.new(-3.539, 0.611, 1.032) end)
+  task.delay(6.2466, function() toss(h, "Break3Bit0", Vector3.new(12.89, 17.51, -9.49), Vector3.new(-3.539, 0.611, 1.032)) end)
   task.delay(6.4313, function() local x = find(h, "Break0Bit3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.4313, function() local x = find(h, "Break0Bit3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(11.71, 15.19, -1.95); x.AssemblyAngularVelocity = Vector3.new(2.787, -4.663, 5.696) end)
+  task.delay(6.4313, function() toss(h, "Break0Bit3", Vector3.new(11.71, 15.19, -1.95), Vector3.new(2.787, -4.663, 5.696)) end)
   task.delay(6.4762, function() local x = find(h, "Break0Bit1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.4762, function() local x = find(h, "Break0Bit1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(2.03, 10.38, -12.44); x.AssemblyAngularVelocity = Vector3.new(-2.441, -5.073, 0.143) end)
+  task.delay(6.4762, function() toss(h, "Break0Bit1", Vector3.new(2.03, 10.38, -12.44), Vector3.new(-2.441, -5.073, 0.143)) end)
   task.delay(6.5497, function() local x = find(h, "Break3Bit1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.5497, function() local x = find(h, "Break3Bit1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-0.18, 13.45, 15.71); x.AssemblyAngularVelocity = Vector3.new(6.736, 5.200, -2.942) end)
+  task.delay(6.5497, function() toss(h, "Break3Bit1", Vector3.new(-0.18, 13.45, 15.71), Vector3.new(6.736, 5.200, -2.942)) end)
   task.delay(6.7041, function() local x = find(h, "Break3Bit0"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.059, 0.0795, 0.0546)}):Play() end)
   task.delay(6.7090, function() local x = find(h, "Break2Bit0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.7090, function() local x = find(h, "Break2Bit0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-12.17, 12.76, 2.17); x.AssemblyAngularVelocity = Vector3.new(-5.499, -3.988, 5.969) end)
+  task.delay(6.7090, function() toss(h, "Break2Bit0", Vector3.new(-12.17, 12.76, 2.17), Vector3.new(-5.499, -3.988, 5.969)) end)
   task.delay(6.7277, function() local x = find(h, "Break3Bit3"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0449, 0.0605, 0.0415)}):Play() end)
   task.delay(6.7589, function() local x = find(h, "Break3Bit4"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0326, 0.0525, 0.0296)}):Play() end)
   task.delay(6.7986, function() local x = find(h, "Break2Bit2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.7986, function() local x = find(h, "Break2Bit2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-3.62, 23, -7.82); x.AssemblyAngularVelocity = Vector3.new(-6.378, -6.335, 1.764) end)
+  task.delay(6.7986, function() toss(h, "Break2Bit2", Vector3.new(-3.62, 23, -7.82), Vector3.new(-6.378, -6.335, 1.764)) end)
   task.delay(6.8275, function() local x = find(h, "Break1Bit4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.8275, function() local x = find(h, "Break1Bit4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-3.95, 24.09, 13.62); x.AssemblyAngularVelocity = Vector3.new(6.711, 0.076, 6.960) end)
+  task.delay(6.8275, function() toss(h, "Break1Bit4", Vector3.new(-3.95, 24.09, 13.62), Vector3.new(6.711, 0.076, 6.960)) end)
   task.delay(6.8476, function() local x = find(h, "Break2Bit3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(6.8476, function() local x = find(h, "Break2Bit3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-11.39, 18.94, -8.93); x.AssemblyAngularVelocity = Vector3.new(5.645, -5.571, -6.121) end)
+  task.delay(6.8476, function() toss(h, "Break2Bit3", Vector3.new(-11.39, 18.94, -8.93), Vector3.new(5.645, -5.571, -6.121)) end)
   task.delay(6.8551, function() local x = find(h, "Break2Bit3"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0477, 0.0741, 0.0367)}):Play() end)
   task.delay(6.8828, function() local x = find(h, "Break0Bit3"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0726, 0.0978, 0.0671)}):Play() end)
   task.delay(6.8913, function() local x = find(h, "Break2Bit2"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0464, 0.0747, 0.0421)}):Play() end)
@@ -3958,7 +4017,7 @@ function M.play(h)
   task.delay(6.9316, function() local x = find(h, "Break3Bit2"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0478, 0.0743, 0.0368)}):Play() end)
   task.delay(6.9823, function() local x = find(h, "Break2Bit4"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0654, 0.0881, 0.0605)}):Play() end)
   task.delay(7.0005, function() local x = find(h, "Break1Bit2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(7.0005, function() local x = find(h, "Break1Bit2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-11.46, 15.61, -3.8); x.AssemblyAngularVelocity = Vector3.new(1.188, 1.176, 5.644) end)
+  task.delay(7.0005, function() toss(h, "Break1Bit2", Vector3.new(-11.46, 15.61, -3.8), Vector3.new(1.188, 1.176, 5.644)) end)
   task.delay(7.0380, function() local x = find(h, "Break0Bit2"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0531, 0.0825, 0.0409)}):Play() end)
   task.delay(7.0450, function() local x = find(h, "Bit0"); if not x then return end; x.Transparency = 1 end)
   task.delay(7.0450, function() local x = find(h, "Bit1"); if not x then return end; x.Transparency = 1 end)
@@ -3976,7 +4035,7 @@ function M.play(h)
   task.delay(7.1724, function() local x = find(h, "Break1Bit2"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.051, 0.0687, 0.0471)}):Play() end)
   task.delay(7.2557, function() local x = find(h, "Break1Bit1"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0607, 0.0943, 0.0467)}):Play() end)
   task.delay(7.2664, function() local x = find(h, "Break1Bit0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(7.2664, function() local x = find(h, "Break1Bit0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-16.87, 23.38, 1.67); x.AssemblyAngularVelocity = Vector3.new(-0.330, 1.942, -4.878) end)
+  task.delay(7.2664, function() toss(h, "Break1Bit0", Vector3.new(-16.87, 23.38, 1.67), Vector3.new(-0.330, 1.942, -4.878)) end)
   task.delay(7.2753, function() local x = find(h, "Break2Bit0"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.036, 0.056, 0.0277)}):Play() end)
   task.delay(7.3008, function() local x = find(h, "Break2Bit1"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0673, 0.0907, 0.0622)}):Play() end)
   task.delay(7.3304, function() local x = find(h, "Break0Bit4"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0601, 0.0967, 0.0545)}):Play() end)
@@ -3985,14 +4044,14 @@ function M.play(h)
   task.delay(7.3878, function() local x = find(h, "Break1Bit3"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0607, 0.0977, 0.0551)}):Play() end)
   task.delay(7.3941, function() local x = find(h, "Break0Bit1"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0463, 0.0745, 0.042)}):Play() end)
   task.delay(7.4312, function() local x = find(h, "Break2Bit1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(7.4312, function() local x = find(h, "Break2Bit1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(8.47, 12.84, -10.79); x.AssemblyAngularVelocity = Vector3.new(-0.369, -5.734, 6.068) end)
+  task.delay(7.4312, function() toss(h, "Break2Bit1", Vector3.new(8.47, 12.84, -10.79), Vector3.new(-0.369, -5.734, 6.068)) end)
   task.delay(8.0075, function() local x = find(h, "Crater"); if not x then return end; x.Transparency = 1 end)
   task.delay(8.0493, function() local x = find(h, "Break1Bit1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(8.0493, function() local x = find(h, "Break1Bit1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(8.77, 24.06, 7.78); x.AssemblyAngularVelocity = Vector3.new(2.990, 5.880, -1.467) end)
+  task.delay(8.0493, function() toss(h, "Break1Bit1", Vector3.new(8.77, 24.06, 7.78), Vector3.new(2.990, 5.880, -1.467)) end)
   task.delay(8.2474, function() local x = find(h, "Break3Bit4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(8.2474, function() local x = find(h, "Break3Bit4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(7.98, 22.76, 1.29); x.AssemblyAngularVelocity = Vector3.new(5.022, -6.470, 6.225) end)
+  task.delay(8.2474, function() toss(h, "Break3Bit4", Vector3.new(7.98, 22.76, 1.29), Vector3.new(5.022, -6.470, 6.225)) end)
   task.delay(8.4046, function() local x = find(h, "Break1Bit3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(8.4046, function() local x = find(h, "Break1Bit3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(8.88, 19.18, -2.05); x.AssemblyAngularVelocity = Vector3.new(-3.003, -6.095, 4.942) end)
+  task.delay(8.4046, function() toss(h, "Break1Bit3", Vector3.new(8.88, 19.18, -2.05), Vector3.new(-3.003, -6.095, 4.942)) end)
   task.delay(8.6200, function() local x = find(h, "Break0Bit0"); if not x then return end; x.Transparency = 1 end)
   task.delay(8.6200, function() local x = find(h, "Break0Bit1"); if not x then return end; x.Transparency = 1 end)
   task.delay(8.6200, function() local x = find(h, "Break0Bit2"); if not x then return end; x.Transparency = 1 end)
@@ -4014,9 +4073,9 @@ function M.play(h)
   task.delay(8.6200, function() local x = find(h, "Break3Bit3"); if not x then return end; x.Transparency = 1 end)
   task.delay(8.6200, function() local x = find(h, "Break3Bit4"); if not x then return end; x.Transparency = 1 end)
   task.delay(8.6751, function() local x = find(h, "Break0Bit4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(8.6751, function() local x = find(h, "Break0Bit4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-11.7, 19.97, 3.17); x.AssemblyAngularVelocity = Vector3.new(-5.929, 4.474, 3.155) end)
+  task.delay(8.6751, function() toss(h, "Break0Bit4", Vector3.new(-11.7, 19.97, 3.17), Vector3.new(-5.929, 4.474, 3.155)) end)
   task.delay(8.8611, function() local x = find(h, "Break2Bit4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(8.8611, function() local x = find(h, "Break2Bit4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(4.03, 10.29, 13.77); x.AssemblyAngularVelocity = Vector3.new(-2.946, 6.507, 3.843) end)
+  task.delay(8.8611, function() toss(h, "Break2Bit4", Vector3.new(4.03, 10.29, 13.77), Vector3.new(-2.946, 6.507, 3.843)) end)
   task.delay(7.66 + 1, function() h.folder:Destroy(); for _, d in h.lighting do d:Destroy() end; if h.restoreStage then h.restoreStage() end end)
 end
 return M

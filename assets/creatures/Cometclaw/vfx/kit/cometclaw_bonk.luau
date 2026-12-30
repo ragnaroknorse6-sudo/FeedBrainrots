@@ -1356,6 +1356,65 @@ local function overlay(h, o)
   end)
 end
 
+-- Thrown debris without the physics engine: gravity, bounces on the effect's floor, then a settle onto the flattest side.
+-- 20-40 loose parts that start inside each other cost Roblox's solver 150-200 ms, so nothing is ever unanchored.
+local function toss(h, name, vel, spin)
+  local x = find(h, name)
+  if not x then return end
+  local o = h.origin or CFrame.new()
+  local list = h.tossed
+  if not list then
+    list = {}
+    h.tossed = list
+    local parts, cfs = {}, {}
+    local c
+    c = RunService.Heartbeat:Connect(function(dt)
+      if not h.folder.Parent then c:Disconnect() return end
+      dt = math.min(dt, 0.05)
+      table.clear(parts)
+      table.clear(cfs)
+      for i = #list, 1, -1 do
+        local q = list[i]
+        local p, cf = q.part, q.cf
+        local pos, rot = cf.Position, cf.Rotation
+        if q.lie then
+          q.lie = math.min(q.lie + dt / 0.22, 1)
+          rot = q.from:Lerp(q.to, 1 - (1 - q.lie) ^ 2)
+        else
+          q.v -= Vector3.new(0, 196.2 * dt, 0)
+          pos += q.v * dt
+          local w = q.w.Magnitude
+          if w > 1e-3 then rot = CFrame.fromAxisAngle(q.w / w, w * dt) * rot end
+        end
+        local r, u, b, s = rot.RightVector, rot.UpVector, rot.LookVector, p.Size
+        local floor = o.Y + (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(b.Y) * s.Z) / 2
+        if q.lie then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+        elseif pos.Y < floor and q.v.Y < 0 then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+          q.v = Vector3.new(q.v.X * 0.55, -q.v.Y * 0.3, q.v.Z * 0.55)
+          q.w *= 0.5
+          if q.v.Y < 6 then
+            -- turn the thinnest axis to straight up or down, whichever is nearer
+            local a = if s.Y <= s.X and s.Y <= s.Z then u elseif s.X <= s.Z then r else b
+            local up = if a.Y >= 0 then Vector3.yAxis else -Vector3.yAxis
+            local k = a:Cross(up)
+            q.from = rot
+            q.to = if k.Magnitude > 1e-3 then CFrame.fromAxisAngle(k.Unit, math.acos(math.clamp(a:Dot(up), -1, 1))) * rot else rot
+            q.lie = 0
+          end
+        end
+        q.cf = CFrame.new(pos) * rot
+        table.insert(parts, p)
+        table.insert(cfs, q.cf)
+        if q.lie == 1 then table.remove(list, i) end
+      end
+      if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+    end)
+  end
+  table.insert(list, {part = x, cf = x.CFrame, v = o:VectorToWorldSpace(vel), w = o:VectorToWorldSpace(spin)})
+end
+
 function M.play(h)
   do local UIS = game:GetService("UserInputService"); if UIS.TouchEnabled and not UIS.KeyboardEnabled then for _, d in h.folder:GetDescendants() do if d:IsA("Highlight") and d.Parent and d.Parent:IsA("BasePart") and d.Parent.Material == Enum.Material.Glass and d.FillTransparency >= 1 and d.OutlineTransparency >= 1 then d:Destroy() end end end end
   if h.caster then M.animate(h, h.caster) end
@@ -1445,13 +1504,13 @@ function M.play(h)
   task.delay(1.9900, function() local x = find(h, "Tooth3"); if not x then return end; x.Transparency = 1 end)
   task.delay(2.0425, function() local x = find(h, "Tooth4"); if not x then return end; x.Transparency = 1 end)
   task.delay(2.1169, function() local x = find(h, "ChipBit0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.1169, function() local x = find(h, "ChipBit0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(7.97, 16.89, -10.03); x.AssemblyAngularVelocity = Vector3.new(-1.487, 3.114, 6.909) end)
+  task.delay(2.1169, function() toss(h, "ChipBit0", Vector3.new(7.97, 16.89, -10.03), Vector3.new(-1.487, 3.114, 6.909)) end)
   task.delay(2.1214, function() local x = find(h, "ChipBit2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.1214, function() local x = find(h, "ChipBit2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(1.98, 22.06, 16.5); x.AssemblyAngularVelocity = Vector3.new(3.004, -0.539, 0.424) end)
+  task.delay(2.1214, function() toss(h, "ChipBit2", Vector3.new(1.98, 22.06, 16.5), Vector3.new(3.004, -0.539, 0.424)) end)
   task.delay(2.2168, function() local x = find(h, "ChipBit3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.2168, function() local x = find(h, "ChipBit3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(11.71, 15.19, -1.95); x.AssemblyAngularVelocity = Vector3.new(2.787, -4.663, 5.696) end)
+  task.delay(2.2168, function() toss(h, "ChipBit3", Vector3.new(11.71, 15.19, -1.95), Vector3.new(2.787, -4.663, 5.696)) end)
   task.delay(2.2394, function() local x = find(h, "ChipBit1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.2394, function() local x = find(h, "ChipBit1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(2.03, 10.38, -12.44); x.AssemblyAngularVelocity = Vector3.new(-2.441, -5.073, 0.143) end)
+  task.delay(2.2394, function() toss(h, "ChipBit1", Vector3.new(2.03, 10.38, -12.44), Vector3.new(-2.441, -5.073, 0.143)) end)
   task.delay(2.7203, function() local x = find(h, "ChipBit3"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0266, 0.0359, 0.0246)}):Play() end)
   task.delay(2.8755, function() local x = find(h, "ChipBit2"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0195, 0.0303, 0.015)}):Play() end)
   task.delay(3.1971, function() local x = find(h, "ChipBit0"); TweenService:Create(x, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false), {Size = Vector3.new(0.0271, 0.0366, 0.0251)}):Play() end)

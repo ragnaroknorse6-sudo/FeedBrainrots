@@ -2519,6 +2519,65 @@ local function overlay(h, o)
   end)
 end
 
+-- Thrown debris without the physics engine: gravity, bounces on the effect's floor, then a settle onto the flattest side.
+-- 20-40 loose parts that start inside each other cost Roblox's solver 150-200 ms, so nothing is ever unanchored.
+local function toss(h, name, vel, spin)
+  local x = find(h, name)
+  if not x then return end
+  local o = h.origin or CFrame.new()
+  local list = h.tossed
+  if not list then
+    list = {}
+    h.tossed = list
+    local parts, cfs = {}, {}
+    local c
+    c = RunService.Heartbeat:Connect(function(dt)
+      if not h.folder.Parent then c:Disconnect() return end
+      dt = math.min(dt, 0.05)
+      table.clear(parts)
+      table.clear(cfs)
+      for i = #list, 1, -1 do
+        local q = list[i]
+        local p, cf = q.part, q.cf
+        local pos, rot = cf.Position, cf.Rotation
+        if q.lie then
+          q.lie = math.min(q.lie + dt / 0.22, 1)
+          rot = q.from:Lerp(q.to, 1 - (1 - q.lie) ^ 2)
+        else
+          q.v -= Vector3.new(0, 196.2 * dt, 0)
+          pos += q.v * dt
+          local w = q.w.Magnitude
+          if w > 1e-3 then rot = CFrame.fromAxisAngle(q.w / w, w * dt) * rot end
+        end
+        local r, u, b, s = rot.RightVector, rot.UpVector, rot.LookVector, p.Size
+        local floor = o.Y + (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(b.Y) * s.Z) / 2
+        if q.lie then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+        elseif pos.Y < floor and q.v.Y < 0 then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+          q.v = Vector3.new(q.v.X * 0.55, -q.v.Y * 0.3, q.v.Z * 0.55)
+          q.w *= 0.5
+          if q.v.Y < 6 then
+            -- turn the thinnest axis to straight up or down, whichever is nearer
+            local a = if s.Y <= s.X and s.Y <= s.Z then u elseif s.X <= s.Z then r else b
+            local up = if a.Y >= 0 then Vector3.yAxis else -Vector3.yAxis
+            local k = a:Cross(up)
+            q.from = rot
+            q.to = if k.Magnitude > 1e-3 then CFrame.fromAxisAngle(k.Unit, math.acos(math.clamp(a:Dot(up), -1, 1))) * rot else rot
+            q.lie = 0
+          end
+        end
+        q.cf = CFrame.new(pos) * rot
+        table.insert(parts, p)
+        table.insert(cfs, q.cf)
+        if q.lie == 1 then table.remove(list, i) end
+      end
+      if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+    end)
+  end
+  table.insert(list, {part = x, cf = x.CFrame, v = o:VectorToWorldSpace(vel), w = o:VectorToWorldSpace(spin)})
+end
+
 function M.play(h)
   do local UIS = game:GetService("UserInputService"); if UIS.TouchEnabled and not UIS.KeyboardEnabled then for _, d in h.folder:GetDescendants() do if d:IsA("Highlight") and d.Parent and d.Parent:IsA("BasePart") and d.Parent.Material == Enum.Material.Glass and d.FillTransparency >= 1 and d.OutlineTransparency >= 1 then d:Destroy() end end end end
   if h.caster then M.animate(h, h.caster) end
@@ -2665,50 +2724,50 @@ function M.play(h)
   task.delay(1.9000, function() local x = find(h, "Twist3.Trail"); if not x then return end; x.Enabled = true end)
   task.delay(1.9100, function() local x = find(h, "Quake.A.Ring1"); if x then if x:IsA("ParticleEmitter") then x:Emit(1) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(1.9109, function() local x = find(h, "ShellBit0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.9109, function() local x = find(h, "ShellBit0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(7.97, 16.89, -10.03); x.AssemblyAngularVelocity = Vector3.new(-1.487, 3.114, 6.909) end)
+  task.delay(1.9109, function() toss(h, "ShellBit0", Vector3.new(7.97, 16.89, -10.03), Vector3.new(-1.487, 3.114, 6.909)) end)
   task.delay(1.9128, function() local x = find(h, "ShellBit2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.9128, function() local x = find(h, "ShellBit2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(1.98, 22.06, 16.5); x.AssemblyAngularVelocity = Vector3.new(3.004, -0.539, 0.424) end)
+  task.delay(1.9128, function() toss(h, "ShellBit2", Vector3.new(1.98, 22.06, 16.5), Vector3.new(3.004, -0.539, 0.424)) end)
   task.delay(1.9300, function() local x = find(h, "Sign1"); if not x then return end; x.Transparency = 0.1 end)
   task.delay(1.9300, function() local x = find(h, "Sign1"); TweenService:Create(x, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {Size = Vector3.new(6.6, 0.05, 6.6)}):Play() end)
   task.delay(1.9473, function() local x = find(h, "ShellBit5"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.9473, function() local x = find(h, "ShellBit5"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(7.5, 24.09, 5.74); x.AssemblyAngularVelocity = Vector3.new(-1.076, 3.029, -6.536) end)
+  task.delay(1.9473, function() toss(h, "ShellBit5", Vector3.new(7.5, 24.09, 5.74), Vector3.new(-1.076, 3.029, -6.536)) end)
   task.delay(1.9553, function() local x = find(h, "ShellBit3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.9553, function() local x = find(h, "ShellBit3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(11.71, 15.19, -1.95); x.AssemblyAngularVelocity = Vector3.new(2.787, -4.663, 5.696) end)
+  task.delay(1.9553, function() toss(h, "ShellBit3", Vector3.new(11.71, 15.19, -1.95), Vector3.new(2.787, -4.663, 5.696)) end)
   task.delay(1.9600, function() local x = find(h, "Pop2.A.Flash"); if x then if x:IsA("ParticleEmitter") then x:Emit(1) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(1.9600, function() local x = find(h, "Pop2.A.Star"); if x then if x:IsA("ParticleEmitter") then x:Emit(1) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(1.9600, function() local x = find(h, "Pop2.Needles"); if x then if x:IsA("ParticleEmitter") then x:Emit(14) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(1.9600, function() local x = find(h, "Pop2.Slivers"); if x then if x:IsA("ParticleEmitter") then x:Emit(12) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(1.9600, function() local x = find(h, "Pop2Sky.A.Up"); if x then if x:IsA("ParticleEmitter") then x:Emit(14) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(1.9653, function() local x = find(h, "ShellBit1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.9653, function() local x = find(h, "ShellBit1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(2.03, 10.38, -12.44); x.AssemblyAngularVelocity = Vector3.new(-2.441, -5.073, 0.143) end)
+  task.delay(1.9653, function() toss(h, "ShellBit1", Vector3.new(2.03, 10.38, -12.44), Vector3.new(-2.441, -5.073, 0.143)) end)
   task.delay(1.9800, function() local x = find(h, "Sign2"); if not x then return end; x.Transparency = 0.25 end)
   task.delay(1.9800, function() local x = find(h, "Sign2"); TweenService:Create(x, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {Size = Vector3.new(13.2, 0.05, 13.2)}):Play() end)
   task.delay(1.9900, function() local x = find(h, "Pop2Sky.A.Glitter"); if x then if x:IsA("ParticleEmitter") then x:Emit(14) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(2.0100, function() local x = find(h, "Pop2.Mist"); if x then if x:IsA("ParticleEmitter") then x:Emit(4) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(2.0938, function() local x = find(h, "ShellBit8"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.0938, function() local x = find(h, "ShellBit8"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-13.04, 10.29, -0.75); x.AssemblyAngularVelocity = Vector3.new(0.809, -5.019, -6.189) end)
+  task.delay(2.0938, function() toss(h, "ShellBit8", Vector3.new(-13.04, 10.29, -0.75), Vector3.new(0.809, -5.019, -6.189)) end)
   task.delay(2.1000, function() local x = find(h, "Snow.Snow"); if not x then return end; x.Rate = 28 end)
   task.delay(2.1000, function() local x = find(h, "Snow.Snow"); if not x then return end; x.Enabled = true task.delay(1.8, function() local x = find(h, "Snow.Snow"); if not x then return end; x.Enabled = false end) end)
   task.delay(2.1000, function() local x = find(h, "Snow.Flakes"); if not x then return end; x.Rate = 7 end)
   task.delay(2.1000, function() local x = find(h, "Snow.Flakes"); if not x then return end; x.Enabled = true task.delay(1.8, function() local x = find(h, "Snow.Flakes"); if not x then return end; x.Enabled = false end) end)
   task.delay(2.1251, function() local x = find(h, "ShellBit10"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.1251, function() local x = find(h, "ShellBit10"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-11.95, 14.96, 2.49); x.AssemblyAngularVelocity = Vector3.new(1.979, -4.015, 5.677) end)
+  task.delay(2.1251, function() toss(h, "ShellBit10", Vector3.new(-11.95, 14.96, 2.49), Vector3.new(1.979, -4.015, 5.677)) end)
   task.delay(2.1634, function() local x = find(h, "ShellBit11"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.1634, function() local x = find(h, "ShellBit11"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(10.08, 24.74, 3.46); x.AssemblyAngularVelocity = Vector3.new(1.543, -2.938, 6.751) end)
+  task.delay(2.1634, function() toss(h, "ShellBit11", Vector3.new(10.08, 24.74, 3.46), Vector3.new(1.543, -2.938, 6.751)) end)
   task.delay(2.2121, function() local x = find(h, "ShellBit12"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.2121, function() local x = find(h, "ShellBit12"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-0.81, 11.18, -9.05); x.AssemblyAngularVelocity = Vector3.new(-3.011, -1.775, 6.078) end)
+  task.delay(2.2121, function() toss(h, "ShellBit12", Vector3.new(-0.81, 11.18, -9.05), Vector3.new(-3.011, -1.775, 6.078)) end)
   task.delay(2.2369, function() local x = find(h, "ShellBit9"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.2369, function() local x = find(h, "ShellBit9"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-12.91, 22.8, -0.06); x.AssemblyAngularVelocity = Vector3.new(2.925, -3.398, -1.075) end)
+  task.delay(2.2369, function() toss(h, "ShellBit9", Vector3.new(-12.91, 22.8, -0.06), Vector3.new(2.925, -3.398, -1.075)) end)
   task.delay(2.2487, function() local x = find(h, "ShellBit13"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.2487, function() local x = find(h, "ShellBit13"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-7.51, 25.35, 13.56); x.AssemblyAngularVelocity = Vector3.new(2.690, -6.637, 2.222) end)
+  task.delay(2.2487, function() toss(h, "ShellBit13", Vector3.new(-7.51, 25.35, 13.56), Vector3.new(2.690, -6.637, 2.222)) end)
   task.delay(2.2840, function() local x = find(h, "ShellBit6"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.2840, function() local x = find(h, "ShellBit6"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-7.37, 16.17, 4.87); x.AssemblyAngularVelocity = Vector3.new(-6.379, 6.842, -4.867) end)
+  task.delay(2.2840, function() toss(h, "ShellBit6", Vector3.new(-7.37, 16.17, 4.87), Vector3.new(-6.379, 6.842, -4.867)) end)
   task.delay(2.3000, function() local x = find(h, "After.Star"); if not x then return end; x.Rate = 10 end)
   task.delay(2.3000, function() local x = find(h, "After.Star"); if not x then return end; x.Enabled = true task.delay(1.5, function() local x = find(h, "After.Star"); if not x then return end; x.Enabled = false end) end)
   task.delay(2.4037, function() local x = find(h, "ShellBit7"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4037, function() local x = find(h, "ShellBit7"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(8.41, 21.29, 11.88); x.AssemblyAngularVelocity = Vector3.new(-0.380, -3.832, 2.246) end)
+  task.delay(2.4037, function() toss(h, "ShellBit7", Vector3.new(8.41, 21.29, 11.88), Vector3.new(-0.380, -3.832, 2.246)) end)
   task.delay(2.4539, function() local x = find(h, "ShellBit4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.4539, function() local x = find(h, "ShellBit4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-11.7, 19.97, 3.17); x.AssemblyAngularVelocity = Vector3.new(-5.929, 4.474, 3.155) end)
+  task.delay(2.4539, function() toss(h, "ShellBit4", Vector3.new(-11.7, 19.97, 3.17), Vector3.new(-5.929, 4.474, 3.155)) end)
   task.delay(2.8500, function() local x = find(h, "Twist0.Trail"); if not x then return end; x.Enabled = false end)
   task.delay(2.8500, function() local x = find(h, "Twist2.Trail"); if not x then return end; x.Enabled = false end)
   task.delay(2.9000, function() local x = find(h, "Twist1.Trail"); if not x then return end; x.Enabled = false end)

@@ -2416,6 +2416,65 @@ local function overlay(h, o)
   end)
 end
 
+-- Thrown debris without the physics engine: gravity, bounces on the effect's floor, then a settle onto the flattest side.
+-- 20-40 loose parts that start inside each other cost Roblox's solver 150-200 ms, so nothing is ever unanchored.
+local function toss(h, name, vel, spin)
+  local x = find(h, name)
+  if not x then return end
+  local o = h.origin or CFrame.new()
+  local list = h.tossed
+  if not list then
+    list = {}
+    h.tossed = list
+    local parts, cfs = {}, {}
+    local c
+    c = RunService.Heartbeat:Connect(function(dt)
+      if not h.folder.Parent then c:Disconnect() return end
+      dt = math.min(dt, 0.05)
+      table.clear(parts)
+      table.clear(cfs)
+      for i = #list, 1, -1 do
+        local q = list[i]
+        local p, cf = q.part, q.cf
+        local pos, rot = cf.Position, cf.Rotation
+        if q.lie then
+          q.lie = math.min(q.lie + dt / 0.22, 1)
+          rot = q.from:Lerp(q.to, 1 - (1 - q.lie) ^ 2)
+        else
+          q.v -= Vector3.new(0, 196.2 * dt, 0)
+          pos += q.v * dt
+          local w = q.w.Magnitude
+          if w > 1e-3 then rot = CFrame.fromAxisAngle(q.w / w, w * dt) * rot end
+        end
+        local r, u, b, s = rot.RightVector, rot.UpVector, rot.LookVector, p.Size
+        local floor = o.Y + (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(b.Y) * s.Z) / 2
+        if q.lie then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+        elseif pos.Y < floor and q.v.Y < 0 then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+          q.v = Vector3.new(q.v.X * 0.55, -q.v.Y * 0.3, q.v.Z * 0.55)
+          q.w *= 0.5
+          if q.v.Y < 6 then
+            -- turn the thinnest axis to straight up or down, whichever is nearer
+            local a = if s.Y <= s.X and s.Y <= s.Z then u elseif s.X <= s.Z then r else b
+            local up = if a.Y >= 0 then Vector3.yAxis else -Vector3.yAxis
+            local k = a:Cross(up)
+            q.from = rot
+            q.to = if k.Magnitude > 1e-3 then CFrame.fromAxisAngle(k.Unit, math.acos(math.clamp(a:Dot(up), -1, 1))) * rot else rot
+            q.lie = 0
+          end
+        end
+        q.cf = CFrame.new(pos) * rot
+        table.insert(parts, p)
+        table.insert(cfs, q.cf)
+        if q.lie == 1 then table.remove(list, i) end
+      end
+      if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+    end)
+  end
+  table.insert(list, {part = x, cf = x.CFrame, v = o:VectorToWorldSpace(vel), w = o:VectorToWorldSpace(spin)})
+end
+
 function M.play(h)
   do local UIS = game:GetService("UserInputService"); if UIS.TouchEnabled and not UIS.KeyboardEnabled then for _, d in h.folder:GetDescendants() do if d:IsA("Highlight") and d.Parent and d.Parent:IsA("BasePart") and d.Parent.Material == Enum.Material.Glass and d.FillTransparency >= 1 and d.OutlineTransparency >= 1 then d:Destroy() end end end end
   if h.caster then M.animate(h, h.caster) end
@@ -2606,23 +2665,23 @@ function M.play(h)
   task.delay(2.5080, function() local x = find(h, "Crater"); x.Size = Vector3.new(5.5738, 0.05, 5.7905); TweenService:Create(x, TweenInfo.new(0.267, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {Size = Vector3.new(9.2897, 1.9328, 9.6508)}):Play() end)
   task.delay(2.5080, function() local x = find(h, "Crater"); TweenService:Create(x, TweenInfo.new(0.267, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {CFrame = h.origin and h.origin * CFrame.new(0.0383, 0.4037, -19.9755, -0.8387, 0, -0.5446, 0, 1, 0, 0.5446, 0, -0.8387) or CFrame.new(0.0383, 0.4037, -19.9755, -0.8387, 0, -0.5446, 0, 1, 0, 0.5446, 0, -0.8387)}):Play() end)
   task.delay(2.5080, function() local x = find(h, "Chunk0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5080, function() local x = find(h, "Chunk0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(15.31, 27.51, -11.27); x.AssemblyAngularVelocity = Vector3.new(-3.539, 0.611, 1.032) end)
+  task.delay(2.5080, function() toss(h, "Chunk0", Vector3.new(15.31, 27.51, -11.27), Vector3.new(-3.539, 0.611, 1.032)) end)
   task.delay(2.5080, function() local x = find(h, "Chunk1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5080, function() local x = find(h, "Chunk1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-0.21, 23.45, 18.71); x.AssemblyAngularVelocity = Vector3.new(6.736, 5.200, -2.942) end)
+  task.delay(2.5080, function() toss(h, "Chunk1", Vector3.new(-0.21, 23.45, 18.71), Vector3.new(6.736, 5.200, -2.942)) end)
   task.delay(2.5080, function() local x = find(h, "Chunk2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5080, function() local x = find(h, "Chunk2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-9.9, 24.82, 5.77); x.AssemblyAngularVelocity = Vector3.new(1.440, -6.934, 2.484) end)
+  task.delay(2.5080, function() toss(h, "Chunk2", Vector3.new(-9.9, 24.82, 5.77), Vector3.new(1.440, -6.934, 2.484)) end)
   task.delay(2.5080, function() local x = find(h, "Chunk3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5080, function() local x = find(h, "Chunk3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(18.45, 32.6, -0.02); x.AssemblyAngularVelocity = Vector3.new(-1.868, 1.096, -6.855) end)
+  task.delay(2.5080, function() toss(h, "Chunk3", Vector3.new(18.45, 32.6, -0.02), Vector3.new(-1.868, 1.096, -6.855)) end)
   task.delay(2.5080, function() local x = find(h, "Chunk4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5080, function() local x = find(h, "Chunk4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(10.94, 32.76, 1.77); x.AssemblyAngularVelocity = Vector3.new(5.022, -6.470, 6.225) end)
+  task.delay(2.5080, function() toss(h, "Chunk4", Vector3.new(10.94, 32.76, 1.77), Vector3.new(5.022, -6.470, 6.225)) end)
   task.delay(2.5080, function() local x = find(h, "Chunk5"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5080, function() local x = find(h, "Chunk5"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-5.42, 35.95, 10.13); x.AssemblyAngularVelocity = Vector3.new(-4.726, -6.303, 6.796) end)
+  task.delay(2.5080, function() toss(h, "Chunk5", Vector3.new(-5.42, 35.95, 10.13), Vector3.new(-4.726, -6.303, 6.796)) end)
   task.delay(2.5080, function() local x = find(h, "Chunk6"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5080, function() local x = find(h, "Chunk6"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-0.74, 31.71, -18.37); x.AssemblyAngularVelocity = Vector3.new(6.280, 1.821, 4.021) end)
+  task.delay(2.5080, function() toss(h, "Chunk6", Vector3.new(-0.74, 31.71, -18.37), Vector3.new(6.280, 1.821, 4.021)) end)
   task.delay(2.5080, function() local x = find(h, "Chunk7"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5080, function() local x = find(h, "Chunk7"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-1.29, 24.66, -17.25); x.AssemblyAngularVelocity = Vector3.new(-1.343, -4.936, -1.717) end)
+  task.delay(2.5080, function() toss(h, "Chunk7", Vector3.new(-1.29, 24.66, -17.25), Vector3.new(-1.343, -4.936, -1.717)) end)
   task.delay(2.5080, function() local x = find(h, "Chunk8"); if not x then return end; x.Transparency = 0 end)
-  task.delay(2.5080, function() local x = find(h, "Chunk8"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(17.3, 30.62, 3.98); x.AssemblyAngularVelocity = Vector3.new(3.625, -1.907, 2.855) end)
+  task.delay(2.5080, function() toss(h, "Chunk8", Vector3.new(17.3, 30.62, 3.98), Vector3.new(3.625, -1.907, 2.855)) end)
   task.delay(2.5080, function() local x = find(h, "Ring.A.Ring"); if x then if x:IsA("ParticleEmitter") then x:Emit(1) else for _, d in x:GetDescendants() do if d:IsA("ParticleEmitter") then d:Emit(d:GetAttribute("EmitCount") or 1) end end end end end)
   task.delay(2.5080, function() local x = find(h, "Dome"); if not x then return end; x.Transparency = 0.1 end)
   task.delay(2.5080, function() local x = find(h, "Dome"); TweenService:Create(x, TweenInfo.new(0.652, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, 0, false), {Size = Vector3.new(17, 7.65, 17)}):Play() end)

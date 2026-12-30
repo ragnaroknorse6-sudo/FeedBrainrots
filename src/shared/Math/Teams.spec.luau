@@ -24,8 +24,8 @@ return function(t: any)
 				found[id] = (found[id] or 0) + 1
 			end
 		end
-		for id in Config.Creatures :: any do
-			expect.equal(found[id], 1)
+		for id, def in Config.Creatures :: any do
+			expect.equal(found[id], if def.adminOnly then nil else 1)
 		end
 	end)
 

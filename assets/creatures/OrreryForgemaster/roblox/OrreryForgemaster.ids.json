@@ -1,0 +1,155 @@
+{
+ "Egg": {
+  "color": 104182044165620,
+  "meshes": {
+   "AlarmBells": 90657468132989,
+   "LooseBolt": 102008741314371,
+   "WindingKey": 133419820915892,
+   "Porthole": 134317081679108,
+   "GearBand": 100040201347052,
+   "EggShell": 84639507927986,
+   "BallFeet": 84404052211495
+  },
+  "emissive": 111647342500222
+ },
+ "Baby": {
+  "color": 136773619822088,
+  "meshes": {
+   "Wrench": 75556234678367,
+   "WindingKey": 115771707017724,
+   "OrreryForgemaster_Baby": 92602197730631
+  },
+  "emissive": 122492611943051
+ },
+ "Grown": {
+  "color": 90440834343692,
+  "meshes": {
+   "ForgeHammer": 80489250165237,
+   "Pendulum": 78281372347449,
+   "OrreryForgemaster_Grown": 77121680885109,
+   "Chimney": 93356026334932
+  },
+  "emissive": 131722196793806
+ },
+ "Apex": {
+  "color": 77163207782603,
+  "meshes": {
+   "Pendulum": 98374928815336,
+   "OrreryForgemaster_Apex": 84618255515291,
+   "OrreryHub": 108172498422181,
+   "OrreryRing_Outer": 80996286076680,
+   "ForgeHammer": 86766455730873,
+   "OrreryRing_Inner": 79689992031079,
+   "OrreryRing_Middle": 119657214299798,
+   "MiniPlanet": 100981708750518
+  },
+  "emissive": 99147891993387
+ },
+ "animations": {
+  "Egg": {
+   "Egg_Wobble": 105525749921104,
+   "Egg_Hatch": 83083676067721,
+   "Egg_Idle": 74381994212277
+  },
+  "Baby": {
+   "Idle": 90607224312394,
+   "Ability_Melee": 114854982606653,
+   "Ability_Ultimate": 124409492237808,
+   "Ability_Ranged": 77110618321151,
+   "Run": 101811042899498,
+   "Ability_Free": 126858679008646,
+   "Eat": 96420231172357,
+   "Ability_AoE": 139223059174479,
+   "Happy": 120465781060009,
+   "Walk": 111322628158323
+  },
+  "Grown": {
+   "Idle": 127912076082480,
+   "Ability_Melee": 89532057833833,
+   "Ability_Ultimate": 85791632079504,
+   "Ability_Ranged": 94815267217448,
+   "Run": 107224848492879,
+   "Ability_Free": 123665300358134,
+   "Eat": 80603688028703,
+   "Ability_AoE": 107523694390623,
+   "Happy": 125210056339283,
+   "Walk": 112884628436795
+  },
+  "Apex": {
+   "Idle": 100573778204109,
+   "Ability_Melee": 74613244861814,
+   "Ability_Ultimate": 126368287097747,
+   "Ability_Ranged": 105822327658310,
+   "Run": 80850876601043,
+   "Ability_Free": 120159324326546,
+   "Eat": 109481049746064,
+   "Ability_AoE": 128557452514121,
+   "Happy": 95043984182705,
+   "Walk": 93403941130542
+  }
+ },
+ "testPlace": {
+  "universeId": 10796875620,
+  "placeId": 102956986815866
+ },
+ "effects": {
+  "textures": {
+   "sim:beam_energy__vt": 93610194761139,
+   "sim:beam_paint__vt": 83797660408885,
+   "sim:beam_slash": 116229666966718,
+   "sim:beam_slash__em": 116056431691031,
+   "sim:bolt_2x2": 98763983944608,
+   "sim:crack_glow": 105526261601728,
+   "sim:crack_glow__em": 72149219109275,
+   "sim:fire_cel_4x4": 75840675721420,
+   "sim:flame_tongue": 82394294351566,
+   "sim:glow_falloff": 121543812712995,
+   "sim:glow_falloff__em": 108589104748014,
+   "sim:glow_soft": 105013493016442,
+   "sim:impact_burst_4x4": 89495610321004,
+   "sim:impact_star4_2x2": 81699935814656,
+   "sim:mesh_shock_ring": 72098044941538,
+   "sim:mesh_shock_ring__em": 105240352758291,
+   "sim:of_apex_color": 77163207782603,
+   "sim:of_clang_2x2": 77360798148232,
+   "sim:of_clock_gear": 75557232168345,
+   "sim:of_clock_gear__em": 96735991715847,
+   "sim:of_clock_ring": 78080949859794,
+   "sim:of_clock_ring__em": 92054913582483,
+   "sim:of_egg_color": 104182044165620,
+   "sim:of_wedge": 108734089714225,
+   "sim:ring_paint_4x4": 87323887311960,
+   "sim:smoke_wisp_4x4": 80805176226525,
+   "sim:spark_needle": 117071798163632,
+   "sim:stone_cel": 114206832631854,
+   "sim:stone_cel__em": 137789709156363
+  },
+  "meshes": {
+   "sim:crater_rim": 76783416912035,
+   "sim:dome": 81285737998925,
+   "sim:of_anvil": 135387529003698,
+   "sim:of_band": 133405685958339,
+   "sim:of_bolt": 100144093703430,
+   "sim:of_egg_low": 108058648695547,
+   "sim:of_egg_top": 83231037660431,
+   "sim:of_gear_a": 95108782900400,
+   "sim:of_gear_b": 125671151605973,
+   "sim:of_hammer": 119820222736506,
+   "sim:of_hoop": 111398251858875,
+   "sim:of_plate": 87611668283453,
+   "sim:of_plate_rim": 94290843343674,
+   "sim:of_ring": 99751785237040,
+   "sim:of_swing_0": 111599362415235,
+   "sim:of_swing_1": 77609582810385,
+   "sim:of_swing_2": 97521672198957,
+   "sim:of_swing_3": 119507342540564,
+   "sim:of_swing_4": 107669539594497,
+   "sim:plane": 92946382486097,
+   "sim:rock_0": 81017302167658,
+   "sim:rock_1": 139170106997622,
+   "sim:rock_2": 119042008362791,
+   "sim:rock_3": 113187258310010,
+   "sim:rock_4": 110305093867848
+  }
+ }
+}

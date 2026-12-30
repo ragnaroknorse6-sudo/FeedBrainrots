@@ -1,0 +1,128 @@
+{
+ "Egg": {
+  "color": 112848275069882,
+  "meshes": {
+   "TinyClaw": 89540913244733,
+   "CometBand": 121811146100732,
+   "TopCrystal": 101430515292574,
+   "EggShell": 95228393370240,
+   "SnowNest": 123703757023209
+  },
+  "emissive": 96237890212898
+ },
+ "Baby": {
+  "color": 77133314209362,
+  "meshes": {
+   "Cometclaw_Baby": 131447780234763
+  },
+  "emissive": 124182921975804
+ },
+ "Grown": {
+  "color": 115984639032160,
+  "meshes": {
+   "Cometclaw_Grown": 95298308443741
+  },
+  "emissive": 113188295109975
+ },
+ "Apex": {
+  "color": 139199880333048,
+  "meshes": {
+   "Cometclaw_Apex": 117016499102009
+  },
+  "emissive": 90081023237286
+ },
+ "animations": {
+  "Egg": {
+   "Egg_Wobble": 103833939169132,
+   "Egg_Hatch": 126649568630856,
+   "Egg_Idle": 74678966217685
+  },
+  "Baby": {
+   "Idle": 120876855345980,
+   "Ability_Melee": 99322511742221,
+   "Ability_Ultimate": 83198122764845,
+   "Ability_Ranged": 85362241969080,
+   "Run": 113236815566316,
+   "Ability_Free": 101392632596233,
+   "Eat": 137813871457856,
+   "Ability_AoE": 118760475421204,
+   "Happy": 108193534096851,
+   "Walk": 85951526418867
+  },
+  "Grown": {
+   "Idle": 90408210821236,
+   "Ability_Melee": 111452265543781,
+   "Ability_Ultimate": 129057053813617,
+   "Ability_Ranged": 84776537588748,
+   "Run": 138683024944168,
+   "Ability_Free": 130669312207247,
+   "Eat": 89126305369010,
+   "Ability_AoE": 85411886481458,
+   "Happy": 115626323786375,
+   "Walk": 70388202157386
+  },
+  "Apex": {
+   "Idle": 72089933559525,
+   "Ability_Melee": 83034012874936,
+   "Ability_Ultimate": 80877223673720,
+   "Ability_Ranged": 114020005180823,
+   "Run": 134869735074590,
+   "Ability_Free": 96423565138921,
+   "Eat": 94812054377883,
+   "Ability_AoE": 139840484104227,
+   "Happy": 121602979979945,
+   "Walk": 73457753696711
+  }
+ },
+ "testPlace": {
+  "universeId": 10796875620,
+  "placeId": 102956986815866
+ },
+ "effects": {
+  "textures": {
+   "sim:beam_paint__vt": 83797660408885,
+   "sim:cc_flake": 89584935033414,
+   "sim:cc_frost": 133583129205260,
+   "sim:cc_frost__em": 81195408217563,
+   "sim:cc_ice": 79983998393919,
+   "sim:cc_ice__em": 76080676423976,
+   "sim:cc_sign": 95629458532289,
+   "sim:cc_sign__em": 96788415641261,
+   "sim:cc_splinter_2x2": 134829070042404,
+   "sim:crack_glow": 105526261601728,
+   "sim:crack_glow__em": 72149219109275,
+   "sim:glow_falloff": 121543812712995,
+   "sim:glow_falloff__em": 108589104748014,
+   "sim:glow_soft": 105013493016442,
+   "sim:impact_burst_4x4": 89495610321004,
+   "sim:impact_star4_2x2": 81699935814656,
+   "sim:mesh_shock_ring": 72098044941538,
+   "sim:mesh_shock_ring__em": 105240352758291,
+   "sim:ring_paint_4x4": 87323887311960,
+   "sim:smoke_cel_4x4": 84668321704620,
+   "sim:smoke_wisp_4x4": 80805176226525,
+   "sim:spark_needle": 117071798163632,
+   "sim:stone_cel": 114206832631854,
+   "sim:stone_cel__em": 137789709156363
+  },
+  "meshes": {
+   "sim:cc_block": 115951210529645,
+   "sim:cc_chunk_0": 103525111084409,
+   "sim:cc_chunk_1": 132358881236447,
+   "sim:cc_chunk_2": 99925844529715,
+   "sim:cc_comet": 77799310608333,
+   "sim:cc_crown_0": 111977972752503,
+   "sim:cc_crown_1": 88982194425504,
+   "sim:cc_spear": 72767427878111,
+   "sim:cc_spike_0": 103646316112244,
+   "sim:cc_spike_1": 108107284097126,
+   "sim:cc_spike_2": 114567686975193,
+   "sim:cc_spike_3": 106758807631441,
+   "sim:cc_wall_0": 100834129720137,
+   "sim:cc_wall_1": 86574777948097,
+   "sim:crater_rim": 76783416912035,
+   "sim:dome": 81285737998925,
+   "sim:plane": 92946382486097
+  }
+ }
+}

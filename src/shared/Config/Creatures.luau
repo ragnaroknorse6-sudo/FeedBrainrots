@@ -1,5 +1,5 @@
 --!strict
--- The 15 starter creatures (design doc 2.1). Each price and baseIncome sits
+-- The 15 starter creatures (design doc 2.1), then the admin-only ones. Each price and baseIncome sits
 -- inside its rarity's range in Config.Rarities. modelName is the model in
 -- ServerStorage.Creatures (saved as assets/creatures/<modelName>.rbxm,
 -- made in step 2.2); creatures without one use a placeholder block.
@@ -186,6 +186,91 @@ local Creatures: { [string]: CreatureDef } = {
 		modelName = "CroissantinoReale",
 		favouriteFood = "GoldenBurger",
 		element = "Metal",
+	},
+
+	-- Admin only: made, but not out in the game. Given from the admin panel. No
+	-- price, so they can't be sold. To release one, take adminOnly off, give it a
+	-- price and put it in a team (Config.Teams). PLACEHOLDER numbers; the last five
+	-- also have placeholder rarities, elements and foods.
+	LunarDrakino = {
+		id = "LunarDrakino",
+		displayName = "Lunar Drakino",
+		rarity = "Legendary",
+		baseIncome = 100_000,
+		modelName = "LunarDrakino",
+		favouriteFood = "GoldenBurger",
+		element = "Cosmic",
+		adminOnly = true,
+	},
+	OrreryForgemaster = {
+		id = "OrreryForgemaster",
+		displayName = "Orrery Forgemaster",
+		rarity = "Rare",
+		baseIncome = 500,
+		modelName = "OrreryForgemaster",
+		favouriteFood = "HotSauce",
+		element = "Metal",
+		adminOnly = true,
+	},
+	CathedralDragon = {
+		id = "CathedralDragon",
+		displayName = "Cathedral Dragon",
+		rarity = "Legendary",
+		baseIncome = 100_000,
+		modelName = "CathedralDragon",
+		favouriteFood = "GoldenBurger",
+		element = "Light",
+		adminOnly = true,
+	},
+	DemonBeast = {
+		id = "DemonBeast",
+		displayName = "Demon Beast",
+		rarity = "Epic",
+		baseIncome = 6_000,
+		modelName = "DemonBeast",
+		favouriteFood = "HotSauce",
+		element = "Shadow",
+		adminOnly = true,
+		-- From the materials in DemonBeast.fbx.
+		colours = {
+			DemonBeast_Body = { color = Color3.fromRGB(37, 34, 42) },
+			DemonBeast_Glow = {
+				color = Color3.fromRGB(255, 178, 79),
+				material = Enum.Material.Neon,
+			},
+			DemonBeast_Horns = { color = Color3.fromRGB(70, 66, 70) },
+			DemonBeast_Wings = { color = Color3.fromRGB(29, 25, 32) },
+		},
+	},
+	IPadKid = {
+		id = "IPadKid",
+		displayName = "iPad Kid",
+		rarity = "Common",
+		baseIncome = 3,
+		modelName = "IPadKid",
+		favouriteFood = "IceCream",
+		element = "Electric",
+		adminOnly = true,
+	},
+	PastelPlanet = {
+		id = "PastelPlanet",
+		displayName = "Pastel Planet",
+		rarity = "Rare",
+		baseIncome = 500,
+		modelName = "PastelPlanet",
+		favouriteFood = "IceCream",
+		element = "Cosmic",
+		adminOnly = true,
+	},
+	PizzaChef = {
+		id = "PizzaChef",
+		displayName = "Pizza Chef",
+		rarity = "Uncommon",
+		baseIncome = 30,
+		modelName = "PizzaChef",
+		favouriteFood = "Taco",
+		element = "Fire",
+		adminOnly = true,
 	},
 }
 

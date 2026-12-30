@@ -10,11 +10,11 @@ type Discovered = { [string]: { [string]: boolean } }
 
 local Index = {}
 
--- The creature ids of a rarity, weakest income first.
+-- The creature ids of a rarity, weakest income first, without the admin ones.
 function Index.idsOf(creatures: Creatures, rarity: string): { string }
 	local ids: { string } = {}
 	for id, def in creatures do
-		if def.rarity == rarity then
+		if def.rarity == rarity and not def.adminOnly then
 			table.insert(ids, id)
 		end
 	end

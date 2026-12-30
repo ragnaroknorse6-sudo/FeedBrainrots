@@ -2455,6 +2455,65 @@ local function overlay(h, o)
   end)
 end
 
+-- Thrown debris without the physics engine: gravity, bounces on the effect's floor, then a settle onto the flattest side.
+-- 20-40 loose parts that start inside each other cost Roblox's solver 150-200 ms, so nothing is ever unanchored.
+local function toss(h, name, vel, spin)
+  local x = find(h, name)
+  if not x then return end
+  local o = h.origin or CFrame.new()
+  local list = h.tossed
+  if not list then
+    list = {}
+    h.tossed = list
+    local parts, cfs = {}, {}
+    local c
+    c = RunService.Heartbeat:Connect(function(dt)
+      if not h.folder.Parent then c:Disconnect() return end
+      dt = math.min(dt, 0.05)
+      table.clear(parts)
+      table.clear(cfs)
+      for i = #list, 1, -1 do
+        local q = list[i]
+        local p, cf = q.part, q.cf
+        local pos, rot = cf.Position, cf.Rotation
+        if q.lie then
+          q.lie = math.min(q.lie + dt / 0.22, 1)
+          rot = q.from:Lerp(q.to, 1 - (1 - q.lie) ^ 2)
+        else
+          q.v -= Vector3.new(0, 196.2 * dt, 0)
+          pos += q.v * dt
+          local w = q.w.Magnitude
+          if w > 1e-3 then rot = CFrame.fromAxisAngle(q.w / w, w * dt) * rot end
+        end
+        local r, u, b, s = rot.RightVector, rot.UpVector, rot.LookVector, p.Size
+        local floor = o.Y + (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(b.Y) * s.Z) / 2
+        if q.lie then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+        elseif pos.Y < floor and q.v.Y < 0 then
+          pos = Vector3.new(pos.X, floor, pos.Z)
+          q.v = Vector3.new(q.v.X * 0.55, -q.v.Y * 0.3, q.v.Z * 0.55)
+          q.w *= 0.5
+          if q.v.Y < 6 then
+            -- turn the thinnest axis to straight up or down, whichever is nearer
+            local a = if s.Y <= s.X and s.Y <= s.Z then u elseif s.X <= s.Z then r else b
+            local up = if a.Y >= 0 then Vector3.yAxis else -Vector3.yAxis
+            local k = a:Cross(up)
+            q.from = rot
+            q.to = if k.Magnitude > 1e-3 then CFrame.fromAxisAngle(k.Unit, math.acos(math.clamp(a:Dot(up), -1, 1))) * rot else rot
+            q.lie = 0
+          end
+        end
+        q.cf = CFrame.new(pos) * rot
+        table.insert(parts, p)
+        table.insert(cfs, q.cf)
+        if q.lie == 1 then table.remove(list, i) end
+      end
+      if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+    end)
+  end
+  table.insert(list, {part = x, cf = x.CFrame, v = o:VectorToWorldSpace(vel), w = o:VectorToWorldSpace(spin)})
+end
+
 function M.play(h)
   do local UIS = game:GetService("UserInputService"); if UIS.TouchEnabled and not UIS.KeyboardEnabled then for _, d in h.folder:GetDescendants() do if d:IsA("Highlight") and d.Parent and d.Parent:IsA("BasePart") and d.Parent.Material == Enum.Material.Glass and d.FillTransparency >= 1 and d.OutlineTransparency >= 1 then d:Destroy() end end end end
   if h.caster then M.animate(h, h.caster) end
@@ -2522,41 +2581,41 @@ function M.play(h)
   task.delay(1.2800, function() local x = find(h, "Crater"); x.Size = Vector3.new(8.9666, 0.05, 9.3151); TweenService:Create(x, TweenInfo.new(0.243, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {Size = Vector3.new(14.9443, 3.1092, 15.5252)}):Play() end)
   task.delay(1.2800, function() local x = find(h, "Crater"); TweenService:Create(x, TweenInfo.new(0.243, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false), {CFrame = h.origin and h.origin * CFrame.new(0.0616, 0.6494, 0.0394, -0.8387, 0, -0.5446, 0, 1, 0, 0.5446, 0, -0.8387) or CFrame.new(0.0616, 0.6494, 0.0394, -0.8387, 0, -0.5446, 0, 1, 0, 0.5446, 0, -0.8387)}):Play() end)
   task.delay(1.2800, function() local x = find(h, "Chunk0"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk0"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-6.99, 41.89, -15.78); x.AssemblyAngularVelocity = Vector3.new(4.564, -5.253, -3.864) end)
+  task.delay(1.2800, function() toss(h, "Chunk0", Vector3.new(-6.99, 41.89, -15.78), Vector3.new(4.564, -5.253, -3.864)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk1"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk1"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-28.64, 46.28, -11.03); x.AssemblyAngularVelocity = Vector3.new(1.940, -1.782, 0.667) end)
+  task.delay(1.2800, function() toss(h, "Chunk1", Vector3.new(-28.64, 46.28, -11.03), Vector3.new(1.940, -1.782, 0.667)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk2"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk2"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(19.36, 44.71, -6.42); x.AssemblyAngularVelocity = Vector3.new(5.238, 3.204, -2.961) end)
+  task.delay(1.2800, function() toss(h, "Chunk2", Vector3.new(19.36, 44.71, -6.42), Vector3.new(5.238, 3.204, -2.961)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk3"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk3"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(15.26, 46.64, 15.35); x.AssemblyAngularVelocity = Vector3.new(1.116, -0.611, 4.747) end)
+  task.delay(1.2800, function() toss(h, "Chunk3", Vector3.new(15.26, 46.64, 15.35), Vector3.new(1.116, -0.611, 4.747)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk4"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk4"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(14.31, 34.71, -8.03); x.AssemblyAngularVelocity = Vector3.new(-5.346, -6.158, 3.745) end)
+  task.delay(1.2800, function() toss(h, "Chunk4", Vector3.new(14.31, 34.71, -8.03), Vector3.new(-5.346, -6.158, 3.745)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk5"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk5"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-23.1, 54.76, -4.17); x.AssemblyAngularVelocity = Vector3.new(6.391, -4.874, -4.521) end)
+  task.delay(1.2800, function() toss(h, "Chunk5", Vector3.new(-23.1, 54.76, -4.17), Vector3.new(6.391, -4.874, -4.521)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk6"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk6"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(23.53, 48.93, -9.23); x.AssemblyAngularVelocity = Vector3.new(-6.227, 5.579, 3.909) end)
+  task.delay(1.2800, function() toss(h, "Chunk6", Vector3.new(23.53, 48.93, -9.23), Vector3.new(-6.227, 5.579, 3.909)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk7"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk7"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-14.31, 34.24, -9.09); x.AssemblyAngularVelocity = Vector3.new(-5.565, -1.904, -6.625) end)
+  task.delay(1.2800, function() toss(h, "Chunk7", Vector3.new(-14.31, 34.24, -9.09), Vector3.new(-5.565, -1.904, -6.625)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk8"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk8"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-1.78, 39.59, -17.46); x.AssemblyAngularVelocity = Vector3.new(-3.285, 4.592, -4.727) end)
+  task.delay(1.2800, function() toss(h, "Chunk8", Vector3.new(-1.78, 39.59, -17.46), Vector3.new(-3.285, 4.592, -4.727)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk9"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk9"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-22.55, 51.61, -1.58); x.AssemblyAngularVelocity = Vector3.new(0.455, 3.896, -2.378) end)
+  task.delay(1.2800, function() toss(h, "Chunk9", Vector3.new(-22.55, 51.61, -1.58), Vector3.new(0.455, 3.896, -2.378)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk10"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk10"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(-2.99, 37.26, 16.23); x.AssemblyAngularVelocity = Vector3.new(2.688, 6.374, -0.737) end)
+  task.delay(1.2800, function() toss(h, "Chunk10", Vector3.new(-2.99, 37.26, 16.23), Vector3.new(2.688, 6.374, -0.737)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk11"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk11"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(20.76, 52.39, 13.25); x.AssemblyAngularVelocity = Vector3.new(-5.798, 2.242, 5.722) end)
+  task.delay(1.2800, function() toss(h, "Chunk11", Vector3.new(20.76, 52.39, 13.25), Vector3.new(-5.798, 2.242, 5.722)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk12"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk12"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(9.53, 33.56, 27.44); x.AssemblyAngularVelocity = Vector3.new(-4.871, 5.653, 4.280) end)
+  task.delay(1.2800, function() toss(h, "Chunk12", Vector3.new(9.53, 33.56, 27.44), Vector3.new(-4.871, 5.653, 4.280)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk13"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk13"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(5.45, 54.41, -32.35); x.AssemblyAngularVelocity = Vector3.new(4.554, -4.035, -3.465) end)
+  task.delay(1.2800, function() toss(h, "Chunk13", Vector3.new(5.45, 54.41, -32.35), Vector3.new(4.554, -4.035, -3.465)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk14"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk14"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(13.34, 44.05, 19.44); x.AssemblyAngularVelocity = Vector3.new(0.444, 0.328, -6.720) end)
+  task.delay(1.2800, function() toss(h, "Chunk14", Vector3.new(13.34, 44.05, 19.44), Vector3.new(0.444, 0.328, -6.720)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk15"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk15"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(10.28, 45.69, -28.31); x.AssemblyAngularVelocity = Vector3.new(-3.512, -3.115, 3.801) end)
+  task.delay(1.2800, function() toss(h, "Chunk15", Vector3.new(10.28, 45.69, -28.31), Vector3.new(-3.512, -3.115, 3.801)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk16"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk16"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(5.11, 49.58, -24.07); x.AssemblyAngularVelocity = Vector3.new(5.257, 6.174, -3.357) end)
+  task.delay(1.2800, function() toss(h, "Chunk16", Vector3.new(5.11, 49.58, -24.07), Vector3.new(5.257, 6.174, -3.357)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk17"); if not x then return end; x.Transparency = 0 end)
-  task.delay(1.2800, function() local x = find(h, "Chunk17"); x.Anchored = false; x.CanCollide = true; x.AssemblyLinearVelocity = Vector3.new(31.42, 50.05, 6.8); x.AssemblyAngularVelocity = Vector3.new(2.238, -4.985, 5.345) end)
+  task.delay(1.2800, function() toss(h, "Chunk17", Vector3.new(31.42, 50.05, 6.8), Vector3.new(2.238, -4.985, 5.345)) end)
   task.delay(1.2800, function() local x = find(h, "Chunk0.Tail"); if not x then return end; x.Rate = 25.6 end)
   task.delay(1.2800, function() local x = find(h, "Chunk0.Tail"); if not x then return end; x.Enabled = true task.delay(1.2325, function() local x = find(h, "Chunk0.Tail"); if not x then return end; x.Enabled = false end) end)
   task.delay(1.2800, function() local x = find(h, "Chunk2.Tail"); if not x then return end; x.Rate = 25.6 end)

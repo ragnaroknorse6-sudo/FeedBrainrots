@@ -9,7 +9,7 @@ local Star = {}
 
 local pool: { string } = {}
 for id, def in Config.Creatures :: any do
-	if STAR.Rarities[def.rarity] then
+	if STAR.Rarities[def.rarity] and not def.adminOnly then
 		table.insert(pool, id)
 	end
 end

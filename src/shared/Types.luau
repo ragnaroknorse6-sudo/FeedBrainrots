@@ -507,6 +507,9 @@ export type CreatureDef = {
 	-- bubble or random reward holds it.
 	availableFrom: string?,
 	availableTo: string?, -- the first day it is gone
+	-- Given only by an admin: never in bubbles, rewards, the Index or the Creature
+	-- of the Hour.
+	adminOnly: boolean?,
 }
 
 -- One look from the bubble skin pool (Config.BubbleSkins).

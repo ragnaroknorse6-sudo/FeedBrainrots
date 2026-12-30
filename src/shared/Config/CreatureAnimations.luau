@@ -7,6 +7,32 @@ local Types = require(script.Parent.Parent.Types)
 
 type AnimationSet = Types.AnimationSet
 
+-- The five base clips of a Lunar Drakino stage.
+local function drakino(ids: { [string]: string }): AnimationSet
+	local function clip(name: string, looped: boolean, priority: Enum.AnimationPriority)
+		return { animationId = ids[name], looped = looped, priority = priority, speed = 1 }
+	end
+	return {
+		clips = {
+			Idle = clip("Idle", true, Enum.AnimationPriority.Idle),
+			Walk = clip("Walk", true, Enum.AnimationPriority.Movement),
+			Run = clip("Run", true, Enum.AnimationPriority.Movement),
+			Eat = clip("Eat", false, Enum.AnimationPriority.Action),
+			Happy = clip("Happy", false, Enum.AnimationPriority.Action),
+		},
+		states = {
+			idle = { "Idle" },
+			walk = { "Walk" },
+			spawned = { "Happy" },
+			bought = { "Happy", "Walk" },
+			fed = { "Eat", "Happy" },
+			stolen = { "Run" },
+		},
+		orbs = {},
+		burstClips = {},
+	}
+end
+
 local Sets: { [string]: AnimationSet } = {
 	SunMoonKing = {
 		-- Published from assets/creatures/SunMoonKing/anim; paste a new id to replace one.
@@ -86,6 +112,29 @@ local Sets: { [string]: AnimationSet } = {
 		},
 		burstClips = { Happy = true },
 	},
+	-- One set per growth stage: each stage has its own skeleton size. Ids from
+	-- assets/creatures/LunarDrakino/roblox/LunarDrakino.ids.json.
+	LunarDrakino_Baby = drakino({
+		Idle = "rbxassetid://126846150079130",
+		Walk = "rbxassetid://98619307211478",
+		Run = "rbxassetid://118582901781144",
+		Eat = "rbxassetid://97104620653308",
+		Happy = "rbxassetid://125639016777438",
+	}),
+	LunarDrakino_Grown = drakino({
+		Idle = "rbxassetid://70616367388208",
+		Walk = "rbxassetid://95196897431509",
+		Run = "rbxassetid://83307158690228",
+		Eat = "rbxassetid://85163820308240",
+		Happy = "rbxassetid://119718638055250",
+	}),
+	LunarDrakino_Apex = drakino({
+		Idle = "rbxassetid://88773733181352",
+		Walk = "rbxassetid://88815826655437",
+		Run = "rbxassetid://81745070678734",
+		Eat = "rbxassetid://89287746553774",
+		Happy = "rbxassetid://106672947405788",
+	}),
 }
 
 return {
