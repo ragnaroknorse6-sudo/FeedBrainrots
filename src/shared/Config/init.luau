@@ -96,6 +96,7 @@ local Config = {
 	Offline = require(script.Offline),
 	Spin = require(script.Spin),
 	Gifts = require(script.Gifts),
+	FriendGifts = require(script.FriendGifts),
 	Quests = require(script.Quests),
 	Index = require(script.Index),
 	CreatureCard = require(script.CreatureCard),

@@ -54,6 +54,7 @@ return {
 		Ranks = "Orange",
 		Arena = "Red",
 		Social = "Green",
+		FriendGift = "Purple",
 		Settings = "Teal",
 		WelcomeBack = "Teal",
 	} :: { [string]: string },

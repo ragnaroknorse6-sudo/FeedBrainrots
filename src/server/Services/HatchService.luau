@@ -139,6 +139,22 @@ function HatchService.addCapsule(player: Player, contents: Contents, quiet: bool
 	return true
 end
 
+-- Moves an unopened capsule to another player's bag. False, changing nothing, if
+-- it isn't theirs or the other bag is full.
+function HatchService.giveCapsule(from: Player, to: Player, uid: string): boolean
+	local record = DataService.findCapsule(from, uid)
+	if record == nil or from == to or not DataService.addCapsule(to, record) then
+		return false
+	end
+	DataService.removeCapsule(from, uid)
+	if equipped[from] == uid then
+		HatchService.unequip(from)
+	end
+	StateService.markDirty(from, "capsules")
+	StateService.markDirty(to, "capsules")
+	return true
+end
+
 -- Eggs ------------------------------------------------------------------------
 
 local function eggModel(egg: Types.EggRecord): Model

@@ -14,6 +14,7 @@ local Menu = require(script.Parent.Parent.UI.Menu)
 local Style = require(Components.Style)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local FriendGiftController = require(script.Parent.FriendGiftController)
 local UpdateLogController = require(script.Parent.UpdateLogController)
 
 local SOCIAL = Config.Social
@@ -81,6 +82,14 @@ local function build()
 	local rows: { { text: string, color: string, click: () -> () } } = {
 		{ text = LOOK.InviteText, color = "Green", click = invite },
 		{
+			text = Config.FriendGifts.Panel.OpenText,
+			color = "Purple",
+			click = function()
+				panel:Close()
+				FriendGiftController.open()
+			end,
+		},
+		{
 			text = LOOK.NewsText,
 			color = "Yellow",
 			click = function()
@@ -90,8 +99,8 @@ local function build()
 		},
 	}
 	if SOCIAL.Group.Id > 0 then
-		table.insert(rows, 2, { text = LOOK.JoinText, color = "Blue", click = join })
-		table.insert(rows, 3, {
+		table.insert(rows, 3, { text = LOOK.JoinText, color = "Blue", click = join })
+		table.insert(rows, 4, {
 			text = LOOK.ClaimText,
 			color = "Orange",
 			click = function()

@@ -233,3 +233,10 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 - [ ] Orrery animations for food reactions, status effects and the three evolutions (sections 4 and 6)
 - [ ] Try the Apex on a phone
 - [ ] Small paint flaws: Grown's teal stripe makes a V where the front and side pictures disagree; faint smudge under Baby's key
+
+## Friend gifts (2026-12-31)
+Friends > Give a gift: creatures, capsules, food, Sky Bow, trails, skins and jetpacks to a Roblox
+friend in the same server (`FriendGiftService`, `Config.FriendGifts`). Not published or committed.
+- [ ] Try with two real accounts that are friends (the friend and policy checks are off in Studio)
+- [ ] Try the window on a phone, and tap through it from the Friends window by hand
+- [x] A creature can't go back, by gift or steal, to someone who had it before their latest rebirth (`pastOwners`, `FriendGift.mayOwn`)

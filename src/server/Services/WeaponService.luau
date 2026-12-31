@@ -300,6 +300,27 @@ local function wearOwned(player: Player, character: Model)
 	end
 end
 
+-- A weapon was given away: out of the hands, the backpack and off the back.
+local function removeWeapon(player: Player, id: string)
+	local item = Config.Catalog[id]
+	if item == nil or item.category ~= "Weapon" then
+		return
+	end
+	local places: { Instance? } = { player:FindFirstChildOfClass("Backpack"), player.Character }
+	for _, place in places do
+		if place == nil then
+			continue
+		end
+		for _, child in place:GetChildren() do
+			local worn = child.Name == EQUIP.WornPrefix .. id
+				or (id == BOW_ID and child.Name == QUIVER.WornName)
+			if worn or weaponIdOf(child) == id then
+				child:Destroy()
+			end
+		end
+	end
+end
+
 local function heldBow(player: Player): Tool?
 	local character = player.Character
 	local tool = if character then character:FindFirstChildOfClass("Tool") else nil
@@ -601,6 +622,7 @@ function WeaponService.init()
 			wearOwned(player, player.Character)
 		end
 	end)
+	DataService.ItemRemoved:Connect(removeWeapon)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		local trove = troves[player]
 		troves[player] = nil

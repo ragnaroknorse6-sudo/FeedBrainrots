@@ -58,6 +58,8 @@ DataService.CashChanged = Signal.new() :: Signal.Signal<Player, number>
 DataService.GemsChanged = Signal.new() :: Signal.Signal<Player, number>
 -- Fires when the player gains a catalog item, with its id.
 DataService.ItemGranted = Signal.new() :: Signal.Signal<Player, string>
+-- Fires when the player gave a catalog item away, with its id.
+DataService.ItemRemoved = Signal.new() :: Signal.Signal<Player, string>
 -- Fires when a creature or mutation is found for the first time (4.4).
 DataService.Discovered = Signal.new() :: Signal.Signal<Player>
 -- Fires after a temporary boost is added.
@@ -1146,14 +1148,16 @@ function DataService.addFood(
 	return added
 end
 
--- Uses one of a food. False if the player has none.
-function DataService.takeFood(player: Player, foodId: string): boolean
+-- Uses `count` (1 if left out) of a food. False, changing nothing, if the
+-- player has fewer.
+function DataService.takeFood(player: Player, foodId: string, count: number?): boolean
 	local data = DataService.getData(player)
 	local have = if data then data.foods[foodId] or 0 else 0
-	if data == nil or have < 1 then
+	local taken = count or 1
+	if data == nil or not isValidAmount(taken) or have < taken then
 		return false
 	end
-	data.foods[foodId] = have - 1
+	data.foods[foodId] = have - taken
 	return true
 end
 
@@ -1467,6 +1471,37 @@ function DataService.grantItem(player: Player, id: string): boolean
 	data.owned[id] = true
 	DataService.ItemGranted:Fire(player, id)
 	return true
+end
+
+-- Moves a catalog item to another player and takes it off its old owner. False,
+-- changing nothing, if either isn't loaded, `from` doesn't own it, `to` already
+-- does, or it is free. The caller checks that this item may be given.
+function DataService.moveItem(from: Player, to: Player, id: string): boolean
+	local data = DataService.getData(from)
+	if from == to or data == nil or data.owned[id] ~= true or not DataService.isLoaded(to) then
+		return false
+	end
+	if DataService.owns(to, id) then
+		return false
+	end
+	data.owned[id] = nil
+	local none = Config.Cosmetics.None
+	if data.weapon == id then
+		data.weapon = Config.Weapons.Default
+	end
+	if data.cosmetics.trail == id then
+		DataService.setCosmetic(from, Config.Cosmetics.TrailSlot, none)
+	end
+	if data.cosmetics.jetpack == id then
+		data.cosmetics.jetpack = nil -- the best one left, not none
+		DataService.CosmeticChanged:Fire(from, Config.Jetpack.EquipSlot, none)
+	end
+	local item = Config.Catalog[id]
+	if item.weapon and data.cosmetics.skins[item.weapon] == id then
+		DataService.setCosmetic(from, item.weapon, none)
+	end
+	DataService.ItemRemoved:Fire(from, id)
+	return DataService.grantItem(to, id)
 end
 
 -- Saves the weapon in hand. Ignores anything the player doesn't own.
