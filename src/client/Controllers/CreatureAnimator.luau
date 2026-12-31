@@ -28,6 +28,8 @@ type Actor = {
 	stopped: RBXScriptConnection?, -- waiting for a one-shot clip to end
 	state: string,
 	stamp: number,
+	move: AnimationTrack?, -- a one-off on top of the state (perform)
+	moveId: number,
 }
 
 local CreatureAnimator = {}
@@ -54,10 +56,12 @@ local function getAnimator(model: Model, trove: Trove.Trove): Animator
 	return animator :: Animator
 end
 
-local function loadTracks(actor: Actor)
+-- `fight`: the arena's clips, which a creature at home never needs.
+local function loadTracks(actor: Actor, fight: boolean)
 	local animator = getAnimator(actor.model, actor.trove)
 	for name, clip in actor.set.clips do
-		if clip.animationId == ANIMATIONS.MissingId then
+		local isFight = string.sub(name, 1, #ANIMATIONS.FightPrefix) == ANIMATIONS.FightPrefix
+		if clip.animationId == ANIMATIONS.MissingId or isFight ~= fight or actor.tracks[name] then
 			continue
 		end
 		local animation = Instance.new("Animation")
@@ -198,9 +202,11 @@ local function add(instance: Instance)
 		stopped = nil,
 		state = "",
 		stamp = -1,
+		move = nil,
+		moveId = 0,
 	}
 	actors[instance] = actor
-	loadTracks(actor)
+	loadTracks(actor, false)
 
 	trove:Connect(instance:GetAttributeChangedSignal(ANIMATIONS.StateAttribute), function()
 		refresh(actor)
@@ -212,6 +218,72 @@ local function add(instance: Instance)
 
 	if heartbeat == nil then
 		heartbeat = RunService.Heartbeat:Connect(step)
+	end
+end
+
+-- Loads a creature's arena clips ahead of its first move.
+function CreatureAnimator.prepareFight(model: Model)
+	local actor = actors[model]
+	if actor then
+		loadTracks(actor, true)
+	end
+end
+
+local function performFrom(
+	actor: Actor,
+	id: number,
+	names: { string },
+	index: number,
+	onClip: ((name: string) -> ())?
+)
+	local name = names[index]
+	local track = if name then actor.tracks[name] else nil
+	actor.move = track
+	if track == nil then
+		return
+	end
+	if onClip then
+		onClip(name)
+	end
+	track:Play(ANIMATIONS.FadeTime, 1, actor.set.clips[name].speed)
+	track.Stopped:Once(function()
+		if actor.moveId == id then
+			performFrom(actor, id, names, index + 1, onClip)
+		end
+	end)
+end
+
+-- Plays one-shot clips over whatever the creature is doing. Without `restart`, a
+-- creature already performing is left alone. Clips it doesn't have end the row.
+function CreatureAnimator.perform(
+	model: Model,
+	names: { string },
+	restart: boolean,
+	onClip: ((name: string) -> ())?
+): AnimationTrack?
+	local actor = actors[model]
+	if actor == nil or (actor.move and not restart) then
+		return nil
+	end
+	actor.moveId += 1
+	if actor.move then
+		actor.move:Stop(ANIMATIONS.FadeTime)
+	end
+	performFrom(actor, actor.moveId, names, 1, onClip)
+	return actor.move
+end
+
+-- An arena move whose blow, `blow` seconds into the clip, falls in `hitIn` seconds.
+function CreatureAnimator.strike(model: Model, clip: string, blow: number, hitIn: number)
+	CreatureAnimator.prepareFight(model)
+	local track = CreatureAnimator.perform(model, { ANIMATIONS.FightPrefix .. clip }, true)
+	if track and blow > 0 and hitIn > 0 then
+		track:AdjustSpeed(blow / hitIn)
+		task.delay(hitIn, function()
+			if track.IsPlaying then
+				track:AdjustSpeed(1)
+			end
+		end)
 	end
 end
 

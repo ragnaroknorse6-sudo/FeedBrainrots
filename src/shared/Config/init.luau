@@ -115,6 +115,7 @@ local Config = {
 	Bubbles = require(script.Bubbles),
 	BubbleSkins = require(script.BubbleSkins),
 	CreatureAnimations = require(script.CreatureAnimations),
+	CreatureFx = require(script.CreatureFx),
 	World = require(script.World),
 	Drop = require(script.Drop),
 	Plot = require(script.Plot),

@@ -513,7 +513,9 @@ end
 
 local function startStrike(self: Battle, now: number)
 	self.striking = true
-	self.phaseUntil = now + ULTIMATE.StrikeSeconds
+	-- A creature with its own ultimate effect takes as long as that effect.
+	local fx = Config.CreatureFx.Creatures[self:fighter(self.attacker :: SideId).creatureId]
+	self.phaseUntil = now + (if fx then fx.strikeSeconds else ULTIMATE.StrikeSeconds)
 	tell(self, {
 		kind = "Strike",
 		side = COLOURS[self.attacker :: SideId],
@@ -797,6 +799,7 @@ local function useAbility(self: Battle, sideId: SideId, index: number, now: numb
 		side = COLOURS[sideId],
 		at = hit.at + self.offset,
 		clip = power.clip,
+		power = id,
 		trick = trick,
 		element = Duel.elementOf(power, fighter.element),
 		amount = power.power,

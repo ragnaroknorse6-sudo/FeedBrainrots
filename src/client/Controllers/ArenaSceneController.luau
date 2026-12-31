@@ -3,8 +3,8 @@
 -- falling, hits with damage numbers, ultimates, and for the two fighters the
 -- camera behind their creature. The server only says what happened (DuelScene).
 --
--- The effects are placeholders made of simple parts until the real ability art
--- is in. Creatures are moved here only; the server's models stand still.
+-- Painted creatures play their own clips and effects (CreatureFx); for the others
+-- the effects are placeholders made of simple parts. Creatures are moved here only; the server's models stand still.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -16,8 +16,11 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CreatureAnimator = require(script.Parent.CreatureAnimator)
+local CreatureFx = require(script.Parent.Parent.Creatures.CreatureFx)
 local UiSound = require(script.Parent.Parent.UI.UiSound)
 
+local FX = Config.CreatureFx
 local UI = Config.ArenaUi
 local LOOK = UI.Scene
 local CAMERA = UI.Camera
@@ -37,6 +40,13 @@ type Actor = {
 	leapFrom: number,
 	leapAt: number,
 	leapFull: boolean, -- all the way to the foe
+	leapGap: number, -- studs left between them
+	leapTravel: number?, -- with its own effect: share of the windup, from the start
+	leapHold: number, -- seconds it stays there after the hit
+	reached: number, -- studs ahead of its place right now
+	carry: number, -- and when the last move began
+	floor: number, -- height of the ground under it
+	fxHitAt: number, -- when an effect of the foe's lands on it
 	stepAt: number,
 	stepDir: number,
 	hitAt: number,
@@ -75,6 +85,13 @@ local function newActor(): Actor
 		leapFrom = 0,
 		leapAt = 0,
 		leapFull = false,
+		leapGap = LOOK.LungeGap,
+		leapTravel = nil,
+		leapHold = 0,
+		reached = 0,
+		carry = 0,
+		floor = 0,
+		fxHitAt = 0,
 		stepAt = 0,
 		stepDir = 1,
 		hitAt = 0,
@@ -247,6 +264,9 @@ local function track(scene: Scene, side: Types.DuelSide, now: number)
 		actor.shownAt = now
 		actor.downAt = nil
 		actor.leapAt = 0
+		actor.carry, actor.reached = 0, 0
+		actor.floor = actor.base.Position.Y - CreatureFx.footHeight(found)
+		CreatureAnimator.prepareFight(found)
 	else
 		actor.model = nil
 	end
@@ -283,23 +303,35 @@ local function pose(scene: Scene, side: Types.DuelSide, now: number, dt: number)
 	end
 
 	-- Winding up, it leans back; then it leaps and lands as the hit does.
-	if now < actor.leapAt + LOOK.LungeBack then
+	local lean = 0
+	if now < actor.leapAt + actor.leapHold + LOOK.LungeBack then
 		local gap = (scene.actors[OTHER[side]].base.Position - actor.base.Position).Magnitude
 			- LOOK.Near * 2 * actor.near
-			- LOOK.LungeGap
+			- actor.leapGap
 		local reach = if actor.leapFull then math.max(gap, 0) else LOOK.PullBack
 		local leapStart = actor.leapAt - (actor.leapAt - actor.leapFrom) * LOOK.LungeShare
-		if now < leapStart then
+		local travel = actor.leapTravel
+		if travel and now < actor.leapAt + actor.leapHold then
+			-- There early, so its own move and effect play in front of the foe.
+			local way = math.max((actor.leapAt - actor.leapFrom) * travel, 0.05)
+			local share = math.clamp((now - actor.leapFrom) / way, 0, 1)
+			lean = reach * share * share * (3 - 2 * share)
+			offset += UP * LOOK.LungeHop * math.sin(math.pi * share)
+		elseif now < leapStart then
 			local share = math.clamp((now - actor.leapFrom) / (leapStart - actor.leapFrom), 0, 1)
-			offset -= ahead * LOOK.PullBack * share
+			lean = -LOOK.PullBack * share
 		elseif now < actor.leapAt then
 			local share = (now - leapStart) / (actor.leapAt - leapStart)
-			offset += ahead * (reach * share - LOOK.PullBack * (1 - share))
+			lean = reach * share - LOOK.PullBack * (1 - share)
 			offset += UP * LOOK.LungeHop * math.sin(math.pi * share)
 		else
-			offset += ahead * reach * (1 - (now - actor.leapAt) / LOOK.LungeBack)
+			lean = reach * (1 - (now - actor.leapAt - actor.leapHold) / LOOK.LungeBack)
 		end
 	end
+	-- A move that starts before the last one has gone back glides from there.
+	lean += actor.carry * math.clamp(1 - (now - actor.leapFrom) / FX.Leap.CarrySeconds, 0, 1)
+	actor.reached = lean
+	offset += ahead * lean
 
 	local hit = (now - actor.hitAt) / LOOK.HitSeconds
 	if hit < 1 then
@@ -393,6 +425,63 @@ local function undim()
 		:Play()
 end
 
+-- Its spot on the floor, without the leaping and stepping.
+local function standing(scene: Scene, side: Types.DuelSide): Vector3
+	local actor = scene.actors[side]
+	local at = actor.base.Position + facing(scene, side) * LOOK.Near * actor.near
+	return Vector3.new(at.X, actor.floor, at.Z)
+end
+
+-- The creature's own clip and effect. False if it has none.
+local function ownMove(
+	scene: Scene,
+	side: Types.DuelSide,
+	power: string,
+	clip: string,
+	support: boolean,
+	from: number,
+	at: number,
+	now: number
+): boolean
+	local actor, foe = scene.actors[side], scene.actors[OTHER[side]]
+	local model = actor.model
+	if model == nil then
+		return false
+	end
+	local hitIn = math.max(at - from, 0.05)
+	local delay = math.max(from - now, 0)
+	local move = CreatureFx.attack(
+		model,
+		power,
+		clip,
+		support,
+		standing(scene, side),
+		standing(scene, OTHER[side]),
+		hitIn,
+		delay
+	)
+	local blow = CreatureFx.blow(model, power, clip)
+	if delay > 0 then
+		task.delay(delay, CreatureAnimator.strike, model, clip, blow, hitIn)
+	else
+		CreatureAnimator.strike(model, clip, blow, hitIn)
+	end
+	if move == nil then
+		return false
+	end
+	actor.carry = actor.reached
+	actor.leapFrom, actor.leapAt = from, at
+	actor.leapFull = move.leap
+	if move.leap then
+		actor.leapGap = move.reach
+		actor.leapTravel, actor.leapHold = FX.Leap.Travel, FX.Leap.Hold
+	end
+	if not support then
+		foe.fxHitAt = at
+	end
+	return true
+end
+
 local function play(scene: Scene, event: Types.DuelSceneEvent, now: number)
 	local side = event.side
 	local own = scene.island == ownIsland
@@ -408,13 +497,19 @@ local function play(scene: Scene, event: Types.DuelSceneEvent, now: number)
 	local above = actor.at + UP * LOOK.TextUp
 	if event.kind == "Attack" then
 		local at = event.at or now
+		actor.carry = 0
 		actor.leapFrom, actor.leapAt = now, at
 		actor.leapFull = event.clip == "Melee" or event.clip == "Free"
+		actor.leapGap, actor.leapTravel, actor.leapHold = LOOK.LungeGap, nil, 0
 		if event.trick == "Feint" then
 			actor.leapFrom = at - Config.Arena.Attack.Windup[event.clip or "Free"]
 			actor.stepAt, actor.stepDir = now, 1
 		end
-		if event.clip == "Ranged" then
+		local clip = event.clip or "Free"
+		local support = (event.amount or 0) <= 0
+		local drawn =
+			ownMove(scene, side, event.power or "", clip, support, actor.leapFrom, at, now)
+		if event.clip == "Ranged" and not drawn then
 			ball(
 				middleOf(actor) + facing(scene, side) * 4,
 				middleOf(foe),
@@ -422,7 +517,7 @@ local function play(scene: Scene, event: Types.DuelSceneEvent, now: number)
 				now + (at - now) * 0.4,
 				at
 			)
-		elseif event.clip == "AoE" then
+		elseif event.clip == "AoE" and not drawn then
 			task.delay(math.max(at - now, 0), function()
 				wave(foe.base.Position, color)
 			end)
@@ -433,7 +528,9 @@ local function play(scene: Scene, event: Types.DuelSceneEvent, now: number)
 	elseif event.kind == "Hit" then
 		actor.hitAt = now
 		flash(actor.model, Color3.new(1, 1, 1))
-		burst(middleOf(actor), color, LOOK.BurstSize)
+		if math.abs(now - actor.fxHitAt) > FX.HitWindow then
+			burst(middleOf(actor), color, LOOK.BurstSize)
+		end
 		local amount = math.round(event.amount or 0)
 		local mult = event.mult or 1
 		floatText(
@@ -494,6 +591,11 @@ local function play(scene: Scene, event: Types.DuelSceneEvent, now: number)
 		floatText(above, "ULTIMATE!", COLORS.Gold, LOOK.BigNumberSize)
 		wave(actor.base.Position, color)
 		UiSound.play("BossRoar")
+	elseif
+		event.kind == "Strike"
+		and ownMove(scene, side, "Ultimate", "Ultimate", false, now, event.at or now, now)
+	then
+		dim((event.at or now) - now + 1)
 	elseif event.kind == "Strike" then
 		local at = CFrame.new(foe.base.Position + UP * LOOK.PillarSize.X / 2)
 			* CFrame.Angles(0, 0, math.rad(90))

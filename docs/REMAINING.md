@@ -190,12 +190,15 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 - [x] 33 Drakino animations uploaded 2026-12-29 from the private test experience "Drakino Import Test" (ids in roblox/LunarDrakino.ids.json); all load and play in a playtest, effect markers fire
 - [ ] The animation FBX files still have paws dipping 0.1-0.6 studs into the floor; the Roblox clips fix it (scripts/plant.luau)
 - [x] Drakino is in the game for admins only, 2026-12-30 (`adminOnly` in Config.Creatures): 3 stages in ServerStorage.Creatures, Idle and Walk play on the base, stands in the arena. Place saved as version 508, not published
-- [ ] Drakino release: price, team, egg model on the incubator, attack clips in the arena
-- [ ] Run BuildDrakinoVfx.luau in Studio after BuildPowerVfx.luau and look at every effect; no game code plays them yet
+- [ ] Drakino release: price, team, egg model on the incubator
+- [x] 2026-12-31: game code plays the effects of 001, 003 and 004 (Config.CreatureFx, CreatureFxService, FxPlayer, CreatureFx, CreatureFxController): arena moves and ultimates, happy after a meal, new stage, Apex aura. In the main place, not published. Played on PC at Apex; 356/356 specs
 - [x] Star Drop rebuilt, uploaded (27 textures, 9 meshes; ids in vfx/kit/drakino_star_drop.ids.json) and played in Studio at 60 fps on PC, 2026-12-29
 - [x] Other 11 Drakino effects rebuilt in the picked mix and played in Studio on PC, 2026-12-29 (vfx/build_drakino_set.py, kits in vfx/kit, no new uploads); look approved by the user 2026-12-29
 - [x] Drakino effects measured again with the slower clips, 2026-12-30: 56-59 fps on PC
-- [ ] Test all 12 Drakino effects on a phone, on the dragon models and in the real arena; no game code plays them yet
+- [ ] Test the effects of 001, 003 and 004 on a phone, with real opponents, and arena moves at Baby and Grown size
+- [ ] Gravity Up is "Soon" in the arena, so its effect and any other locked power never play
+- [ ] Not used yet, the game has no place for them: egg models, egg hatch and evolve-to-Baby effects, run trails, paw star. Fed creatures keep sliding along their path while they eat
+- [ ] After kits change: run assets/creatures/pacing/game_fx.py and put the timelines into ServerStorage.CreatureFx.<creature>.<effect>.Timeline. Imported models: remove the RBX_ReimportId attribute (it stops BubbleService) and keep RootPart tiny (it lifts the creature off the floor)
 - [ ] Animations for food reactions, combo unlock, status effects and the three evolutions (sections 4 and 6)
 - [ ] All 15 mutations at all 4 stages
 - [ ] Hidden sides of the tail and legs have soft paint; Apex has 10,416 triangles with halo and ring
@@ -208,11 +211,12 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 - [x] 2026-12-30: Grown (4,388 triangles) and Apex (9,342) cut free under the arms and closed, clips and videos rebuilt
 - [x] Effects: all 12 built in the picked mix and exported 2026-12-30 (vfx/build_cometclaw_set.py, vfx/kit, videos/vfx), approved by the user 2026-12-30. Never run in Roblox; phone cost unmeasured (up to about 1,040 burst particles). Battle moves are sized for the Apex only
 - [x] 2026-12-30, all three new creatures (001, 003, 004): clips re-timed to 60 FPS and about twice as long, hits on the duel windups (0.6 / 0.7 / 0.75 / 0.8 s), effects slowed to match with a longer fade (assets/creatures/pacing)
-- [ ] The new clip lengths (1.6-2.0 s attacks) differ from CLAUDE.md's 0.8 s / 24 frames; the duel code has to let an attack play out
+- [x] 2026-12-31: the arena lets a full-length clip play out; the build-up is sped up to land on the duel windup, ultimates of 001, 003 and 004 take 2.4-2.5 s from the last bar instead of 1.4 s
 - [x] 2026-12-30, 001/003/004 uploaded and tested in the private test place "Drakino Import Test" (saved as version 7): 12 models, 99 clips at 60 FPS, 36 effects. All clips load at the planned length, all effects clean themselves up, 56-60 fps on this PC (ids in <creature>/roblox/*.ids.json, recordings in <creature>/videos/InRoblox.mp4)
-- [ ] The main game still plays the fast Drakino clips: swap in the new ids (roblox/LunarDrakino.ids.json)
-- [ ] When game code plays these effects, spawn the kits with {game = true, screen = false}; without it each kit takes over the player's camera
-- [ ] Cometclaw: Config entry, import into the main place, phone test
+- [x] 2026-12-31: the main game uses the slow 60 FPS clips for all three
+- [x] 2026-12-31: the game's own player never touches the camera or the screen tint
+- [x] 2026-12-31: Cometclaw has a Config entry (admin only, placeholder numbers) and is in the main place
+- [ ] Cometclaw: real rarity, income and favourite food
 
 ## 004 Orrery Forgemaster (assets/creatures/OrreryForgemaster)
 
@@ -221,7 +225,7 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 - [x] 2026-12-30: 33 clips built and exported (3 egg, 10 per pet; scripts/animate.py), previews in videos/
 - [ ] Effects in the picked mix: all 12 built at the bigger size and exported 2026-12-30 (vfx/kit, videos/vfx), approved by the user 2026-12-30. Never run in Roblox: phone cost is unmeasured (Ultimate peaks near 700 burst particles; Ultimate and Evolve to Apex are the heaviest). Battle moves are sized for the Apex only
 - [x] Uploaded and tested in the private test place, 2026-12-30
-- [ ] Import into the main place; a block until then
+- [x] 2026-12-31: imported into the main place, admin only
 - [x] Ultimate freeze fixed, 2026-12-30: debris no longer uses the physics engine in any 001/003/004 effect; slowest frame 140-220 ms before, 25-40 ms after. Run assets/creatures/pacing/debris.py after every kit export (studio_kit.js writes the physics version)
 - [ ] Shock domes look redder in Roblox than in the preview
 - [x] Drakino effects: streak sparks turned to lie along their path, 2026-12-30 (local files, not uploaded)

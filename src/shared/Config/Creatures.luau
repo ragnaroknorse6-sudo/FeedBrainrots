@@ -190,7 +190,7 @@ local Creatures: { [string]: CreatureDef } = {
 
 	-- Admin only: made, but not out in the game. Given from the admin panel. No
 	-- price, so they can't be sold. To release one, take adminOnly off, give it a
-	-- price and put it in a team (Config.Teams). PLACEHOLDER numbers; the last five
+	-- price and put it in a team (Config.Teams). PLACEHOLDER numbers; the last six
 	-- also have placeholder rarities, elements and foods.
 	LunarDrakino = {
 		id = "LunarDrakino",
@@ -200,6 +200,16 @@ local Creatures: { [string]: CreatureDef } = {
 		modelName = "LunarDrakino",
 		favouriteFood = "GoldenBurger",
 		element = "Cosmic",
+		adminOnly = true,
+	},
+	Cometclaw = {
+		id = "Cometclaw",
+		displayName = "Cometclaw",
+		rarity = "Common",
+		baseIncome = 3,
+		modelName = "Cometclaw",
+		favouriteFood = "IceCream",
+		element = "Ice",
 		adminOnly = true,
 	},
 	OrreryForgemaster = {

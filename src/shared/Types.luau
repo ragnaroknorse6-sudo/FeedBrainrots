@@ -479,6 +479,7 @@ export type DuelSceneEvent = {
 	side: DuelSide?, -- who does it; Hit: who is hit
 	at: number?, -- server time it lands
 	clip: DuelClip?,
+	power: string?, -- Attack: the Config.Powers key
 	trick: ("Delay" | "Feint")?,
 	element: ElementId?,
 	amount: number?, -- HP lost
