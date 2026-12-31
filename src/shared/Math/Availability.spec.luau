@@ -23,6 +23,11 @@ return function(t: any)
 		expect.falsy(Availability.isOpen(spring, april))
 	end)
 
+	t.test("an admin creature is never out", function()
+		expect.falsy(Availability.isOpen({ adminOnly = true }, march))
+		expect.truthy(Availability.isLimited({ adminOnly = true }))
+	end)
+
 	t.test("every date in Config can be read", function()
 		for _, def in Config.Creatures do
 			Availability.isOpen(def, march)

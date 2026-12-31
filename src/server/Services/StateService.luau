@@ -214,6 +214,9 @@ function StateService.init()
 	DataService.ItemGranted:Connect(function(player: Player)
 		StateService.markDirty(player, "owned")
 	end)
+	DataService.ItemRemoved:Connect(function(player: Player)
+		StateService.markDirty(player, "owned")
+	end)
 end
 
 function StateService.start()

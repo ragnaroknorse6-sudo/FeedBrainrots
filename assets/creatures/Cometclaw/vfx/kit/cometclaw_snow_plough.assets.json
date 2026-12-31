@@ -1,0 +1,14 @@
+{
+ "textures": [
+  "sim:beam_paint__vt",
+  "sim:cc_flake",
+  "sim:cc_frost",
+  "sim:cc_frost__em",
+  "sim:cc_splinter_2x2",
+  "sim:smoke_cel_4x4",
+  "sim:spark_needle"
+ ],
+ "meshes": [
+  "sim:plane"
+ ]
+}

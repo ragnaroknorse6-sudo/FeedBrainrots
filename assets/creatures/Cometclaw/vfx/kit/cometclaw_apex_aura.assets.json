@@ -1,0 +1,21 @@
+{
+ "textures": [
+  "sim:beam_paint__vt",
+  "sim:cc_flake",
+  "sim:cc_ice",
+  "sim:cc_ice__em",
+  "sim:cc_sign",
+  "sim:cc_sign__em",
+  "sim:glow_falloff",
+  "sim:glow_falloff__em",
+  "sim:glow_soft",
+  "sim:impact_star4_2x2",
+  "sim:smoke_wisp_4x4"
+ ],
+ "meshes": [
+  "sim:cc_chunk_0",
+  "sim:cc_chunk_1",
+  "sim:cc_chunk_2",
+  "sim:plane"
+ ]
+}

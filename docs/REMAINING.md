@@ -35,7 +35,9 @@ Send a reference picture first; the model is built from it.
 
 **Folders in `assets/creatures` that no creature in the game uses**
 - [ ] Decide: CathedralDragon, DemonBeast, IPadKid, PastelPlanet, PizzaChef.
-      Some could fill the gaps above.
+      Some could fill the gaps above. All five are admin-only creatures since 2026-12-30
+      (placeholder rarity, element, food); only DemonBeast has its model in the place,
+      the other four show as a block until uploaded.
 - [ ] A DemonBeast is standing in the main place, probably live too. Keep it or remove it?
 
 ## 2. Pictures to add
@@ -180,3 +182,61 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 - [ ] Matching is within one server only; no seasons, leaderboard, cosmetics or reports
 - [ ] Trophies for duel wins (see Trophies)
 - Decided 2026-12-27: no cash or gem reward yet; some island jobs count arena fights
+
+## 001 Lunar Drakino (assets/creatures/LunarDrakino)
+
+- [x] 2026-12-29: egg and 3 stages modelled, rigged, 33 clips and FBX files; effects builder written
+- [x] 4 models and glow maps uploaded, imported and checked in a Studio test place 2026-12-29: scale, facing, textures, attachments; clips spot-checked as still poses (roblox/*.rbxm, ids in roblox/LunarDrakino.ids.json)
+- [x] 33 Drakino animations uploaded 2026-12-29 from the private test experience "Drakino Import Test" (ids in roblox/LunarDrakino.ids.json); all load and play in a playtest, effect markers fire
+- [ ] The animation FBX files still have paws dipping 0.1-0.6 studs into the floor; the Roblox clips fix it (scripts/plant.luau)
+- [x] Drakino is in the game for admins only, 2026-12-30 (`adminOnly` in Config.Creatures): 3 stages in ServerStorage.Creatures, Idle and Walk play on the base, stands in the arena. Place saved as version 508, not published
+- [ ] Drakino release: price, team, egg model on the incubator
+- [x] 2026-12-31: game code plays the effects of 001, 003 and 004 (Config.CreatureFx, CreatureFxService, FxPlayer, CreatureFx, CreatureFxController): arena moves and ultimates, happy after a meal, new stage, Apex aura. In the main place, not published. Played on PC at Apex; 356/356 specs
+- [x] Star Drop rebuilt, uploaded (27 textures, 9 meshes; ids in vfx/kit/drakino_star_drop.ids.json) and played in Studio at 60 fps on PC, 2026-12-29
+- [x] Other 11 Drakino effects rebuilt in the picked mix and played in Studio on PC, 2026-12-29 (vfx/build_drakino_set.py, kits in vfx/kit, no new uploads); look approved by the user 2026-12-29
+- [x] Drakino effects measured again with the slower clips, 2026-12-30: 56-59 fps on PC
+- [ ] Test the effects of 001, 003 and 004 on a phone, with real opponents, and arena moves at Baby and Grown size
+- [ ] Gravity Up is "Soon" in the arena, so its effect and any other locked power never play
+- [ ] Not used yet, the game has no place for them: egg models, egg hatch and evolve-to-Baby effects, run trails, paw star. Fed creatures keep sliding along their path while they eat
+- [ ] After kits change: run assets/creatures/pacing/game_fx.py and put the timelines into ServerStorage.CreatureFx.<creature>.<effect>.Timeline. Imported models: remove the RBX_ReimportId attribute (it stops BubbleService) and keep RootPart tiny (it lifts the creature off the floor)
+- [ ] Animations for food reactions, combo unlock, status effects and the three evolutions (sections 4 and 6)
+- [ ] All 15 mutations at all 4 stages
+- [ ] Hidden sides of the tail and legs have soft paint; Apex has 10,416 triangles with halo and ring
+
+## 003 Cometclaw (assets/creatures/Cometclaw)
+
+- [x] 2026-12-30: egg (1,405 triangles), Baby (3,500), Grown (now 4,388) and Apex (now 9,342) modelled, painted, rigged and exported; FBX files re-imported and joints bent in Blender. Approved
+- [ ] Stance: the text says the knuckles rest on the ground, the sheets show claws hanging above it. Built like the sheets
+- [x] 2026-12-30: 33 clips built and exported (3 egg, 10 per pet; scripts/animate.py), previews in videos/. Approved; never played in Roblox
+- [x] 2026-12-30: Grown (4,388 triangles) and Apex (9,342) cut free under the arms and closed, clips and videos rebuilt
+- [x] Effects: all 12 built in the picked mix and exported 2026-12-30 (vfx/build_cometclaw_set.py, vfx/kit, videos/vfx), approved by the user 2026-12-30. Never run in Roblox; phone cost unmeasured (up to about 1,040 burst particles). Battle moves are sized for the Apex only
+- [x] 2026-12-30, all three new creatures (001, 003, 004): clips re-timed to 60 FPS and about twice as long, hits on the duel windups (0.6 / 0.7 / 0.75 / 0.8 s), effects slowed to match with a longer fade (assets/creatures/pacing)
+- [x] 2026-12-31: the arena lets a full-length clip play out; the build-up is sped up to land on the duel windup, ultimates of 001, 003 and 004 take 2.4-2.5 s from the last bar instead of 1.4 s
+- [x] 2026-12-30, 001/003/004 uploaded and tested in the private test place "Drakino Import Test" (saved as version 7): 12 models, 99 clips at 60 FPS, 36 effects. All clips load at the planned length, all effects clean themselves up, 56-60 fps on this PC (ids in <creature>/roblox/*.ids.json, recordings in <creature>/videos/InRoblox.mp4)
+- [x] 2026-12-31: the main game uses the slow 60 FPS clips for all three
+- [x] 2026-12-31: the game's own player never touches the camera or the screen tint
+- [x] 2026-12-31: Cometclaw has a Config entry (admin only, placeholder numbers) and is in the main place
+- [ ] Cometclaw: real rarity, income and favourite food
+
+## 004 Orrery Forgemaster (assets/creatures/OrreryForgemaster)
+
+- [x] 2026-12-30: egg (1,494 triangles), Baby, Grown and Apex modelled, painted, rigged and exported; FBX files re-imported and checked in Blender, joints bent without holes
+- [x] Config entry (admin only), 2026-12-30
+- [x] 2026-12-30: 33 clips built and exported (3 egg, 10 per pet; scripts/animate.py), previews in videos/
+- [ ] Effects in the picked mix: all 12 built at the bigger size and exported 2026-12-30 (vfx/kit, videos/vfx), approved by the user 2026-12-30. Never run in Roblox: phone cost is unmeasured (Ultimate peaks near 700 burst particles; Ultimate and Evolve to Apex are the heaviest). Battle moves are sized for the Apex only
+- [x] Uploaded and tested in the private test place, 2026-12-30
+- [x] 2026-12-31: imported into the main place, admin only
+- [x] Ultimate freeze fixed, 2026-12-30: debris no longer uses the physics engine in any 001/003/004 effect; slowest frame 140-220 ms before, 25-40 ms after. Run assets/creatures/pacing/debris.py after every kit export (studio_kit.js writes the physics version)
+- [ ] Shock domes look redder in Roblox than in the preview
+- [x] Drakino effects: streak sparks turned to lie along their path, 2026-12-30 (local files, not uploaded)
+- [ ] To be turned by script in the game, not in the clips: Apex rings, egg gear band. The egg's loose bolt hops with the egg because it shares RootBone
+- [ ] Orrery animations for food reactions, status effects and the three evolutions (sections 4 and 6)
+- [ ] Try the Apex on a phone
+- [ ] Small paint flaws: Grown's teal stripe makes a V where the front and side pictures disagree; faint smudge under Baby's key
+
+## Friend gifts (2026-12-31)
+Friends > Give a gift: creatures, capsules, food, Sky Bow, trails, skins and jetpacks to a Roblox
+friend in the same server (`FriendGiftService`, `Config.FriendGifts`). Not published or committed.
+- [ ] Try with two real accounts that are friends (the friend and policy checks are off in Studio)
+- [ ] Try the window on a phone, and tap through it from the Friends window by hand
+- [x] A creature can't go back, by gift or steal, to someone who had it before their latest rebirth (`pastOwners`, `FriendGift.mayOwn`)

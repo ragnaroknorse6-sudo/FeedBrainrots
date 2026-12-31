@@ -11,7 +11,7 @@ return function(t: any)
 	t.test("everyone in the pool has one turn a round", function()
 		local size = 0
 		for _, def in Config.Creatures :: any do
-			if STAR.Rarities[def.rarity] then
+			if STAR.Rarities[def.rarity] and not def.adminOnly then
 				size += 1
 			end
 		end

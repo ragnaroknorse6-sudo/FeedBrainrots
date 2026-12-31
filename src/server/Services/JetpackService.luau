@@ -149,6 +149,7 @@ function JetpackService.init()
 		end
 		syncTier(player)
 	end)
+	DataService.ItemRemoved:Connect(syncTier)
 	DataService.CosmeticChanged:Connect(function(player: Player, slot: string)
 		if slot == JETPACK.EquipSlot then
 			syncTier(player)

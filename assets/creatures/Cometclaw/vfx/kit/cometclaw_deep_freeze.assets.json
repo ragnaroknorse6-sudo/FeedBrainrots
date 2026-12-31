@@ -1,0 +1,38 @@
+{
+ "textures": [
+  "sim:beam_paint__vt",
+  "sim:cc_flake",
+  "sim:cc_frost",
+  "sim:cc_frost__em",
+  "sim:cc_ice",
+  "sim:cc_ice__em",
+  "sim:cc_sign",
+  "sim:cc_sign__em",
+  "sim:cc_splinter_2x2",
+  "sim:crack_glow",
+  "sim:crack_glow__em",
+  "sim:glow_falloff",
+  "sim:glow_falloff__em",
+  "sim:glow_soft",
+  "sim:impact_burst_4x4",
+  "sim:impact_star4_2x2",
+  "sim:mesh_shock_ring",
+  "sim:mesh_shock_ring__em",
+  "sim:ring_paint_4x4",
+  "sim:smoke_cel_4x4",
+  "sim:smoke_wisp_4x4",
+  "sim:spark_needle"
+ ],
+ "meshes": [
+  "sim:cc_block",
+  "sim:cc_chunk_0",
+  "sim:cc_chunk_1",
+  "sim:cc_chunk_2",
+  "sim:cc_spike_0",
+  "sim:cc_spike_1",
+  "sim:cc_spike_2",
+  "sim:cc_spike_3",
+  "sim:dome",
+  "sim:plane"
+ ]
+}

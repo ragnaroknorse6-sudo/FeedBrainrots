@@ -11,12 +11,33 @@ local Panel = require(Components.Panel)
 local Popup = require(Components.Popup)
 local Style = require(Components.Style)
 local Config = require(ReplicatedStorage.Shared.Config)
+local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
 local Net = require(ReplicatedStorage.Shared.Net)
 
 local LOOK = Config.Admin.Panel
 local THEME = Config.UiTheme
 
 local AdminController = {}
+
+-- Every creature, by rarity and then income.
+local function creatureIds(): { string }
+	local ids: { string } = {}
+	for id in Config.Creatures do
+		table.insert(ids, id)
+	end
+	table.sort(ids, function(a, b)
+		local defA, defB = Config.Creatures[a], Config.Creatures[b]
+		local orderA = Config.Rarities[defA.rarity].order
+		local orderB = Config.Rarities[defB.rarity].order
+		if orderA ~= orderB then
+			return orderA < orderB
+		elseif defA.baseIncome ~= defB.baseIncome then
+			return defA.baseIncome < defB.baseIncome
+		end
+		return a < b
+	end)
+	return ids
+end
 
 local built = false
 local eventIndex = 0
@@ -177,6 +198,31 @@ local function build()
 	button("REMOVE CODE", "Red", function()
 		Net.send("AdminCommand", { cmd = "RemoveCode", code = code.Text })
 	end)
+
+	-- One button per creature, for the player named at the top; empty = yourself.
+	local models = ReplicatedStorage:WaitForChild(Config.Bubbles.CreatureModelsFolder)
+	for _, id in creatureIds() do
+		local name = Config.Creatures[id].displayName
+		local hasModel = CreatureVisuals.findModel(models, id, 1) ~= nil
+		button(
+			if hasModel then name else string.format(LOOK.NoModelText, name),
+			if hasModel then LOOK.CreatureColor else LOOK.NoModelColor,
+			function()
+				local userId = if who.Text == ""
+					then Players.LocalPlayer.UserId
+					else userIdOf(who.Text)
+				if userId then
+					Net.send("AdminCommand", {
+						cmd = "GiveCreature",
+						userId = userId,
+						creatureId = id,
+					})
+				else
+					who:CaptureFocus()
+				end
+			end
+		)
+	end
 
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "AdminHud"

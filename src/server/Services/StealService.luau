@@ -275,6 +275,11 @@ local function trySteal(thief: Player, victimId: number, uid: string)
 		return
 	end
 
+	if victim ~= thief and not PlotService.mayReceive(victim, thief, uid) then
+		refuse(thief, Config.FriendGifts.Text.StealRebirthed)
+		return
+	end
+
 	local def = Config.Creatures[record.id]
 	local protectedUntil = plot:GetAttribute(STEAL.ProtectedAttribute)
 	-- Revenge Mark (X2): one free steal-back ignores cooldowns, lock and protection.

@@ -37,6 +37,7 @@ export type ClientToServer =
 	| "ClaimLogin"
 	| "ClaimOffline"
 	| "ClaimGift"
+	| "SendGift"
 	| "ClaimQuest"
 	| "ClaimIndexReward"
 	| "Spin"
@@ -110,6 +111,7 @@ local CLIENT_TO_SERVER: { ClientToServer } = {
 	"ClaimLogin",
 	"ClaimOffline",
 	"ClaimGift",
+	"SendGift",
 	"ClaimQuest",
 	"ClaimIndexReward",
 	"Spin",

@@ -31,6 +31,12 @@ local function publish(player: Player)
 	player:SetAttribute(FRIENDS.BoostAttribute, math.min(count * FRIENDS.PerFriend, FRIENDS.Max))
 end
 
+-- Whether two players here were friends when the later one joined.
+function SocialRewardService.areFriends(a: Player, b: Player): boolean
+	local list = friendsOf[a]
+	return list ~= nil and list[b] == true
+end
+
 -- Yields. Compares a new player with everyone already here.
 local function onJoined(player: Player)
 	friendsOf[player] = friendsOf[player] or {}

@@ -21,3 +21,8 @@ Thumbs.db
 # Blender backups and Python caches
 *.blend[0-9]
 __pycache__/
+
+# Secrets and logs
+.env
+.env.*
+*.log

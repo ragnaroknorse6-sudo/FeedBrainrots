@@ -13,6 +13,9 @@ return {
 	BanText = "You are banned from this game (%s). Reason: %s",
 	ForeverText = "forever",
 	MaxGiveCash = 1e12,
+	GaveText = "Gave %s to %s.",
+	GaveStashText = "Gave %s to %s. Their base is full, so it is in the stash.",
+	NoRoomText = "Not given: %s has a full base and stash.",
 
 	CodeStore = "LiveCodesV1",
 	CodeKey = "Codes",
@@ -31,5 +34,9 @@ return {
 		Title = "ADMIN",
 		Size = UDim2.fromScale(0.5, 0.75),
 		TextSize = 20,
+		-- The give buttons, one for every row of Config.Creatures.
+		CreatureColor = "Green",
+		NoModelColor = "Grey", -- its 3D model isn't in the place: it looks like a block
+		NoModelText = "%s (block)",
 	},
 }

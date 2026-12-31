@@ -31,6 +31,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CreatureRoam = require(ReplicatedStorage.Shared.CreatureRoam)
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local CreatureVisuals = require(ReplicatedStorage.Shared.CreatureVisuals)
+local FriendGift = require(ReplicatedStorage.Shared.Math.FriendGift)
 local Income = require(ReplicatedStorage.Shared.Math.Income)
 local MutationMath = require(ReplicatedStorage.Shared.Math.Mutation)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -705,6 +706,21 @@ function PlotService.reattachCreature(owner: Player, uid: string)
 	model.Parent = state.creatureFolder
 end
 
+-- Whether one of `from`'s creatures may go to `to` (FriendGift.mayOwn).
+function PlotService.mayReceive(from: Player, to: Player, uid: string): boolean
+	local fromData, toData = DataService.getData(from), DataService.getData(to)
+	if fromData == nil or toData == nil then
+		return false
+	end
+	for _, list in { fromData.creatures, fromData.stash } do
+		local index = Collection.find(list, uid)
+		if index then
+			return FriendGift.mayOwn(list[index], to.UserId, toData.rebirths)
+		end
+	end
+	return false
+end
+
 -- Moves a creature from one player to another, keeping its level, growth and
 -- mutation. It lands on the new owner's first free slot; false, changing
 -- nothing, if they have none or either side is not ready. Ownership changes
@@ -716,7 +732,10 @@ function PlotService.transferCreature(from: Player, to: Player, uid: string): bo
 		return false
 	end
 	local slot = PlotService.firstFreeSlot(to)
-	if slot == nil or Collection.find(fromData.creatures, uid) == nil then
+	if slot == nil or not PlotService.mayReceive(from, to, uid) then
+		return false
+	end
+	if Collection.find(fromData.creatures, uid) == nil then
 		return false
 	end
 	local record = DataService.removeCreature(from, uid)
@@ -731,6 +750,7 @@ function PlotService.transferCreature(from: Player, to: Player, uid: string): bo
 		DataService.addCreature(from, record)
 		return false
 	end
+	FriendGift.markLeft(record, from.UserId, fromData.rebirths)
 	record.meal = nil -- a stolen creature loses its meal
 	local old = fromState.creatureModels[uid]
 	fromState.creatureModels[uid] = nil
@@ -742,6 +762,65 @@ function PlotService.transferCreature(from: Player, to: Player, uid: string): bo
 	creaturesChanged(to)
 	refill(from)
 	return true
+end
+
+-- Whether the player has this creature, on the base or in the stash.
+function PlotService.ownsCreature(player: Player, uid: string): boolean
+	local data = DataService.getData(player)
+	return data ~= nil
+		and (Collection.find(data.creatures, uid) or Collection.find(data.stash, uid)) ~= nil
+end
+
+-- Gives a creature away, from the base or the stash, just as it is: onto the
+-- other's first free slot, else into their stash. It keeps `acquiredAt`, so
+-- passing a new Secret around can't keep it safe from thieves. Returns it, or
+-- nil, changing nothing, if it is busy, not theirs or there is no room.
+function PlotService.giveCreature(from: Player, to: Player, uid: string): CreatureRecord?
+	local fromState, toState = plots[from], plots[to]
+	local fromData = DataService.getData(from)
+	if
+		fromState == nil
+		or toState == nil
+		or fromData == nil
+		or from == to
+		or locked[uid]
+		or not PlotService.mayReceive(from, to, uid)
+		or not PlotService.hasRoom(to)
+	then
+		return nil
+	end
+	local record = DataService.removeCreature(from, uid)
+	if record == nil then
+		return nil
+	end
+	local original = record.slot
+	local slot = PlotService.firstFreeSlot(to)
+	record.slot = slot or 0
+	local moved = if slot
+		then DataService.addCreature(to, record)
+		else DataService.addToStash(to, record)
+	if not moved then
+		record.slot = original
+		if original > 0 then
+			DataService.addCreature(from, record)
+		else
+			DataService.addToStash(from, record)
+		end
+		return nil
+	end
+	FriendGift.markLeft(record, from.UserId, fromData.rebirths)
+	if slot then
+		placeCreature(toState, to.UserId, record)
+	end
+	local old = fromState.creatureModels[uid]
+	if old then
+		fromState.creatureModels[uid] = nil
+		old:Destroy()
+	end
+	creaturesChanged(from)
+	creaturesChanged(to)
+	refill(from)
+	return record
 end
 
 -- A creature came to or left the stash some other way (ExpeditionService).

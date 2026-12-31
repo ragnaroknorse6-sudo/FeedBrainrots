@@ -1,0 +1,17 @@
+{
+ "textures": [
+  "sim:bolt_2x2",
+  "sim:fire_cel_4x4",
+  "sim:glow_soft",
+  "sim:impact_burst_4x4",
+  "sim:impact_star4_2x2",
+  "sim:of_clang_2x2",
+  "sim:ring_paint_4x4",
+  "sim:smoke_wisp_4x4",
+  "sim:spark_needle"
+ ],
+ "meshes": [
+  "sim:of_gear_a",
+  "sim:of_gear_b"
+ ]
+}

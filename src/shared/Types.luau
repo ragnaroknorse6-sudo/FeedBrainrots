@@ -479,6 +479,7 @@ export type DuelSceneEvent = {
 	side: DuelSide?, -- who does it; Hit: who is hit
 	at: number?, -- server time it lands
 	clip: DuelClip?,
+	power: string?, -- Attack: the Config.Powers key
 	trick: ("Delay" | "Feint")?,
 	element: ElementId?,
 	amount: number?, -- HP lost
@@ -507,6 +508,9 @@ export type CreatureDef = {
 	-- bubble or random reward holds it.
 	availableFrom: string?,
 	availableTo: string?, -- the first day it is gone
+	-- Given only by an admin: never in bubbles, rewards, the Index or the Creature
+	-- of the Hour.
+	adminOnly: boolean?,
 }
 
 -- One look from the bubble skin pool (Config.BubbleSkins).
@@ -710,6 +714,14 @@ export type CreatureActionPayload = {
 	mutation: string?, -- Mutation: the owned one to show
 }
 
+-- SendGift (client -> server): something of theirs for a friend here.
+export type SendGiftPayload = {
+	to: number, -- the friend's UserId
+	kind: "Creature" | "Capsule" | "Food" | "Item",
+	id: string, -- a creature or capsule uid, a FoodId or a Config.Catalog id
+	count: number?, -- Food only
+}
+
 -- Keys of PlayerData.upgrades.
 export type UpgradeKey = "slots" | "lockTime" | "walkSpeed" | "carrySpeed"
 
@@ -729,6 +741,9 @@ export type CreatureRecord = {
 	slot: number, -- 1..slotCount
 	acquiredAt: number?, -- unix seconds the owner got it (X1: new Secrets are safe)
 	meal: Meal?, -- nil = none
+	-- Past owners: UserId (as text) -> their rebirths when they lost it. It can't go
+	-- back to one who has rebirthed since (FriendGift.mayOwn).
+	pastOwners: { [string]: number }?,
 	restUntil: number?, -- unix seconds; no duels before then (DU2)
 }
 

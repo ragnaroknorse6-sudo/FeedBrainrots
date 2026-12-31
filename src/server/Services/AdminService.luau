@@ -1,6 +1,6 @@
 --!strict
--- The admin panel's commands (steps 7.2d, 3.4e, 8.5e): kick, ban, give cash,
--- events and live codes. Every command is checked here; the panel is only a
+-- The admin panel's commands (steps 7.2d, 3.4e, 8.5e): kick, ban, give cash
+-- and creatures, events and live codes. Every command is checked here; the panel is only a
 -- convenience. Each one is printed to the server log with who used it.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -13,6 +13,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local CodeService = require(ServerScriptService.Server.Services.CodeService)
 local DataService = require(ServerScriptService.Server.Services.DataService)
 local EventService = require(ServerScriptService.Server.Services.EventService)
+local PlotService = require(ServerScriptService.Server.Services.PlotService)
 
 local ADMIN = Config.Admin
 local EVENTS = Config.Events
@@ -64,6 +65,11 @@ local CHECKS: { [string]: (p: { [string]: unknown }) -> boolean } = {
 	end,
 	GiveCash = function(p)
 		return isUserId(p.userId) and isNumber(p.amount, 1, ADMIN.MaxGiveCash)
+	end,
+	GiveCreature = function(p)
+		return isUserId(p.userId)
+			and typeof(p.creatureId) == "string"
+			and Config.Creatures[p.creatureId :: string] ~= nil
 	end,
 	AddCode = function(p)
 		return isText(p.code, Config.Codes.MaxLength)
@@ -169,6 +175,19 @@ local function run(p: any): string
 			return "Cash given."
 		end
 		return "That player isn't here."
+	elseif p.cmd == "GiveCreature" then
+		if target == nil then
+			return "That player isn't here."
+		end
+		local record, stashed = PlotService.receiveCreature(target, p.creatureId)
+		if record == nil then
+			return string.format(ADMIN.NoRoomText, target.DisplayName)
+		end
+		return string.format(
+			if stashed then ADMIN.GaveStashText else ADMIN.GaveText,
+			Config.Creatures[p.creatureId].displayName,
+			target.DisplayName
+		)
 	elseif p.cmd == "AddCode" then
 		return CodeService.addLive(p.code, p.reward, math.floor(p.amount), p.days)
 	end
@@ -193,7 +212,9 @@ function AdminService.init()
 			warn(`[AdminService] {player.UserId} sent an AdminCommand without access`)
 			return
 		end
-		print(`[AdminService] {player.UserId}: {payload.cmd} {payload.userId or payload.id or ""}`)
+		print(
+			`[AdminService] {player.UserId}: {payload.cmd} {payload.userId or payload.id or ""} {payload.creatureId or ""}`
+		)
 		Net.fire(player, "Toast", { text = run(payload) })
 	end)
 end

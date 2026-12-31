@@ -1,0 +1,15 @@
+{
+ "textures": [
+  "sim:beam_paint__vt",
+  "sim:glow_falloff",
+  "sim:glow_soft",
+  "sim:impact_burst_4x4",
+  "sim:impact_star4_2x2",
+  "sim:ring_paint_4x4",
+  "sim:smoke_wisp_4x4",
+  "sim:spark_needle"
+ ],
+ "meshes": [
+  "sim:star5"
+ ]
+}
