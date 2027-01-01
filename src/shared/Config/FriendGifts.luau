@@ -12,6 +12,7 @@ return {
 		Jetpack = true,
 	} :: { [string]: boolean },
 	MaxFood = 100, -- of one food in one gift
+	MaxCash = 1e15, -- in one gift; whole numbers stay exact up to here
 	Rate = 1, -- SendGift messages per second per player
 	Burst = 3,
 	SaveSeconds = 5, -- both players are saved this long after a gift
@@ -31,10 +32,12 @@ return {
 		StealRebirthed = "You had that creature before your rebirth, so it can't come back.",
 		CreaturesFull = "Their base and stash are full.",
 		CapsulesFull = "Their capsule bag is full.",
-		FoodFull = "They can't hold that much of it.",
+		FoodFull = "They can't hold any more of that food.",
+		CashRebirthed = "They gave you Cash before their last rebirth, so you can't give them any until their next one.",
 		AlreadyOwned = "They already have that.",
 		Capsule = "a mystery capsule",
 		Food = "%d %s",
+		Cash = "$%s",
 	},
 
 	Panel = {
@@ -54,6 +57,12 @@ return {
 		EggSize = 46, -- px
 		IconScale = 0.8, -- of the picture's tile
 		ButtonWidth = 116,
+		ButtonGap = 10, -- px, between the Cash row's two buttons
+		CashShares = { 0.1, 0.25, 0.5, 1 }, -- of their Cash in one gift
+		CashIcon = "cash",
+		CashName = "Cash",
+		CashInfo = "Give $%s of your $%s",
+		CashShareText = "%d%%",
 		ButtonInset = 16, -- px, the row's height left free around its button
 		NameSize = 20,
 		InfoSize = 16,

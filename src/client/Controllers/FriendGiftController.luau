@@ -1,6 +1,6 @@
 --!strict
 -- The gift window (Config.FriendGifts): pick a friend who is here, then give
--- them a creature, capsule, food or item (tap twice). Opened from the Friends
+-- them Cash, a creature, capsule, food or item (tap twice). Opened from the Friends
 -- window. The server checks and moves everything (FriendGiftService).
 
 local Players = game:GetService("Players")
@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Math.Format)
 local FriendGift = require(ReplicatedStorage.Shared.Math.FriendGift)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -30,9 +31,20 @@ type Row = {
 	key: string,
 	name: string,
 	info: string,
+	look: string, -- drawn anew when this changes
 	draw: (parent: Frame) -> (),
-	kind: "Creature" | "Capsule" | "Food" | "Item",
+	kind: "Creature" | "Capsule" | "Food" | "Item" | "Cash",
 	id: string,
+}
+
+-- A row on screen. It stays while its thing does, so the list never jumps and a
+-- tap is never lost to a redraw.
+type Drawn = {
+	frame: Frame,
+	look: string,
+	info: TextLabel,
+	button: Button.Button,
+	share: Button.Button?, -- Cash only: how much of it
 }
 
 local FriendGiftController = {}
@@ -42,7 +54,7 @@ local toButton: Button.Button
 local amountButton: Button.Button
 local list: ScrollingFrame
 local empty: TextLabel
-local rowButtons: { Button.Button } = {}
+local drawn: { [string]: Drawn } = {}
 
 local friends: { Player } = {}
 local chosen: Player? = nil
@@ -50,6 +62,8 @@ local looking = 0 -- friend checks still waiting for an answer
 local lookId = 0 -- the newest check; older answers are dropped
 local amountIndex = 1
 local confirming: string? = nil -- the row tapped once
+local confirmed = 0 -- how much of it: what the first tap showed
+local shareIndex = 1
 local queued = false
 
 local creatures: { Types.CreatureRecord } = {}
@@ -70,6 +84,21 @@ local function icon(name: string): (Frame) -> ()
 	end
 end
 
+local function cash(): number
+	local value = player:GetAttribute("Cash")
+	return if typeof(value) == "number" then value else 0
+end
+
+-- How much of a row's thing one gift holds; nil for single things.
+local function countOf(row: Row): number?
+	if row.kind == "Food" then
+		return FriendGift.foodCount(foods[row.id] or 0, LOOK.Amounts[amountIndex])
+	elseif row.kind == "Cash" then
+		return FriendGift.cashCount(cash(), LOOK.CashShares[shareIndex])
+	end
+	return nil
+end
+
 local function addCreatures(rows: { Row }, records: { Types.CreatureRecord }, info: string)
 	for _, record in records do
 		local def = Config.Creatures[record.id]
@@ -82,6 +111,7 @@ local function addCreatures(rows: { Row }, records: { Types.CreatureRecord }, in
 					then `{record.mutation} {def.displayName}`
 					else def.displayName,
 				info = string.format(info, record.level),
+				look = `{record.level}{record.mutation}`,
 				draw = function(parent: Frame)
 					CreaturePicture.new(parent):Set(record.id, record.level)
 				end,
@@ -92,6 +122,21 @@ end
 
 local function collectRows(): { Row }
 	local rows: { Row } = {}
+	local have = cash()
+	if have >= 1 then
+		local amount = if confirming == "Cash"
+			then confirmed
+			else FriendGift.cashCount(have, LOOK.CashShares[shareIndex])
+		table.insert(rows, {
+			key = "Cash",
+			kind = "Cash",
+			id = "Cash",
+			name = LOOK.CashName,
+			info = string.format(LOOK.CashInfo, Format.abbreviate(amount), Format.abbreviate(have)),
+			look = "",
+			draw = icon(LOOK.CashIcon),
+		})
+	end
 	addCreatures(rows, creatures, LOOK.CreatureInfo)
 	addCreatures(rows, stash, LOOK.StashInfo)
 	for _, view in capsules do
@@ -101,6 +146,7 @@ local function collectRows(): { Row }
 			id = view.uid,
 			name = LOOK.CapsuleName,
 			info = LOOK.CapsuleInfo,
+			look = "",
 			draw = function(parent: Frame)
 				local kinds = Config.Hatch.Bag.Kinds
 				local kind = kinds[1]
@@ -129,6 +175,7 @@ local function collectRows(): { Row }
 			id = id,
 			name = Config.Foods[id :: Types.FoodId].displayName,
 			info = string.format(LOOK.FoodInfo, foods[id]),
+			look = "",
 			draw = icon(Icon.forItem(id, "Food")),
 		})
 	end
@@ -148,6 +195,7 @@ local function collectRows(): { Row }
 			id = id,
 			name = item.name,
 			info = item.category,
+			look = "",
 			draw = icon(Icon.forItem(id, item.category)),
 		})
 	end
@@ -162,7 +210,11 @@ local function give(row: Row)
 		return
 	end
 	if confirming ~= row.key then
-		confirming = row.key
+		local count = countOf(row)
+		if count == nil or count >= 1 then
+			confirming = row.key
+			confirmed = count or 1
+		end
 		queueRefresh()
 		return
 	end
@@ -173,18 +225,26 @@ local function give(row: Row)
 			to = friend.UserId,
 			kind = row.kind,
 			id = row.id,
-			count = if row.kind == "Food"
-				then FriendGift.foodCount(foods[row.id] or 0, LOOK.Amounts[amountIndex])
-				else nil,
+			count = if row.kind == "Food" or row.kind == "Cash" then confirmed else nil,
 		} :: Types.SendGiftPayload
 	)
 	queueRefresh()
 end
 
-local function addRow(row: Row, order: number)
+local function rowButton(frame: Frame, fromRight: number, color: string, onClick: () -> ())
+	return Button.new({
+		Color = color,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -fromRight - LOOK.ButtonWidth / 2, 0.5, 0),
+		Size = UDim2.fromOffset(LOOK.ButtonWidth, LOOK.RowHeight - LOOK.ButtonInset),
+		OnClick = onClick,
+		Parent = frame,
+	})
+end
+
+local function drawRow(row: Row): Drawn
 	local frame =
 		Kit.frame(nil, UDim2.new(1, -10, 0, LOOK.RowHeight), COLORS.Soft, THEME.SmallCorner)
-	frame.LayoutOrder = order
 	Skin.border(frame, nil, THEME.Skin.ButtonThickness)
 	local back = Kit.frame(
 		frame,
@@ -197,28 +257,59 @@ local function addRow(row: Row, order: number)
 	row.draw(back)
 
 	local left = LOOK.PictureSize + 20
-	local width = UDim2.new(1, -left - LOOK.ButtonWidth - 18, 0.4, 0)
+	local taken = LOOK.ButtonWidth + 18
+	local share: Button.Button? = nil
+	if row.kind == "Cash" then
+		share = rowButton(frame, 8 + LOOK.ButtonWidth + LOOK.ButtonGap, "Yellow", function()
+			shareIndex = shareIndex % #LOOK.CashShares + 1
+			confirming = nil
+			queueRefresh()
+		end)
+		taken += LOOK.ButtonWidth + LOOK.ButtonGap
+	end
+	local width = UDim2.new(1, -left - taken, 0.4, 0)
 	Kit.label(frame, UDim2.new(0, left, 0.1, 0), width, LOOK.NameSize, nil, Config.Hud.TitleFont).Text =
 		row.name
-	Kit.label(frame, UDim2.new(0, left, 0.52, 0), width, LOOK.InfoSize, COLORS.Muted).Text =
-		row.info
-
-	local sure = confirming == row.key
-	table.insert(
-		rowButtons,
-		Button.new({
-			Text = if sure then LOOK.ConfirmText else LOOK.GiveText,
-			Color = if sure then "Orange" else "Green",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(1, -8 - LOOK.ButtonWidth / 2, 0.5, 0),
-			Size = UDim2.fromOffset(LOOK.ButtonWidth, LOOK.RowHeight - LOOK.ButtonInset),
-			OnClick = function()
-				give(row)
-			end,
-			Parent = frame,
-		})
-	)
+	local made: Drawn = {
+		frame = frame,
+		look = row.look,
+		info = Kit.label(frame, UDim2.new(0, left, 0.52, 0), width, LOOK.InfoSize, COLORS.Muted),
+		button = rowButton(frame, 8, "Green", function()
+			give(row)
+		end),
+		share = share,
+	}
 	frame.Parent = list
+	return made
+end
+
+local function removeRow(key: string)
+	local old = drawn[key]
+	if old then
+		drawn[key] = nil
+		old.button:Destroy()
+		if old.share then
+			old.share:Destroy()
+		end
+		old.frame:Destroy()
+	end
+end
+
+local function showRow(row: Row, order: number)
+	local shown = drawn[row.key]
+	if shown == nil or shown.look ~= row.look then
+		removeRow(row.key)
+		shown = drawRow(row)
+		drawn[row.key] = shown
+	end
+	local sure = confirming == row.key
+	shown.frame.LayoutOrder = order
+	shown.info.Text = row.info
+	shown.button:SetText(if sure then LOOK.ConfirmText else LOOK.GiveText)
+	shown.button:SetColor(if sure then "Orange" else "Green")
+	if shown.share then
+		shown.share:SetText(string.format(LOOK.CashShareText, LOOK.CashShares[shareIndex] * 100))
+	end
 end
 
 local function refresh()
@@ -226,17 +317,18 @@ local function refresh()
 	if not panel:IsOpen() then
 		return
 	end
-	for _, button in rowButtons do
-		button:Destroy()
+	local friend = chosen
+	local rows = if friend then collectRows() else {}
+	local kept: { [string]: boolean } = {}
+	for _, row in rows do
+		kept[row.key] = true
 	end
-	table.clear(rowButtons)
-	for _, child in list:GetChildren() do
-		if child:IsA("Frame") then
-			child:Destroy()
+	for key in table.clone(drawn) do
+		if not kept[key] then
+			removeRow(key)
 		end
 	end
 
-	local friend = chosen
 	toButton.Instance.Visible = friend ~= nil
 	amountButton.Instance.Visible = friend ~= nil
 	if friend == nil then
@@ -251,9 +343,8 @@ local function refresh()
 	amountButton:SetText(
 		string.format(LOOK.AmountText, if amount > 0 then tostring(amount) else LOOK.AllText)
 	)
-	local rows = collectRows()
 	for order, row in rows do
-		addRow(row, order)
+		showRow(row, order)
 	end
 	empty.Text = LOOK.NothingText
 	empty.Visible = #rows == 0
@@ -383,6 +474,9 @@ end
 function FriendGiftController.start()
 	build()
 	Players.PlayerRemoving:Connect(onLeft)
+	player:GetAttributeChangedSignal("Cash"):Connect(function()
+		queueRefresh()
+	end)
 	Net.listen("StateDelta", function(delta: Types.StateDelta)
 		creatures = delta.creatures or creatures
 		stash = delta.stash or stash

@@ -22,6 +22,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Collection = require(ReplicatedStorage.Shared.Math.Collection)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Duel = require(ReplicatedStorage.Shared.Math.Duel)
+local FriendGift = require(ReplicatedStorage.Shared.Math.FriendGift)
 local Index = require(ReplicatedStorage.Shared.Math.Index)
 local MutationMath = require(ReplicatedStorage.Shared.Math.Mutation)
 local Mastery = require(ReplicatedStorage.Shared.Math.Mastery)
@@ -262,6 +263,23 @@ function DataService.addCash(player: Player, amount: number, source: string?): b
 	DataService.CashChanged:Fire(player, data.cash)
 	moved(player, "Cash", amount, source)
 	return true
+end
+
+-- Moves Cash from one player to another. False, changing nothing, if the giver
+-- has too little or FriendGift.mayTakeCash says no.
+function DataService.moveCash(from: Player, to: Player, amount: number): boolean
+	local data, toData = DataService.getData(from), DataService.getData(to)
+	if
+		from == to
+		or data == nil
+		or toData == nil
+		or not FriendGift.mayTakeCash(toData.cashGiven, from.UserId)
+		or not DataService.trySpend(from, amount, "Gift")
+	then
+		return false
+	end
+	data.cashGiven = FriendGift.markCash(data.cashGiven, to.UserId)
+	return DataService.addCash(to, amount, "Gift")
 end
 
 -- Gems ------------------------------------------------------------------------
@@ -1194,6 +1212,7 @@ function DataService.rebirth(player: Player, pay: Types.RebirthPay): boolean
 		DataService.TrophiesChanged:Fire(player, data.trophies)
 	end
 	data.cash = Config.Gameplay.StartingCash
+	data.cashGiven = FriendGift.rebirthCash(data.cashGiven)
 	pending[player] = nil
 	data.offline = { cash = 0, seconds = 0 }
 	table.clear(data.creatures)

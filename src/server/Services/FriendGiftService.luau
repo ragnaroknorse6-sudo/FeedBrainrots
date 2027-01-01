@@ -1,5 +1,5 @@
 --!strict
--- Giving creatures, capsules, food and items to a friend in the same server
+-- Giving creatures, capsules, food, items and Cash to a friend in the same server
 -- (Config.FriendGifts). The client names the friend and the thing; everything is
 -- checked here. A gift is moved in one step that never yields, so nothing can be
 -- copied or lost between the two players.
@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Math.Format)
 local FriendGift = require(ReplicatedStorage.Shared.Math.FriendGift)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -76,10 +77,21 @@ local MOVES: { [string]: (from: Player, to: Player, gift: Payload) -> (string?, 
 		local count = gift.count or 1
 		if FeedService.getHeld(from, foodId) < count then
 			return nil, TEXT.NotYours
-		elseif not FeedService.moveFood(from, to, foodId, count) then
+		end
+		local moved = FeedService.moveFood(from, to, foodId, count)
+		if moved == 0 then
 			return nil, TEXT.FoodFull
 		end
-		return string.format(TEXT.Food, count, Config.Foods[foodId].displayName), nil
+		return string.format(TEXT.Food, moved, Config.Foods[foodId].displayName), nil
+	end,
+	Cash = function(from, to, gift)
+		local amount = gift.count or 0
+		if DataService.getCash(from) < amount then
+			return nil, TEXT.NotYours
+		elseif not DataService.moveCash(from, to, amount) then
+			return nil, TEXT.CashRebirthed
+		end
+		return string.format(TEXT.Cash, Format.abbreviate(amount)), nil
 	end,
 	Item = function(from, to, gift)
 		if not DataService.owns(from, gift.id) then

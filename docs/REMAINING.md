@@ -236,7 +236,10 @@ Not yet tried: sprint pull-back under real lag, Android JET button, phone wall f
 
 ## Friend gifts (2026-12-31)
 Friends > Give a gift: creatures, capsules, food, Sky Bow, trails, skins and jetpacks to a Roblox
-friend in the same server (`FriendGiftService`, `Config.FriendGifts`). Not published or committed.
+friend in the same server (`FriendGiftService`, `Config.FriendGifts`). Live in v517, merged to main (4ddf155).
 - [ ] Try with two real accounts that are friends (the friend and policy checks are off in Studio)
 - [ ] Try the window on a phone, and tap through it from the Friends window by hand
+- [x] Partial food gifts and Cash gifts live in v520 (2027-01-01)
+- [ ] See the Cash row on a PC and a phone screen (two buttons in one row)
+- [ ] Cash passed back through a third player is not blocked
 - [x] A creature can't go back, by gift or steal, to someone who had it before their latest rebirth (`pastOwners`, `FriendGift.mayOwn`)

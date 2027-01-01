@@ -160,26 +160,23 @@ function FeedService.getHeld(player: Player, foodId: Types.FoodId): number
 	return if data then data.foods[foodId] or 0 else 0
 end
 
--- Moves food from one player to another. False, changing nothing, if the giver
--- has too little or the other can't hold it all.
-function FeedService.moveFood(
-	from: Player,
-	to: Player,
-	foodId: Types.FoodId,
-	count: number
-): boolean
+-- Moves up to `count` of a food from one player to another: as much as the other
+-- can hold. Returns how many; 0, changing nothing, if the giver has too few or the
+-- other is full.
+function FeedService.moveFood(from: Player, to: Player, foodId: Types.FoodId, count: number): number
+	local moved = math.min(count, FEED.MaxHeld - FeedService.getHeld(to, foodId))
 	if
 		from == to
+		or moved <= 0
 		or not DataService.isLoaded(to)
-		or FeedService.getHeld(to, foodId) + count > FEED.MaxHeld
-		or not DataService.takeFood(from, foodId, count)
+		or FeedService.getHeld(from, foodId) < count
+		or not DataService.takeFood(from, foodId, moved)
 	then
-		return false
+		return 0
 	end
 	syncTool(from, foodId)
 	StateService.markDirty(from, "foods")
-	FeedService.giveFood(to, foodId, count)
-	return true
+	return FeedService.giveFood(to, foodId, moved)
 end
 
 -- Buys food for Cash. Takes the full price or nothing.

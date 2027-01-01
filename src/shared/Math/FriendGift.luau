@@ -8,7 +8,13 @@ local Types = require(script.Parent.Parent.Types)
 
 local GIFTS = Config.FriendGifts
 local MAX_ID_LENGTH = 64
-local KINDS: { [string]: boolean } = { Creature = true, Capsule = true, Food = true, Item = true }
+local KINDS: { [string]: boolean } = {
+	Creature = true,
+	Capsule = true,
+	Food = true,
+	Item = true,
+	Cash = true,
+}
 
 local FriendGift = {}
 
@@ -38,6 +44,36 @@ function FriendGift.mayOwn(record: Types.CreatureRecord, userId: number, rebirth
 	return before == nil or before >= rebirths
 end
 
+-- Whole Cash in `share` (0-1) of what they have, within Config.FriendGifts.MaxCash.
+function FriendGift.cashCount(have: number, share: number): number
+	return math.clamp(math.floor(have * share), 0, GIFTS.MaxCash)
+end
+
+-- Notes that a player gave Cash to `userId`. Returns the new record.
+function FriendGift.markCash(given: Types.CashGiven?, userId: number): Types.CashGiven
+	local record: Types.CashGiven = given or { now = {}, before = {} }
+	record.now[tostring(userId)] = true
+	return record
+end
+
+-- The record after that player rebirths.
+function FriendGift.rebirthCash(given: Types.CashGiven?): Types.CashGiven?
+	return if given then { now = {}, before = given.now } else nil
+end
+
+-- Whether a player may take Cash from `userId`. Not in the life after one in which
+-- they gave that friend Cash: that would save it from the rebirth.
+function FriendGift.mayTakeCash(given: Types.CashGiven?, userId: number): boolean
+	return given == nil or given.before[tostring(userId)] ~= true
+end
+
+local function isCount(count: unknown, max: number): boolean
+	return typeof(count) == "number"
+		and count % 1 == 0 -- also refuses nan and inf
+		and count >= 1
+		and count <= max
+end
+
 function FriendGift.isPayload(value: unknown): boolean
 	if typeof(value) ~= "table" then
 		return false
@@ -53,12 +89,9 @@ function FriendGift.isPayload(value: unknown): boolean
 		return false
 	end
 	if gift.kind == "Food" then
-		local count = gift.count
-		return Config.Foods[gift.id :: any] ~= nil
-			and typeof(count) == "number"
-			and count % 1 == 0 -- also refuses nan and inf
-			and count >= 1
-			and count <= GIFTS.MaxFood
+		return Config.Foods[gift.id :: any] ~= nil and isCount(gift.count, GIFTS.MaxFood)
+	elseif gift.kind == "Cash" then
+		return gift.id == "Cash" and isCount(gift.count, GIFTS.MaxCash)
 	elseif gift.kind == "Item" then
 		return FriendGift.canGiveItem(Config.Catalog[gift.id])
 	end

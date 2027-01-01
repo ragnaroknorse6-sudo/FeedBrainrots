@@ -717,9 +717,16 @@ export type CreatureActionPayload = {
 -- SendGift (client -> server): something of theirs for a friend here.
 export type SendGiftPayload = {
 	to: number, -- the friend's UserId
-	kind: "Creature" | "Capsule" | "Food" | "Item",
-	id: string, -- a creature or capsule uid, a FoodId or a Config.Catalog id
-	count: number?, -- Food only
+	kind: "Creature" | "Capsule" | "Food" | "Item" | "Cash",
+	id: string, -- a creature or capsule uid, a FoodId, a Config.Catalog id or "Cash"
+	count: number?, -- Food and Cash only
+}
+
+-- Who a player gave Cash to (UserId as text), in this life and the one before
+-- their latest rebirth (FriendGift.mayTakeCash).
+export type CashGiven = {
+	now: { [string]: boolean },
+	before: { [string]: boolean },
 }
 
 -- Keys of PlayerData.upgrades.
@@ -823,6 +830,7 @@ export type PlayerData = {
 	tearTokens: number, -- earned when robbed; buys Goo Traps and Decoys (X2)
 	trophies: number, -- earned by playing; pays for a rebirth instead of cash
 	rebirths: number,
+	cashGiven: CashGiven?, -- nil = never gave any
 	rebirthJobs: { [string]: number }, -- job id -> count, for the next rebirth
 	mastery: { [string]: number }, -- Config.Mastery skill -> level, kept for good
 	expeditions: { ExpeditionRecord },
