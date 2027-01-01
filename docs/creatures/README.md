@@ -45,7 +45,7 @@ The effects themselves are shared and stay in `assets/vfx/creatures` (`CreatureV
 | [027 Thornmaw](027_THORNMAW/027_THORNMAW.md) | Epic, Poison | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [028 Choirstag](028_CHOIRSTAG/028_CHOIRSTAG.md) | Epic, Sound | complete | 0 of 49 | 0 of 45 | 0 of 16 |
 | [029 Frost Empress](029_FROST_EMPRESS/029_FROST_EMPRESS.md) | Legendary, Ice | complete | 0 of 69 | 0 of 65 | 0 of 16 |
-| [030 Ironscale Wyvern](030_IRONSCALE_WYVERN/030_IRONSCALE_WYVERN.md) | Legendary, Metal | effects only | 0 of 69 | 0 of 65 | 0 of 16 |
+| [030 Ironscale Wyvern](030_IRONSCALE_WYVERN/030_IRONSCALE_WYVERN.md) | Legendary, Metal | complete | 0 of 69 | 0 of 65 | 0 of 16 |
 | [031 Verdant Titan](031_VERDANT_TITAN/031_VERDANT_TITAN.md) | Legendary, Nature | effects only | 0 of 69 | 0 of 65 | 0 of 16 |
 | [032 Prism Kirin](032_PRISM_KIRIN/032_PRISM_KIRIN.md) | Mythic, Light | effects only | 0 of 69 | 0 of 65 | 0 of 16 |
 | [033 Stormleviathan](033_STORMLEVIATHAN/033_STORMLEVIATHAN.md) | Mythic, Electric | effects only | 0 of 69 | 0 of 65 | 0 of 16 |
